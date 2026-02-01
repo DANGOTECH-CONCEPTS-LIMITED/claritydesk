@@ -4,3 +4,4 @@
  */
 
 export { HomeView } from './HomeView';
+export { SplashScreen } from './SplashScreen';
