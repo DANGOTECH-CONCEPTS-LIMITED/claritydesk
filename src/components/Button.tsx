@@ -43,7 +43,8 @@ export const Button: React.FC<ButtonProps> = ({
       ]}
       onPress={onPress}
       disabled={isDisabled}
-      activeOpacity={0.7}>
+      activeOpacity={0.7}
+    >
       {loading ? (
         <ActivityIndicator
           color={variant === 'outline' ? '#007AFF' : '#FFFFFF'}
@@ -61,13 +62,12 @@ const styles = StyleSheet.create({
   button: {
     paddingVertical: 12,
     paddingHorizontal: 24,
-    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 44,
   },
   primary: {
-    backgroundColor: '#007AFF',
+    backgroundColor: '#09324C',
   },
   secondary: {
     backgroundColor: '#5856D6',
