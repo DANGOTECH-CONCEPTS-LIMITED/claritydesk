@@ -5,7 +5,15 @@
  */
 
 import React from 'react';
-import { View, Text, TextInput, StyleSheet, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import {
+  View,
+  Text,
+  TextInput,
+  StyleSheet,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useHome } from '../hooks/useHome';
 import { Button } from '../components/Button';
@@ -15,85 +23,87 @@ export const HomeView: React.FC = () => {
   const { data, actions } = useHome();
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.container} edges={[]}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.keyboardView}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}>
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
+      >
         <ScrollView
           style={styles.scrollView}
           contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled">
-        <Text style={styles.title}>ClarityDesk</Text>
-        <Text style={styles.subtitle}>Controller Architecture Example</Text>
+          keyboardShouldPersistTaps="handled"
+        >
+          <Text style={styles.title}>ClarityDesk</Text>
+          <Text style={styles.subtitle}>Controller Architecture Example</Text>
 
-        <View style={styles.card}>
-          {/* Error Card */}
-          {data?.error && data?.showErrorCard && (
-            <ErrorCard
-              message={data.error}
-              onDismiss={actions.dismissError}
-              visible={data.showErrorCard}
-            />
-          )}
-
-          {/* Message Input */}
-          <View style={styles.inputSection}>
-            <Text style={styles.label}>Message</Text>
-            <TextInput
-              style={[
-                styles.input,
-                data?.errors?.message && styles.inputError,
-              ]}
-              value={data?.formData?.message || ''}
-              onChangeText={actions.handleMessageChange}
-              placeholder="Enter a message"
-              editable={!data.loading}
-            />
-            {data?.errors?.message && (
-              <Text style={styles.errorText}>{data.errors.message}</Text>
+          <View style={styles.card}>
+            {/* Error Card */}
+            {data?.error && data?.showErrorCard && (
+              <ErrorCard
+                message={data.error}
+                onDismiss={actions.dismissError}
+                visible={data.showErrorCard}
+              />
             )}
-          </View>
 
-          {/* Counter Section */}
-          <View style={styles.counterSection}>
-            <Text style={styles.counterLabel}>Counter</Text>
-            <Text style={styles.counterValue}>
-              {data?.count !== undefined ? data.count : 0}
-            </Text>
-          </View>
+            {/* Message Input */}
+            <View style={styles.inputSection}>
+              <Text style={styles.label}>Message</Text>
+              <TextInput
+                style={[
+                  styles.input,
+                  data?.errors?.message && styles.inputError,
+                ]}
+                value={data?.formData?.message || ''}
+                onChangeText={actions.handleMessageChange}
+                placeholder="Enter a message"
+                editable={!data.loading}
+              />
+              {data?.errors?.message && (
+                <Text style={styles.errorText}>{data.errors.message}</Text>
+              )}
+            </View>
 
-          {/* Action Buttons */}
-          <View style={styles.buttonGroup}>
-            <Button
-              title="Decrement"
-              onPress={actions.handleDecrement}
-              variant="outline"
-              disabled={data.loading}
-            />
-            <Button
-              title="Increment"
-              onPress={actions.handleIncrement}
-              variant="primary"
-              disabled={data.loading}
-            />
-          </View>
+            {/* Counter Section */}
+            <View style={styles.counterSection}>
+              <Text style={styles.counterLabel}>Counter</Text>
+              <Text style={styles.counterValue}>
+                {data?.count !== undefined ? data.count : 0}
+              </Text>
+            </View>
 
-          <View style={styles.buttonGroup}>
-            <Button
-              title="Reset"
-              onPress={actions.handleReset}
-              variant="secondary"
-              disabled={data.loading}
-            />
-            <Button
-              title={data.loading ? 'Loading...' : 'Fetch Data'}
-              onPress={actions.handleFetchData}
-              loading={data.loading}
-              variant="outline"
-            />
+            {/* Action Buttons */}
+            <View style={styles.buttonGroup}>
+              <Button
+                title="Decrement"
+                onPress={actions.handleDecrement}
+                variant="outline"
+                disabled={data.loading}
+              />
+              <Button
+                title="Increment"
+                onPress={actions.handleIncrement}
+                variant="primary"
+                disabled={data.loading}
+              />
+            </View>
+
+            <View style={styles.buttonGroup}>
+              <Button
+                title="Reset"
+                onPress={actions.handleReset}
+                variant="secondary"
+                disabled={data.loading}
+              />
+              <Button
+                title={data.loading ? 'Loading...' : 'Fetch Data'}
+                onPress={actions.handleFetchData}
+                loading={data.loading}
+                variant="outline"
+              />
+            </View>
           </View>
-        </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
