@@ -7,16 +7,41 @@ import { View, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 'react
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
 import { Colors } from '../utils/colors';
+import { useTheme } from '../utils/ThemeContext';
 
 interface PoliciesViewProps {
   onBack: () => void;
 }
 
 export const PoliciesView: React.FC<PoliciesViewProps> = ({ onBack }) => {
+  const { colors } = useTheme();
   const [searchQuery, setSearchQuery] = React.useState('');
 
+  // Dynamic styles based on theme
+  const dynamicStyles = StyleSheet.create({
+    searchContainer: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.white,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+      borderRadius: 8,
+    },
+    searchInput: {
+      flex: 1,
+      marginLeft: 10,
+      fontSize: 15,
+      color: colors.text.primary,
+      padding: 0,
+    },
+    container: {
+      flex: 1,
+      backgroundColor: colors.background.primary,
+    },
+  });
+
   return (
-    <View style={styles.container}>
+    <View style={dynamicStyles.container}>
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}
@@ -24,12 +49,12 @@ export const PoliciesView: React.FC<PoliciesViewProps> = ({ onBack }) => {
       >
         {/* Search Bar */}
         <View style={styles.searchSection}>
-          <View style={styles.searchContainer}>
-            <Icon name="search-outline" size={20} color={Colors.primary} />
+          <View style={dynamicStyles.searchContainer}>
+            <Icon name="search-outline" size={20} color={colors.primary} />
             <TextInput
-              style={styles.searchInput}
+              style={dynamicStyles.searchInput}
               placeholder="Search"
-              placeholderTextColor={Colors.primary}
+              placeholderTextColor={colors.text.muted}
               value={searchQuery}
               onChangeText={setSearchQuery}
             />
@@ -39,8 +64,8 @@ export const PoliciesView: React.FC<PoliciesViewProps> = ({ onBack }) => {
         {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity onPress={onBack} activeOpacity={0.7} style={styles.backButton}>
-            <Icon name="arrow-back" size={22} color={Colors.primary} />
-            <Typography variant="p" color={Colors.primary} style={styles.backText}>
+            <Icon name="arrow-back" size={22} color={colors.text.primary} />
+            <Typography variant="p" color={colors.text.primary} style={styles.backText}>
               Back
             </Typography>
           </TouchableOpacity>
@@ -48,14 +73,14 @@ export const PoliciesView: React.FC<PoliciesViewProps> = ({ onBack }) => {
 
         {/* Title */}
         <View style={styles.titleSection}>
-          <Typography variant="h3" color={Colors.primary} style={styles.title}>
+          <Typography variant="h3" color={colors.text.primary} style={styles.title}>
             POLICIES
           </Typography>
         </View>
 
         {/* Content */}
         <View style={styles.contentSection}>
-          <Typography variant="p" color={Colors.text.primary} style={styles.text}>
+          <Typography variant="p" color={colors.text.primary} style={styles.text}>
             Our editorial policies and guidelines for fact-checking.
           </Typography>
         </View>
@@ -65,37 +90,18 @@ export const PoliciesView: React.FC<PoliciesViewProps> = ({ onBack }) => {
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background.primary,
-  },
   scrollView: {
     flex: 1,
   },
   content: {
     paddingBottom: 24,
   },
-  // Search Bar - Same as HomeView
+  // Search Bar
   searchSection: {
     backgroundColor: Colors.primary,
     paddingHorizontal: 16,
     paddingTop: 14,
     paddingBottom: 20,
-  },
-  searchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.white,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 8,
-  },
-  searchInput: {
-    flex: 1,
-    marginLeft: 10,
-    fontSize: 15,
-    color: Colors.text.primary,
-    padding: 0,
   },
   // Header
   header: {

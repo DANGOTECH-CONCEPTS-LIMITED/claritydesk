@@ -17,6 +17,7 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
 import { FilterChips } from '../components/FilterChips';
 import { Colors } from '../utils/colors';
+import { useTheme } from '../utils/ThemeContext';
 import { Article } from '../types/home.types';
 import { HomeService } from '../services/HomeService';
 
@@ -27,6 +28,7 @@ const CARD_WIDTH = (width - HORIZONTAL_PADDING * 2 - CARD_GAP) / 2;
 
 interface FactChecksViewProps {
   onBack: () => void;
+  onArticlePress?: (articleId: string) => void;
 }
 
 const CATEGORIES = ['All', 'FC Politics', 'FC Health', 'FC Education'];
@@ -61,9 +63,12 @@ const CategoryTag: React.FC<{ label: string }> = ({ label }) => (
 const ArticleCard: React.FC<{
   article: Article;
   onPress: (id: string) => void;
-}> = ({ article, onPress }) => (
+  cardStyle?: object;
+  titleColor?: string;
+  mutedColor?: string;
+}> = ({ article, onPress, cardStyle, titleColor, mutedColor }) => (
   <TouchableOpacity
-    style={styles.card}
+    style={[styles.card, cardStyle]}
     onPress={() => onPress(article.id)}
     activeOpacity={0.8}
   >
@@ -78,20 +83,21 @@ const ArticleCard: React.FC<{
       </View>
       <Typography
         variant="p"
-        color={Colors.primary}
+        color={titleColor || Colors.primary}
         style={styles.cardTitle}
         numberOfLines={2}
       >
         {article.title}
       </Typography>
-      <Typography variant="span" color={Colors.text.muted} style={styles.cardMeta}>
+      <Typography variant="span" color={mutedColor || Colors.text.muted} style={styles.cardMeta}>
         {article.date}  •  {article.readTime}
       </Typography>
     </View>
   </TouchableOpacity>
 );
 
-export const FactChecksView: React.FC<FactChecksViewProps> = ({ onBack }) => {
+export const FactChecksView: React.FC<FactChecksViewProps> = ({ onBack, onArticlePress }) => {
+  const { darkMode, colors: themeColors } = useTheme();
   const [articles, setArticles] = useState<Article[]>([]);
   const [activeCategory, setActiveCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -117,8 +123,10 @@ export const FactChecksView: React.FC<FactChecksViewProps> = ({ onBack }) => {
     Linking.openURL(url);
   };
 
+  const cardBg = { backgroundColor: themeColors.background.primary };
+
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: themeColors.background.secondary }]}>
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}
@@ -126,12 +134,12 @@ export const FactChecksView: React.FC<FactChecksViewProps> = ({ onBack }) => {
       >
         {/* Search Bar */}
         <View style={styles.searchSection}>
-          <View style={styles.searchContainer}>
-            <Icon name="search-outline" size={20} color={Colors.primary} />
+          <View style={[styles.searchContainer, darkMode && { backgroundColor: themeColors.background.tertiary }]}>
+            <Icon name="search-outline" size={20} color={themeColors.text.primary} />
             <TextInput
-              style={styles.searchInput}
+              style={[styles.searchInput, { color: themeColors.text.primary }]}
               placeholder="Search fact-checks"
-              placeholderTextColor={Colors.primary}
+              placeholderTextColor={themeColors.text.muted}
               value={searchQuery}
               onChangeText={setSearchQuery}
             />
@@ -145,8 +153,8 @@ export const FactChecksView: React.FC<FactChecksViewProps> = ({ onBack }) => {
             activeOpacity={0.7}
             style={styles.backButton}
           >
-            <Icon name="arrow-back" size={22} color={Colors.primary} />
-            <Typography variant="p" color={Colors.primary} style={styles.backText}>
+            <Icon name="arrow-back" size={22} color={themeColors.text.primary} />
+            <Typography variant="p" color={themeColors.text.primary} style={styles.backText}>
               Back
             </Typography>
           </TouchableOpacity>
@@ -154,10 +162,10 @@ export const FactChecksView: React.FC<FactChecksViewProps> = ({ onBack }) => {
 
         {/* Title */}
         <View style={styles.titleSection}>
-          <Typography variant="h3" color={Colors.primary} style={styles.title}>
+          <Typography variant="h3" color={themeColors.text.primary} style={styles.title}>
             FACT-CHECKS
           </Typography>
-          <Typography variant="span" color={Colors.text.muted} style={styles.articleCount}>
+          <Typography variant="span" color={themeColors.text.muted} style={styles.articleCount}>
             {filteredArticles.length} articles
           </Typography>
         </View>
@@ -175,7 +183,10 @@ export const FactChecksView: React.FC<FactChecksViewProps> = ({ onBack }) => {
             <ArticleCard
               key={article.id}
               article={article}
-              onPress={(_id) => {/* TODO: navigate to article detail */}}
+              onPress={onArticlePress || (() => {})}
+              cardStyle={cardBg}
+              titleColor={themeColors.text.primary}
+              mutedColor={themeColors.text.muted}
             />
           ))}
         </View>

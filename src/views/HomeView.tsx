@@ -18,6 +18,7 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import { useHome } from '../hooks/useHome';
 import { Typography } from '../components/Typography';
 import { Colors } from '../utils/colors';
+import { useTheme } from '../utils/ThemeContext';
 import { Article } from '../types/home.types';
 
 const { width } = Dimensions.get('window');
@@ -61,9 +62,10 @@ const SectionHeader: React.FC<{
   title: string;
   onViewAll: () => void;
   light?: boolean;
-}> = ({ title, onViewAll, light }) => (
+  titleColor?: string;
+}> = ({ title, onViewAll, light, titleColor }) => (
   <View style={styles.sectionHeader}>
-    <Typography variant="h3" color={light ? Colors.white : Colors.primary} style={styles.sectionTitle}>
+    <Typography variant="h3" color={light ? Colors.white : (titleColor || Colors.primary)} style={styles.sectionTitle}>
       {title}
     </Typography>
     <TouchableOpacity
@@ -78,19 +80,22 @@ const SectionHeader: React.FC<{
   </View>
 );
 
-const MetadataRow: React.FC<{ date: string; readTime: string }> = ({ date, readTime }) => (
-  <View style={styles.metadataRow}>
-    <Typography variant="span" color={Colors.text.muted} style={styles.metadataText}>
-      {date}
-    </Typography>
-    <View style={styles.readTimeRow}>
-      <Icon name="time-outline" size={12} color={Colors.text.muted} />
-      <Typography variant="span" color={Colors.text.muted} style={styles.metadataText}>
-        {readTime}
+const MetadataRow: React.FC<{ date: string; readTime: string; mutedColor?: string }> = ({ date, readTime, mutedColor }) => {
+  const color = mutedColor || Colors.text.muted;
+  return (
+    <View style={styles.metadataRow}>
+      <Typography variant="span" color={color} style={styles.metadataText}>
+        {date}
       </Typography>
+      <View style={styles.readTimeRow}>
+        <Icon name="time-outline" size={12} color={color} />
+        <Typography variant="span" color={color} style={styles.metadataText}>
+          {readTime}
+        </Typography>
+      </View>
     </View>
-  </View>
-);
+  );
+};
 
 // Featured card with large image
 const FeaturedCard: React.FC<{
@@ -98,9 +103,11 @@ const FeaturedCard: React.FC<{
   categoryLabel: string;
   categoryColor?: string;
   onPress: (id: string) => void;
-}> = ({ article, categoryLabel, categoryColor, onPress }) => (
+  cardStyle?: object;
+  titleColor?: string;
+}> = ({ article, categoryLabel, categoryColor, onPress, cardStyle, titleColor }) => (
   <TouchableOpacity
-    style={styles.featuredCard}
+    style={[styles.featuredCard, cardStyle]}
     onPress={() => onPress(article.id)}
     activeOpacity={0.8}
   >
@@ -116,7 +123,7 @@ const FeaturedCard: React.FC<{
     )}
     <View style={styles.featuredContent}>
       <CategoryTag label={categoryLabel} color={categoryColor} />
-      <Typography variant="p" color={Colors.primary} style={styles.featuredTitle}>
+      <Typography variant="p" color={titleColor || Colors.primary} style={styles.featuredTitle}>
         {article.title}
       </Typography>
       <MetadataRow date={article.date} readTime={article.readTime} />
@@ -130,9 +137,12 @@ const ArticleListItem: React.FC<{
   categoryLabel: string;
   categoryColor?: string;
   onPress: (id: string) => void;
-}> = ({ article, categoryLabel, categoryColor, onPress }) => (
+  cardStyle?: object;
+  titleColor?: string;
+  mutedColor?: string;
+}> = ({ article, categoryLabel, categoryColor, onPress, cardStyle, titleColor, mutedColor }) => (
   <TouchableOpacity
-    style={styles.listItem}
+    style={[styles.listItem, cardStyle]}
     onPress={() => onPress(article.id)}
     activeOpacity={0.8}
   >
@@ -148,7 +158,7 @@ const ArticleListItem: React.FC<{
       </View>
       <Typography
         variant="p"
-        color={Colors.primary}
+        color={titleColor || Colors.primary}
         style={styles.listItemTitle}
         numberOfLines={2}
       >
@@ -157,7 +167,7 @@ const ArticleListItem: React.FC<{
       {article.excerpt && (
         <Typography
           variant="span"
-          color={Colors.text.muted}
+          color={mutedColor || Colors.text.muted}
           style={styles.listItemExcerpt}
           numberOfLines={1}
         >
@@ -165,8 +175,8 @@ const ArticleListItem: React.FC<{
         </Typography>
       )}
       <View style={styles.listItemFooter}>
-        <MetadataRow date={article.date} readTime={article.readTime} />
-        <Icon name="bookmark-outline" size={18} color={Colors.text.muted} />
+        <MetadataRow date={article.date} readTime={article.readTime} mutedColor={mutedColor} />
+        <Icon name="bookmark-outline" size={18} color={mutedColor || Colors.text.muted} />
       </View>
     </View>
   </TouchableOpacity>
@@ -243,14 +253,17 @@ const DATA_SOJO_ARTICLES: DataSojoItem[] = [
 
 interface HomeViewProps {
   onViewAll?: () => void;
+  onArticlePress?: (articleId: string) => void;
   onViewDataSojo?: () => void;
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
   onViewAll,
+  onArticlePress,
   onViewDataSojo,
 }) => {
   const { data, actions } = useHome();
+  const { darkMode, colors: themeColors } = useTheme();
 
   const factCheckList = data.articles.slice(1, 3);
 
@@ -261,8 +274,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
     Linking.openURL(url);
   };
 
+  const cardBg = { backgroundColor: themeColors.background.primary };
+  const borderColor = darkMode ? themeColors.background.tertiary : '#E0E0E0';
+
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: themeColors.background.secondary }]}>
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}
@@ -270,12 +286,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
       >
         {/* Search Bar */}
         <View style={styles.searchSection}>
-          <View style={styles.searchContainer}>
-            <Icon name="search-outline" size={20} color={Colors.primary} />
+          <View style={[styles.searchContainer, darkMode && { backgroundColor: themeColors.background.tertiary }]}>
+            <Icon name="search-outline" size={20} color={themeColors.text.primary} />
             <TextInput
-              style={styles.searchInput}
+              style={[styles.searchInput, { color: themeColors.text.primary }]}
               placeholder="Search articles..."
-              placeholderTextColor={Colors.text.muted}
+              placeholderTextColor={themeColors.text.muted}
               value={data.searchQuery}
               onChangeText={actions.handleSearch}
             />
@@ -286,13 +302,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <SectionHeader
           title="FACT-CHECKS"
           onViewAll={onViewAll || actions.handleViewAll}
+          titleColor={themeColors.text.primary}
         />
 
         {data.featuredArticle && (
           <FeaturedCard
             article={data.featuredArticle}
             categoryLabel="Fact-Checks"
-            onPress={actions.handleArticlePress}
+            onPress={onArticlePress || actions.handleArticlePress}
+            cardStyle={cardBg}
+            titleColor={themeColors.text.primary}
           />
         )}
 
@@ -301,7 +320,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
             key={article.id}
             article={article}
             categoryLabel="Fact-Checks"
-            onPress={actions.handleArticlePress}
+            onPress={onArticlePress || actions.handleArticlePress}
+            cardStyle={cardBg}
+            titleColor={themeColors.text.primary}
+            mutedColor={themeColors.text.muted}
           />
         ))}
 
@@ -328,6 +350,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
             categoryLabel="Explainers"
             categoryColor={Colors.accent}
             onPress={() => {}}
+            cardStyle={cardBg}
+            titleColor={themeColors.text.primary}
           />
 
           {EXPLAINER_ARTICLES.slice(1).map(item => (
@@ -348,6 +372,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
               categoryLabel="Explainers"
               categoryColor={Colors.accent}
               onPress={() => {}}
+              cardStyle={cardBg}
+              titleColor={themeColors.text.primary}
+              mutedColor={themeColors.text.muted}
             />
           ))}
         </View>
@@ -356,13 +383,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <SectionHeader
           title="DATA | SOJO"
           onViewAll={onViewDataSojo || (() => {})}
+          titleColor={themeColors.text.primary}
         />
 
         <View style={styles.gridContainer}>
           {DATA_SOJO_ARTICLES.map(item => (
             <TouchableOpacity
               key={item.id}
-              style={styles.gridCard}
+              style={[styles.gridCard, cardBg, { borderColor }]}
               activeOpacity={0.85}
               onPress={() => {}}
             >
@@ -371,13 +399,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <CategoryTag label="Data | Sojo" />
                 <Typography
                   variant="p"
-                  color={Colors.primary}
+                  color={themeColors.text.primary}
                   style={styles.gridCardTitle}
                   numberOfLines={2}
                 >
                   {item.title}
                 </Typography>
-                <MetadataRow date={item.date} readTime={item.readTime} />
+                <MetadataRow date={item.date} readTime={item.readTime} mutedColor={themeColors.text.muted} />
               </View>
             </TouchableOpacity>
           ))}

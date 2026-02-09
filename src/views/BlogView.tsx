@@ -17,6 +17,7 @@ import {
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
 import { Colors } from '../utils/colors';
+import { useTheme } from '../utils/ThemeContext';
 
 const { width } = Dimensions.get('window');
 const HORIZONTAL_PADDING = 16;
@@ -71,6 +72,7 @@ const BLOG_POSTS: BlogPost[] = [
 ];
 
 export const BlogView: React.FC<BlogViewProps> = ({ onBack: _onBack }) => {
+  const { colors } = useTheme();
   const [searchQuery, setSearchQuery] = React.useState('');
 
   const filteredPosts = React.useMemo(() => {
@@ -90,8 +92,61 @@ export const BlogView: React.FC<BlogViewProps> = ({ onBack: _onBack }) => {
     Linking.openURL(url);
   };
 
+  // Dynamic styles based on theme
+  const dynamicStyles = StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background.primary,
+    },
+    searchContainer: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.white,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+      borderRadius: 8,
+    },
+    searchInput: {
+      flex: 1,
+      marginLeft: 10,
+      fontSize: 15,
+      color: colors.text.primary,
+      padding: 0,
+    },
+    card: {
+      width: CARD_WIDTH,
+      backgroundColor: colors.background.secondary,
+      borderRadius: 14,
+      overflow: 'hidden',
+      borderWidth: 0.5,
+      borderColor: colors.background.tertiary,
+      elevation: 2,
+      shadowColor: colors.black,
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.08,
+      shadowRadius: 4,
+      marginBottom: 2,
+    },
+    fab: {
+      position: 'absolute',
+      bottom: 16,
+      right: 16,
+      width: 56,
+      height: 56,
+      borderRadius: 28,
+      backgroundColor: '#25D366',
+      alignItems: 'center',
+      justifyContent: 'center',
+      elevation: 6,
+      shadowColor: colors.black,
+      shadowOffset: { width: 0, height: 3 },
+      shadowOpacity: 0.3,
+      shadowRadius: 4,
+    },
+  });
+
   return (
-    <View style={styles.container}>
+    <View style={dynamicStyles.container}>
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}
@@ -99,12 +154,12 @@ export const BlogView: React.FC<BlogViewProps> = ({ onBack: _onBack }) => {
       >
         {/* Search Bar */}
         <View style={styles.searchSection}>
-          <View style={styles.searchContainer}>
-            <Icon name="search-outline" size={20} color={Colors.primary} />
+          <View style={dynamicStyles.searchContainer}>
+            <Icon name="search-outline" size={20} color={colors.primary} />
             <TextInput
-              style={styles.searchInput}
+              style={dynamicStyles.searchInput}
               placeholder="Search articles..."
-              placeholderTextColor={Colors.text.muted}
+              placeholderTextColor={colors.text.muted}
               value={searchQuery}
               onChangeText={setSearchQuery}
             />
@@ -113,7 +168,7 @@ export const BlogView: React.FC<BlogViewProps> = ({ onBack: _onBack }) => {
 
         {/* Title */}
         <View style={styles.titleSection}>
-          <Typography variant="h2" color={Colors.primary} style={styles.title}>
+          <Typography variant="h2" color={colors.text.primary} style={styles.title}>
             Blog
           </Typography>
         </View>
@@ -123,7 +178,7 @@ export const BlogView: React.FC<BlogViewProps> = ({ onBack: _onBack }) => {
           {filteredPosts.map(post => (
             <TouchableOpacity
               key={post.id}
-              style={styles.card}
+              style={dynamicStyles.card}
               activeOpacity={0.85}
               onPress={() => {}}
             >
@@ -131,7 +186,7 @@ export const BlogView: React.FC<BlogViewProps> = ({ onBack: _onBack }) => {
               <View style={styles.cardContent}>
                 <Typography
                   variant="p"
-                  color={Colors.primary}
+                  color={colors.text.primary}
                   style={styles.cardTitle}
                   numberOfLines={2}
                 >
@@ -139,14 +194,14 @@ export const BlogView: React.FC<BlogViewProps> = ({ onBack: _onBack }) => {
                 </Typography>
                 <Typography
                   variant="span"
-                  color={Colors.text.muted}
+                  color={colors.text.muted}
                   style={styles.cardExcerpt}
                   numberOfLines={1}
                 >
                   {post.excerpt}
                 </Typography>
                 <View style={styles.dateBadge}>
-                  <Typography variant="span" color={Colors.accent} style={styles.dateText}>
+                  <Typography variant="span" color={colors.accent} style={styles.dateText}>
                     {post.date}
                   </Typography>
                 </View>
@@ -157,18 +212,14 @@ export const BlogView: React.FC<BlogViewProps> = ({ onBack: _onBack }) => {
       </ScrollView>
 
       {/* WhatsApp FAB */}
-      <TouchableOpacity style={styles.fab} onPress={openWhatsApp} activeOpacity={0.8}>
-        <Icon name="logo-whatsapp" size={28} color={Colors.white} />
+      <TouchableOpacity style={dynamicStyles.fab} onPress={openWhatsApp} activeOpacity={0.8}>
+        <Icon name="logo-whatsapp" size={28} color={colors.white} />
       </TouchableOpacity>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background.primary,
-  },
   scrollView: {
     flex: 1,
   },
@@ -182,21 +233,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 14,
     paddingBottom: 20,
-  },
-  searchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.white,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 8,
-  },
-  searchInput: {
-    flex: 1,
-    marginLeft: 10,
-    fontSize: 15,
-    color: Colors.text.primary,
-    padding: 0,
   },
 
   // Title
@@ -219,20 +255,6 @@ const styles = StyleSheet.create({
   },
 
   // Card
-  card: {
-    width: CARD_WIDTH,
-    backgroundColor: Colors.white,
-    borderRadius: 14,
-    overflow: 'hidden',
-    borderWidth: 0.5,
-    borderColor: '#E0E0E0',
-    elevation: 2,
-    shadowColor: Colors.black,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    marginBottom: 2,
-  },
   cardImage: {
     width: '100%',
     height: 130,
@@ -261,23 +283,5 @@ const styles = StyleSheet.create({
   dateText: {
     fontSize: 11,
     fontWeight: '600',
-  },
-
-  // FAB
-  fab: {
-    position: 'absolute',
-    bottom: 16,
-    right: 16,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: '#25D366',
-    alignItems: 'center',
-    justifyContent: 'center',
-    elevation: 6,
-    shadowColor: Colors.black,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
   },
 });

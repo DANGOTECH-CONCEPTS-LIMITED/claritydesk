@@ -15,7 +15,8 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
-import { Colors } from '../utils/colors';
+import { Colors, DarkColors } from '../utils/colors';
+import { useTheme } from '../utils/ThemeContext';
 
 interface ElectionsViewProps {
   onBack: () => void;
@@ -52,6 +53,7 @@ const getDaysRemaining = () => {
 const formatVotes = (votes: number) => votes.toLocaleString();
 
 export const ElectionsView: React.FC<ElectionsViewProps> = ({ onBack: _onBack }) => {
+  const { colors, darkMode } = useTheme();
   const [searchQuery, setSearchQuery] = React.useState('');
   const [activeTab, setActiveTab] = React.useState<TabName>('Results');
   const daysRemaining = getDaysRemaining();
@@ -63,8 +65,84 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({ onBack: _onBack })
     Linking.openURL(url);
   };
 
+  // Dynamic styles based on theme
+  const dynamicStyles = StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background.primary,
+    },
+    searchContainer: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.white,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+      borderRadius: 8,
+    },
+    searchInput: {
+      flex: 1,
+      marginLeft: 10,
+      fontSize: 15,
+      color: colors.text.primary,
+      padding: 0,
+    },
+    tabBar: {
+      flexDirection: 'row',
+      borderBottomWidth: 1,
+      borderBottomColor: colors.background.tertiary,
+      backgroundColor: colors.background.secondary,
+    },
+    tabActive: {
+      borderBottomColor: colors.accent,
+    },
+    performanceCard: {
+      backgroundColor: colors.background.secondary,
+      borderRadius: 12,
+      padding: 20,
+      borderWidth: 0.5,
+      borderColor: colors.background.tertiary,
+    },
+    progressBarBg: {
+      height: 8,
+      backgroundColor: colors.background.tertiary,
+      borderRadius: 4,
+      overflow: 'hidden',
+      marginBottom: 4,
+    },
+    candidateDivider: {
+      height: 1,
+      backgroundColor: colors.background.tertiary,
+      marginVertical: 16,
+    },
+    totalRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginTop: 20,
+      paddingTop: 16,
+      borderTopWidth: 1,
+      borderTopColor: colors.background.tertiary,
+    },
+    fab: {
+      position: 'absolute',
+      bottom: 16,
+      right: 16,
+      width: 56,
+      height: 56,
+      borderRadius: 28,
+      backgroundColor: '#25D366',
+      alignItems: 'center',
+      justifyContent: 'center',
+      elevation: 6,
+      shadowColor: colors.black,
+      shadowOffset: { width: 0, height: 3 },
+      shadowOpacity: 0.3,
+      shadowRadius: 4,
+    },
+  });
+
   return (
-    <View style={styles.container}>
+    <View style={dynamicStyles.container}>
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}
@@ -72,12 +150,12 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({ onBack: _onBack })
       >
         {/* Search Bar */}
         <View style={styles.searchSection}>
-          <View style={styles.searchContainer}>
-            <Icon name="search-outline" size={20} color={Colors.primary} />
+          <View style={dynamicStyles.searchContainer}>
+            <Icon name="search-outline" size={20} color={colors.primary} />
             <TextInput
-              style={styles.searchInput}
+              style={dynamicStyles.searchInput}
               placeholder="Search articles..."
-              placeholderTextColor={Colors.text.muted}
+              placeholderTextColor={colors.text.muted}
               value={searchQuery}
               onChangeText={setSearchQuery}
             />
@@ -86,7 +164,7 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({ onBack: _onBack })
 
         {/* Hero Section */}
         <View style={styles.hero}>
-          <Typography variant="h2" color={Colors.white} style={styles.heroTitle}>
+          <Typography variant="h2" color={colors.white} style={styles.heroTitle}>
             2026 General Elections
           </Typography>
           <Typography variant="p" color="rgba(255,255,255,0.8)" style={styles.heroSubtitle}>
@@ -102,7 +180,7 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({ onBack: _onBack })
               <Icon name="time-outline" size={20} color="rgba(255,255,255,0.5)" />
             </View>
             <View style={styles.countdownRow}>
-              <Typography variant="h1" color={Colors.white} style={styles.countdownNumber}>
+              <Typography variant="h1" color={colors.white} style={styles.countdownNumber}>
                 {daysRemaining}
               </Typography>
               <Typography variant="p" color="rgba(255,255,255,0.8)" style={styles.countdownText}>
@@ -116,19 +194,19 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({ onBack: _onBack })
         </View>
 
         {/* Tabs */}
-        <View style={styles.tabBar}>
+        <View style={dynamicStyles.tabBar}>
           {TAB_NAMES.map(tab => {
             const isActive = tab === activeTab;
             return (
               <TouchableOpacity
                 key={tab}
-                style={[styles.tab, isActive && styles.tabActive]}
+                style={[styles.tab, isActive && dynamicStyles.tabActive]}
                 onPress={() => setActiveTab(tab)}
                 activeOpacity={0.7}
               >
                 <Typography
                   variant="p"
-                  color={isActive ? Colors.accent : Colors.text.muted}
+                  color={isActive ? colors.accent : colors.text.muted}
                   style={styles.tabText}
                 >
                   {tab}
@@ -142,10 +220,10 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({ onBack: _onBack })
         {activeTab === 'Results' && (
           <View style={styles.resultsSection}>
             {/* Candidate Performance */}
-            <View style={styles.performanceCard}>
+            <View style={dynamicStyles.performanceCard}>
               <View style={styles.performanceHeader}>
-                <Icon name="bar-chart-outline" size={22} color={Colors.primary} />
-                <Typography variant="p" color={Colors.primary} style={styles.performanceTitle}>
+                <Icon name="bar-chart-outline" size={22} color={colors.primary} />
+                <Typography variant="p" color={colors.primary} style={styles.performanceTitle}>
                   Candidate Performance
                 </Typography>
               </View>
@@ -154,10 +232,10 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({ onBack: _onBack })
                 <View key={candidate.name}>
                   <View style={styles.candidateRow}>
                     <View style={styles.candidateInfo}>
-                      <Typography variant="p" color={Colors.primary} style={styles.candidateName}>
+                      <Typography variant="p" color={colors.primary} style={styles.candidateName}>
                         {candidate.name}
                       </Typography>
-                      <Typography variant="span" color={Colors.text.muted} style={styles.candidateParty}>
+                      <Typography variant="span" color={colors.text.muted} style={styles.candidateParty}>
                         {candidate.party}
                       </Typography>
                     </View>
@@ -169,13 +247,13 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({ onBack: _onBack })
                       >
                         {candidate.percentage}%
                       </Typography>
-                      <Typography variant="span" color={Colors.text.muted} style={styles.candidateVotes}>
+                      <Typography variant="span" color={colors.text.muted} style={styles.candidateVotes}>
                         {formatVotes(candidate.votes)} votes
                       </Typography>
                     </View>
                   </View>
                   {/* Progress Bar */}
-                  <View style={styles.progressBarBg}>
+                  <View style={dynamicStyles.progressBarBg}>
                     <View
                       style={[
                         styles.progressBarFill,
@@ -183,16 +261,16 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({ onBack: _onBack })
                       ]}
                     />
                   </View>
-                  {index < CANDIDATES.length - 1 && <View style={styles.candidateDivider} />}
+                  {index < CANDIDATES.length - 1 && <View style={dynamicStyles.candidateDivider} />}
                 </View>
               ))}
 
               {/* Total */}
-              <View style={styles.totalRow}>
-                <Typography variant="p" color={Colors.primary} style={styles.totalLabel}>
+              <View style={dynamicStyles.totalRow}>
+                <Typography variant="p" color={colors.primary} style={styles.totalLabel}>
                   Total Votes Cast
                 </Typography>
-                <Typography variant="p" color={Colors.primary} style={styles.totalValue}>
+                <Typography variant="p" color={colors.primary} style={styles.totalValue}>
                   {formatVotes(TOTAL_VOTES)}
                 </Typography>
               </View>
@@ -202,8 +280,8 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({ onBack: _onBack })
 
         {activeTab === 'Announcements' && (
           <View style={styles.emptyTab}>
-            <Icon name="megaphone-outline" size={48} color={Colors.text.muted} />
-            <Typography variant="p" color={Colors.text.muted} style={styles.emptyTabText}>
+            <Icon name="megaphone-outline" size={48} color={colors.text.muted} />
+            <Typography variant="p" color={colors.text.muted} style={styles.emptyTabText}>
               No announcements yet.
             </Typography>
           </View>
@@ -211,8 +289,8 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({ onBack: _onBack })
 
         {activeTab === 'Fact-Checks' && (
           <View style={styles.emptyTab}>
-            <Icon name="checkmark-circle-outline" size={48} color={Colors.text.muted} />
-            <Typography variant="p" color={Colors.text.muted} style={styles.emptyTabText}>
+            <Icon name="checkmark-circle-outline" size={48} color={colors.text.muted} />
+            <Typography variant="p" color={colors.text.muted} style={styles.emptyTabText}>
               No election fact-checks yet.
             </Typography>
           </View>
@@ -220,18 +298,14 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({ onBack: _onBack })
       </ScrollView>
 
       {/* WhatsApp FAB */}
-      <TouchableOpacity style={styles.fab} onPress={openWhatsApp} activeOpacity={0.8}>
-        <Icon name="logo-whatsapp" size={28} color={Colors.white} />
+      <TouchableOpacity style={dynamicStyles.fab} onPress={openWhatsApp} activeOpacity={0.8}>
+        <Icon name="logo-whatsapp" size={28} color={colors.white} />
       </TouchableOpacity>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background.primary,
-  },
   scrollView: {
     flex: 1,
   },
@@ -245,21 +319,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 14,
     paddingBottom: 20,
-  },
-  searchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.white,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 8,
-  },
-  searchInput: {
-    flex: 1,
-    marginLeft: 10,
-    fontSize: 15,
-    color: Colors.text.primary,
-    padding: 0,
   },
 
   // Hero
@@ -314,20 +373,11 @@ const styles = StyleSheet.create({
   },
 
   // Tabs
-  tabBar: {
-    flexDirection: 'row',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E8E8E8',
-    backgroundColor: Colors.white,
-  },
   tab: {
     paddingHorizontal: 20,
     paddingVertical: 14,
     borderBottomWidth: 3,
     borderBottomColor: 'transparent',
-  },
-  tabActive: {
-    borderBottomColor: Colors.accent,
   },
   tabText: {
     fontSize: 14,
@@ -337,13 +387,6 @@ const styles = StyleSheet.create({
   // Results
   resultsSection: {
     padding: 16,
-  },
-  performanceCard: {
-    backgroundColor: Colors.white,
-    borderRadius: 12,
-    padding: 20,
-    borderWidth: 0.5,
-    borderColor: '#E0E0E0',
   },
   performanceHeader: {
     flexDirection: 'row',
@@ -383,30 +426,9 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 2,
   },
-  progressBarBg: {
-    height: 8,
-    backgroundColor: '#E8E8E8',
-    borderRadius: 4,
-    overflow: 'hidden',
-    marginBottom: 4,
-  },
   progressBarFill: {
     height: '100%',
     borderRadius: 4,
-  },
-  candidateDivider: {
-    height: 1,
-    backgroundColor: '#F0F0F0',
-    marginVertical: 16,
-  },
-  totalRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 20,
-    paddingTop: 16,
-    borderTopWidth: 1,
-    borderTopColor: '#E8E8E8',
   },
   totalLabel: {
     fontSize: 15,
@@ -426,23 +448,5 @@ const styles = StyleSheet.create({
   },
   emptyTabText: {
     fontSize: 15,
-  },
-
-  // FAB
-  fab: {
-    position: 'absolute',
-    bottom: 16,
-    right: 16,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: '#25D366',
-    alignItems: 'center',
-    justifyContent: 'center',
-    elevation: 6,
-    shadowColor: Colors.black,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
   },
 });

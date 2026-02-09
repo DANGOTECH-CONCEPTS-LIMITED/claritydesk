@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Colors } from '../utils/colors';
+import { useTheme } from '../utils/ThemeContext';
 import Logo from '../assets/removebg-preview.svg';
 
 interface TopNavbarProps {
@@ -29,9 +30,14 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
   notificationCount = 0,
   style,
 }) => {
+  const { darkMode, colors: themeColors } = useTheme();
+
   return (
-    <View style={[styles.container, style]}>
-      <StatusBar barStyle="dark-content" backgroundColor={Colors.white} />
+    <View style={[styles.container, { backgroundColor: themeColors.background.primary }, style]}>
+      <StatusBar
+        barStyle={darkMode ? 'light-content' : 'dark-content'}
+        backgroundColor={themeColors.background.primary}
+      />
 
       {/* Menu Icon */}
       <TouchableOpacity
@@ -39,13 +45,13 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         onPress={onMenuPress}
         activeOpacity={0.7}
       >
-        <Icon name="menu" size={28} color={Colors.primary} />
+        <Icon name="menu" size={28} color={themeColors.text.primary} />
       </TouchableOpacity>
 
       {/* Logo */}
       <View style={styles.logoContainer}>
         <Logo width={44} height={44} />
-        <Text style={styles.logoText}>THE CLARITYDESK</Text>
+        <Text style={[styles.logoText, { color: themeColors.text.primary }]}>THE CLARITYDESK</Text>
       </View>
 
       {/* Notification Icon */}
@@ -54,7 +60,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         onPress={onNotificationPress}
         activeOpacity={0.7}
       >
-        <Icon name="notifications-outline" size={26} color={Colors.primary} />
+        <Icon name="notifications-outline" size={26} color={themeColors.text.primary} />
         {notificationCount > 0 && (
           <View style={styles.badge}>
             <Text style={styles.badgeText}>

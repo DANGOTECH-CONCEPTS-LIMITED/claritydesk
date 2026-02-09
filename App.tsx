@@ -8,14 +8,15 @@
 import React, { useState } from 'react';
 import {
   StatusBar,
-  useColorScheme,
   View,
   StyleSheet,
   Alert,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { ThemeProvider, useTheme } from './src/utils/ThemeContext';
 import { HomeView } from './src/views/HomeView';
 import { FactChecksView } from './src/views/FactChecksView';
+import { FactCheckDetailView } from './src/views/FactCheckDetailView';
 import { SplashScreen } from './src/views/SplashScreen';
 import { AboutView } from './src/views/AboutView';
 import { ExplainersView } from './src/views/ExplainersView';
@@ -25,6 +26,7 @@ import { ElectionsView } from './src/views/ElectionsView';
 import { BlogView } from './src/views/BlogView';
 import { PoliciesView } from './src/views/PoliciesView';
 import { ContactView } from './src/views/ContactView';
+import { SettingsView } from './src/views/SettingsView';
 import { TopNavbar } from './src/components/TopNavbar';
 import { BottomNavbar, TabName } from './src/components/BottomNavbar';
 import { NotificationDrawer } from './src/components/NotificationDrawer';
@@ -33,6 +35,7 @@ import { MenuDrawer } from './src/components/MenuDrawer';
 type Screen =
   | 'home'
   | 'factChecks'
+  | 'factCheckDetail'
   | 'about'
   | 'explainers'
   | 'fcPolitics'
@@ -40,12 +43,14 @@ type Screen =
   | 'elections'
   | 'blog'
   | 'policies'
-  | 'contact';
+  | 'contact'
+  | 'settings';
 
-function App() {
-  const isDarkMode = useColorScheme() === 'dark';
+function AppContent() {
+  const { darkMode, colors } = useTheme();
   const [showSplash, setShowSplash] = useState(true);
   const [currentScreen, setCurrentScreen] = useState<Screen>('home');
+  const [selectedArticleId, setSelectedArticleId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<TabName>('home');
   const [showNotifications, setShowNotifications] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
@@ -74,7 +79,6 @@ function App() {
         break;
       case 'fact-checks':
         setCurrentScreen('factChecks');
-        setActiveTab('documents');
         break;
       case 'explainers':
         setCurrentScreen('explainers');
@@ -104,12 +108,21 @@ function App() {
 
   const handleViewAllFactChecks = () => {
     setCurrentScreen('factChecks');
-    setActiveTab('documents');
+  };
+
+  const handleArticlePress = (articleId: string) => {
+    setSelectedArticleId(articleId);
+    setCurrentScreen('factCheckDetail');
+  };
+
+  const handleBackToFactChecks = () => {
+    setSelectedArticleId(null);
+    setCurrentScreen('factChecks');
   };
 
   const handleBackToHome = () => {
+    setSelectedArticleId(null);
     setCurrentScreen('home');
-    setActiveTab('home');
   };
 
   const handleTabPress = (tab: TabName) => {
@@ -120,6 +133,8 @@ function App() {
       setCurrentScreen('factChecks');
     } else if (tab === 'elections') {
       setCurrentScreen('elections');
+    } else if (tab === 'settings') {
+      setCurrentScreen('settings');
     } else {
       Alert.alert('Navigation', `Navigating to ${tab}`);
     }
@@ -127,8 +142,17 @@ function App() {
 
   const renderScreen = () => {
     switch (currentScreen) {
+      case 'factCheckDetail':
+        return selectedArticleId ? (
+          <FactCheckDetailView
+            articleId={selectedArticleId}
+            onBack={handleBackToFactChecks}
+          />
+        ) : (
+          <FactChecksView onBack={handleBackToHome} />
+        );
       case 'factChecks':
-        return <FactChecksView onBack={handleBackToHome} />;
+        return <FactChecksView onBack={handleBackToHome} onArticlePress={handleArticlePress} />;
       case 'about':
         return <AboutView onBack={handleBackToHome} />;
       case 'explainers':
@@ -145,24 +169,36 @@ function App() {
         return <PoliciesView onBack={handleBackToHome} />;
       case 'contact':
         return <ContactView onBack={handleBackToHome} />;
+      case 'settings':
+        return <SettingsView onNavigate={(screen) => {
+          if (screen === 'contact') { setCurrentScreen('contact'); }
+          else if (screen === 'about') { setCurrentScreen('about'); }
+          else if (screen === 'policies') { setCurrentScreen('policies'); }
+          else { Alert.alert('Navigation', `Navigating to ${screen}`); }
+        }} />;
       default:
-        return <HomeView onViewAll={handleViewAllFactChecks} />;
+        return <HomeView onViewAll={handleViewAllFactChecks} onArticlePress={handleArticlePress} />;
     }
   };
 
   return (
-    <SafeAreaProvider>
-      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
+    <>
+      <StatusBar barStyle={darkMode ? 'light-content' : 'dark-content'} />
       {showSplash ? (
         <SplashScreen onGetStarted={handleGetStarted} />
       ) : (
-        <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+        <SafeAreaView
+          style={[styles.container, { backgroundColor: colors.background.primary }]}
+          edges={['top', 'bottom']}
+        >
           <TopNavbar
             onMenuPress={handleMenuPress}
             onNotificationPress={handleNotificationPress}
             notificationCount={3}
           />
-          <View style={styles.content}>{renderScreen()}</View>
+          <View style={[styles.content, { backgroundColor: colors.background.primary }]}>
+            {renderScreen()}
+          </View>
           <BottomNavbar activeTab={activeTab} onTabPress={handleTabPress} />
 
           {/* Drawers */}
@@ -179,6 +215,16 @@ function App() {
           />
         </SafeAreaView>
       )}
+    </>
+  );
+}
+
+function App() {
+  return (
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <AppContent />
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }
@@ -186,11 +232,9 @@ function App() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
   },
   content: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
   },
 });
 

@@ -6,6 +6,7 @@
 export { HomeView } from './HomeView';
 export { SplashScreen } from './SplashScreen';
 export { FactChecksView } from './FactChecksView';
+export { FactCheckDetailView } from './FactCheckDetailView';
 export { AboutView } from './AboutView';
 export { ExplainersView } from './ExplainersView';
 export { FCPoiliticsView } from './FCPoliticsView';
@@ -14,3 +15,4 @@ export { ElectionsView } from './ElectionsView';
 export { BlogView } from './BlogView';
 export { PoliciesView } from './PoliciesView';
 export { ContactView } from './ContactView';
+export { SettingsView } from './SettingsView';

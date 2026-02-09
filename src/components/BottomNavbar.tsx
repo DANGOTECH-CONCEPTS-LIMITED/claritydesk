@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Colors } from '../utils/colors';
+import { useTheme } from '../utils/ThemeContext';
 
 export type TabName = 'home' | 'documents' | 'elections' | 'settings';
 
@@ -61,8 +62,10 @@ export const BottomNavbar: React.FC<BottomNavbarProps> = ({
   onTabPress,
   style,
 }) => {
+  const { colors: themeColors } = useTheme();
+
   return (
-    <View style={[styles.container, style]}>
+    <View style={[styles.container, { backgroundColor: themeColors.background.primary, borderTopColor: themeColors.background.tertiary }, style]}>
       {TABS.map(tab => {
         const isActive = activeTab === tab.name;
         return (
@@ -76,9 +79,9 @@ export const BottomNavbar: React.FC<BottomNavbarProps> = ({
               <Icon
                 name={isActive ? tab.activeIcon : tab.icon}
                 size={24}
-                color={isActive ? Colors.accent : Colors.primary}
+                color={isActive ? Colors.accent : themeColors.text.primary}
               />
-              <Text style={[styles.label, isActive && styles.labelActive]}>
+              <Text style={[styles.label, { color: themeColors.text.primary }, isActive && styles.labelActive]}>
                 {tab.label}
               </Text>
             </View>

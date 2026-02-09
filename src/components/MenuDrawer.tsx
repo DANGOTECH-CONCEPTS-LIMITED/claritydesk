@@ -15,6 +15,7 @@ import {
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from './Typography';
 import { Colors } from '../utils/colors';
+import { useTheme } from '../utils/ThemeContext';
 
 const DRAWER_WIDTH = 260;
 
@@ -49,6 +50,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
   activeItem = 'home',
   onItemPress,
 }) => {
+  const { colors: themeColors } = useTheme();
   const slideAnim = useRef(new Animated.Value(-DRAWER_WIDTH)).current;
   const overlayAnim = useRef(new Animated.Value(0)).current;
 
@@ -120,13 +122,13 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
         <Animated.View
           style={[
             styles.drawer,
-            { transform: [{ translateX: slideAnim }] },
+            { backgroundColor: themeColors.background.primary, transform: [{ translateX: slideAnim }] },
           ]}
         >
           {/* Close Button */}
           <View style={styles.header}>
             <TouchableOpacity onPress={handleClose} activeOpacity={0.7}>
-              <Icon name="close" size={24} color={Colors.primary} />
+              <Icon name="close" size={24} color={themeColors.text.primary} />
             </TouchableOpacity>
           </View>
 
@@ -149,7 +151,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                 >
                   <Typography
                     variant="p"
-                    color={isActive ? Colors.white : Colors.primary}
+                    color={isActive ? Colors.white : themeColors.text.primary}
                     style={styles.menuItemText}
                   >
                     {item.label}
@@ -160,8 +162,8 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
           </ScrollView>
 
           {/* Footer */}
-          <View style={styles.footer}>
-            <Typography variant="span" color={Colors.text.muted} style={styles.footerText}>
+          <View style={[styles.footer, { borderTopColor: themeColors.background.tertiary }]}>
+            <Typography variant="span" color={themeColors.text.muted} style={styles.footerText}>
               © 2026 The ClarityDesk
             </Typography>
           </View>

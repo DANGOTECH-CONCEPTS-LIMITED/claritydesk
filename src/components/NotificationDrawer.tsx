@@ -15,6 +15,7 @@ import {
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from './Typography';
 import { Colors } from '../utils/colors';
+import { useTheme } from '../utils/ThemeContext';
 
 const DRAWER_WIDTH = 320;
 
@@ -63,6 +64,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
   notifications = MOCK_NOTIFICATIONS,
   onMarkAllRead,
 }) => {
+  const { colors: themeColors } = useTheme();
   const slideAnim = useRef(new Animated.Value(DRAWER_WIDTH)).current;
   const overlayAnim = useRef(new Animated.Value(0)).current;
 
@@ -134,19 +136,19 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
         <Animated.View
           style={[
             styles.drawer,
-            { transform: [{ translateX: slideAnim }] },
+            { backgroundColor: themeColors.background.primary, transform: [{ translateX: slideAnim }] },
           ]}
         >
           {/* Header */}
           <View style={styles.header}>
             <View style={styles.headerLeft}>
-              <Icon name="notifications-outline" size={22} color={Colors.primary} />
-              <Typography variant="h3" color={Colors.primary} style={styles.headerTitle}>
+              <Icon name="notifications-outline" size={22} color={themeColors.text.primary} />
+              <Typography variant="h3" color={themeColors.text.primary} style={styles.headerTitle}>
                 Notifications
               </Typography>
             </View>
             <TouchableOpacity onPress={handleClose} activeOpacity={0.7}>
-              <Icon name="close" size={24} color={Colors.primary} />
+              <Icon name="close" size={24} color={themeColors.text.primary} />
             </TouchableOpacity>
           </View>
 
@@ -167,22 +169,22 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
             showsVerticalScrollIndicator={false}
           >
             {notifications.map(notification => (
-              <View key={notification.id} style={styles.notificationItem}>
+              <View key={notification.id} style={[styles.notificationItem, { borderTopColor: themeColors.background.tertiary }]}>
                 <View style={styles.notificationContent}>
                   {!notification.read && <View style={styles.unreadDot} />}
                   <View style={styles.textContent}>
                     <Typography
                       variant="p"
-                      color={Colors.primary}
+                      color={themeColors.text.primary}
                       fontWeight={notification.read ? 'normal' : 'bold'}
                       style={styles.notificationTitle}
                     >
                       {notification.title}
                     </Typography>
-                    <Typography variant="span" color={Colors.text.secondary}>
+                    <Typography variant="span" color={themeColors.text.secondary}>
                       {notification.description}
                     </Typography>
-                    <Typography variant="span" color={Colors.text.muted} style={styles.timeText}>
+                    <Typography variant="span" color={themeColors.text.muted} style={styles.timeText}>
                       {notification.time}
                     </Typography>
                   </View>

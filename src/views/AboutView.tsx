@@ -14,6 +14,7 @@ import {
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
 import { Colors } from '../utils/colors';
+import { useTheme } from '../utils/ThemeContext';
 
 const HORIZONTAL_PADDING = 16;
 
@@ -22,6 +23,7 @@ interface AboutViewProps {
 }
 
 export const AboutView: React.FC<AboutViewProps> = ({ onBack: _onBack }) => {
+  const { colors } = useTheme();
   const [searchQuery, setSearchQuery] = React.useState('');
 
   const openWhatsApp = () => {
@@ -31,8 +33,47 @@ export const AboutView: React.FC<AboutViewProps> = ({ onBack: _onBack }) => {
     Linking.openURL(url);
   };
 
+  // Dynamic styles based on theme
+  const dynamicStyles = StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background.primary,
+    },
+    searchContainer: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.white,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+      borderRadius: 8,
+    },
+    searchInput: {
+      flex: 1,
+      marginLeft: 10,
+      fontSize: 15,
+      color: colors.text.primary,
+      padding: 0,
+    },
+    fab: {
+      position: 'absolute',
+      bottom: 16,
+      right: 16,
+      width: 56,
+      height: 56,
+      borderRadius: 28,
+      backgroundColor: '#25D366',
+      alignItems: 'center',
+      justifyContent: 'center',
+      elevation: 6,
+      shadowColor: colors.black,
+      shadowOffset: { width: 0, height: 3 },
+      shadowOpacity: 0.3,
+      shadowRadius: 4,
+    },
+  });
+
   return (
-    <View style={styles.container}>
+    <View style={dynamicStyles.container}>
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}
@@ -40,12 +81,12 @@ export const AboutView: React.FC<AboutViewProps> = ({ onBack: _onBack }) => {
       >
         {/* Search Bar */}
         <View style={styles.searchSection}>
-          <View style={styles.searchContainer}>
-            <Icon name="search-outline" size={20} color={Colors.primary} />
+          <View style={dynamicStyles.searchContainer}>
+            <Icon name="search-outline" size={20} color={colors.primary} />
             <TextInput
-              style={styles.searchInput}
+              style={dynamicStyles.searchInput}
               placeholder="Search articles..."
-              placeholderTextColor={Colors.text.muted}
+              placeholderTextColor={colors.text.muted}
               value={searchQuery}
               onChangeText={setSearchQuery}
             />
@@ -53,29 +94,29 @@ export const AboutView: React.FC<AboutViewProps> = ({ onBack: _onBack }) => {
         </View>
 
         {/* Title */}
-        <Typography variant="h2" color={Colors.primary} style={styles.title}>
+        <Typography variant="h2" color={colors.text.primary} style={styles.title}>
           About Us
         </Typography>
 
         {/* Content */}
         <View style={styles.contentSection}>
-          <Typography variant="p" color={Colors.primary} style={styles.text}>
+          <Typography variant="p" color={colors.text.primary} style={styles.text}>
             The ClarityDesk is a leading fact-checking and media verification
             platform dedicated to promoting truth, accuracy, and accountability
             in public discourse.
           </Typography>
 
-          <Typography variant="p" color={Colors.primary} style={styles.text}>
+          <Typography variant="p" color={colors.text.primary} style={styles.text}>
             Our team of experienced journalists and researchers works tirelessly
             to verify claims, debunk misinformation, and provide context to help
             citizens make informed decisions.
           </Typography>
 
-          <Typography variant="h3" color={Colors.primary} style={styles.sectionTitle}>
+          <Typography variant="h3" color={colors.text.primary} style={styles.sectionTitle}>
             Our Mission
           </Typography>
 
-          <Typography variant="p" color={Colors.primary} style={styles.text}>
+          <Typography variant="p" color={colors.text.primary} style={styles.text}>
             To combat misinformation and promote media literacy through rigorous
             fact-checking, data journalism, and public education.
           </Typography>
@@ -83,18 +124,14 @@ export const AboutView: React.FC<AboutViewProps> = ({ onBack: _onBack }) => {
       </ScrollView>
 
       {/* WhatsApp FAB */}
-      <TouchableOpacity style={styles.fab} onPress={openWhatsApp} activeOpacity={0.8}>
-        <Icon name="logo-whatsapp" size={28} color={Colors.white} />
+      <TouchableOpacity style={dynamicStyles.fab} onPress={openWhatsApp} activeOpacity={0.8}>
+        <Icon name="logo-whatsapp" size={28} color={colors.white} />
       </TouchableOpacity>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background.primary,
-  },
   scrollView: {
     flex: 1,
   },
@@ -108,21 +145,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: HORIZONTAL_PADDING,
     paddingTop: 14,
     paddingBottom: 20,
-  },
-  searchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.white,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 8,
-  },
-  searchInput: {
-    flex: 1,
-    marginLeft: 10,
-    fontSize: 15,
-    color: Colors.text.primary,
-    padding: 0,
   },
 
   // Title
@@ -148,23 +170,5 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     marginTop: 8,
     marginBottom: 12,
-  },
-
-  // FAB
-  fab: {
-    position: 'absolute',
-    bottom: 16,
-    right: 16,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: '#25D366',
-    alignItems: 'center',
-    justifyContent: 'center',
-    elevation: 6,
-    shadowColor: Colors.black,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
   },
 });

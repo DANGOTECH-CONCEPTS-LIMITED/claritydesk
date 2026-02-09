@@ -1,0 +1,677 @@
+/**
+ * Fact Check Detail View Component
+ * Shows full details of a fact-check article
+ */
+
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  View,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  TextInput,
+  Image,
+  Share,
+  Linking,
+} from 'react-native';
+import Icon from 'react-native-vector-icons/Ionicons';
+import { Typography } from '../components/Typography';
+import { Colors } from '../utils/colors';
+import { useTheme } from '../utils/ThemeContext';
+import { Article } from '../types/home.types';
+import { HomeService } from '../services/HomeService';
+
+const HORIZONTAL_PADDING = 16;
+
+// Extended article detail data (mock)
+interface ArticleDetail {
+  author: string;
+  tags: string[];
+  verdictSummary: string;
+  statement: string;
+  whatsMissing: string[];
+  verdictExplanation: string;
+  postViews: number;
+}
+
+const ARTICLE_DETAILS: Record<string, ArticleDetail> = {
+  '1': {
+    author: 'John Mukasa',
+    tags: ['Economy', 'Government', 'Statistics'],
+    verdictSummary: 'The economic growth figures cited do not match verified data.',
+    statement: 'The President claimed the economy grew by 8.5% last quarter.',
+    whatsMissing: [
+      'Official statistics show growth at 3.2%',
+      'The methodology used was not standard',
+      'Regional disparities were not accounted for',
+    ],
+    verdictExplanation: 'The claim is not supported by available evidence from official statistical bodies and international organizations.',
+    postViews: 1024,
+  },
+  '2': {
+    author: 'Emma Williams',
+    tags: ['Healthcare', 'Budget', 'Politics'],
+    verdictSummary: 'This claim is technically true but lacks important context.',
+    statement: 'The Health Minister claimed that healthcare funding has increased by 20% this year.',
+    whatsMissing: [
+      'Inflation rate of 18% during the same period',
+      'Real increase is only 2% when adjusted for inflation',
+      'Population growth requiring additional healthcare services',
+    ],
+    verdictExplanation: 'The statement is technically true but omits important context that significantly changes its meaning.',
+    postViews: 678,
+  },
+  '3': {
+    author: 'Sarah Nalubega',
+    tags: ['Tax', 'Policy', 'Social Media'],
+    verdictSummary: 'The claims made align with official policy documents.',
+    statement: 'A viral post claimed the new tax policy would raise income tax by 5%.',
+    whatsMissing: [],
+    verdictExplanation: 'The claim is accurate and verified against official government policy documents.',
+    postViews: 452,
+  },
+  '4': {
+    author: 'David Okello',
+    tags: ['Employment', 'Statistics', 'Politics'],
+    verdictSummary: 'The figures cited are outdated and do not reflect current data.',
+    statement: 'The opposition leader claimed unemployment is at 45%.',
+    whatsMissing: [
+      'The 45% figure is from 2019, not current data',
+      'Current verified rate is approximately 28%',
+      'Informal employment was excluded from calculations',
+    ],
+    verdictExplanation: 'The claim uses outdated figures that misrepresent the current situation.',
+    postViews: 890,
+  },
+};
+
+const SOCIAL_ICONS = [
+  { id: 'fb', icon: 'logo-facebook', color: '#1877F2' },
+  { id: 'tw', icon: 'logo-twitter', color: '#1DA1F2' },
+  { id: 'li', icon: 'logo-linkedin', color: '#0A66C2' },
+  { id: 'vk', icon: 'logo-vk', color: '#4C75A3' },
+  { id: 'wa', icon: 'logo-whatsapp', color: '#25D366' },
+];
+
+interface FactCheckDetailViewProps {
+  articleId: string;
+  onBack: () => void;
+}
+
+const VerdictBadge: React.FC<{ verdict: Article['verdict']; large?: boolean; colors?: typeof Colors }> = ({
+  verdict,
+  large,
+  colors: themeColors,
+}) => {
+  const bgColor =
+    verdict === 'False'
+      ? '#1B3A4B'
+      : verdict === 'Misleading'
+        ? '#FF9900'
+        : verdict === 'True'
+          ? Colors.accent
+          : Colors.text.muted;
+
+  return (
+    <View style={[styles.verdictBadge, large && styles.verdictBadgeLarge, { backgroundColor: bgColor }]}>
+      <Typography
+        variant="span"
+        color={Colors.white}
+        style={large ? styles.verdictBadgeTextLarge : styles.verdictBadgeText}
+      >
+        {verdict.toUpperCase()}
+      </Typography>
+    </View>
+  );
+};
+
+export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articleId, onBack }) => {
+  const { colors: themeColors } = useTheme();
+  const [article, setArticle] = useState<Article | null>(null);
+  const [allArticles, setAllArticles] = useState<Article[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const homeServiceRef = useRef(new HomeService());
+
+  useEffect(() => {
+    const load = async () => {
+      const articles = await homeServiceRef.current.fetchArticles();
+      setAllArticles(articles);
+      const found = articles.find(a => a.id === articleId);
+      if (found) {
+        setArticle(found);
+      }
+    };
+    load();
+  }, [articleId]);
+
+  const detail = ARTICLE_DETAILS[articleId] || ARTICLE_DETAILS['2'];
+
+  const handleShare = async () => {
+    if (article) {
+      const shareMessage = `${article.title}\n\nVerdict: ${article.verdict}\n\nRead more on ClarityDesk\nhttps://claritydesk.com/fact-checks/${article.id}`;
+      await Share.share({
+        title: article.title,
+        message: shareMessage,
+        url: `https://claritydesk.com/fact-checks/${article.id}`,
+      });
+    }
+  };
+
+  const openWhatsApp = () => {
+    const phone = '256726313565';
+    const msg = 'Hello ClarityDesk, I would like to inquire about...';
+    const url = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
+    Linking.openURL(url);
+  };
+
+  // Get related articles (same category, different id)
+  const relatedArticles = allArticles.filter(a => a.id !== articleId).slice(0, 2);
+
+  const verdictBorderColor =
+    article?.verdict === 'False'
+      ? '#1B3A4B'
+      : article?.verdict === 'Misleading'
+        ? '#FF9900'
+        : article?.verdict === 'True'
+          ? Colors.accent
+          : Colors.text.muted;
+
+  // Dynamic styles
+  const dynamicStyles = StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: themeColors.background.primary,
+    },
+    searchContainer: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: themeColors.white,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+      borderRadius: 8,
+    },
+    searchInput: {
+      flex: 1,
+      marginLeft: 10,
+      fontSize: 15,
+      color: themeColors.text.primary,
+      padding: 0,
+    },
+    verdictCard: {
+      marginHorizontal: HORIZONTAL_PADDING,
+      borderLeftWidth: 4,
+      backgroundColor: themeColors.background.secondary,
+      borderRadius: 6,
+      padding: 16,
+      marginBottom: 24,
+    },
+    relatedCard: {
+      flexDirection: 'row',
+      backgroundColor: themeColors.background.secondary,
+      borderRadius: 12,
+      overflow: 'hidden',
+      borderWidth: 0.5,
+      borderColor: themeColors.background.tertiary,
+      marginBottom: 12,
+    },
+    fab: {
+      position: 'absolute',
+      bottom: 16,
+      right: 16,
+      width: 56,
+      height: 56,
+      borderRadius: 28,
+      backgroundColor: '#25D366',
+      alignItems: 'center',
+      justifyContent: 'center',
+      elevation: 6,
+      shadowColor: themeColors.black,
+      shadowOffset: { width: 0, height: 3 },
+      shadowOpacity: 0.3,
+      shadowRadius: 4,
+    },
+  });
+
+  if (!article) {
+    return (
+      <View style={[dynamicStyles.container, styles.loadingContainer]}>
+        <Typography variant="p" color={themeColors.text.muted}>Loading...</Typography>
+      </View>
+    );
+  }
+
+  return (
+    <View style={dynamicStyles.container}>
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Search Bar */}
+        <View style={styles.searchSection}>
+          <View style={dynamicStyles.searchContainer}>
+            <Icon name="search-outline" size={20} color={themeColors.primary} />
+            <TextInput
+              style={dynamicStyles.searchInput}
+              placeholder="Search articles..."
+              placeholderTextColor={themeColors.text.muted}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+            />
+          </View>
+        </View>
+
+        {/* Back Row + Actions */}
+        <View style={styles.actionBar}>
+          <TouchableOpacity onPress={onBack} activeOpacity={0.7} style={styles.backRow}>
+            <Icon name="arrow-back" size={22} color={themeColors.text.primary} />
+            <Typography variant="p" color={themeColors.text.primary} style={styles.backText}>
+              Back
+            </Typography>
+          </TouchableOpacity>
+          <View style={styles.actionIcons}>
+            <TouchableOpacity onPress={handleShare} activeOpacity={0.7}>
+              <Icon name="share-social-outline" size={22} color={themeColors.text.primary} />
+            </TouchableOpacity>
+            <TouchableOpacity activeOpacity={0.7}>
+              <Icon name="bookmark-outline" size={22} color={themeColors.text.primary} />
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        <View style={styles.thinDivider} />
+
+        {/* Category Tag */}
+        <View style={styles.articleHeader}>
+          <View style={styles.categoryTag}>
+            <Typography variant="span" color={Colors.white} style={styles.categoryText}>
+              Fact-Checks
+            </Typography>
+          </View>
+
+          {/* Title */}
+          <Typography variant="h2" color={themeColors.text.primary} style={styles.articleTitle}>
+            {article.title}
+          </Typography>
+
+          {/* Author & Meta */}
+          <View style={styles.metaRow}>
+            <Typography variant="span" color={themeColors.text.muted} style={styles.metaText}>
+              By {detail.author}
+            </Typography>
+            <Typography variant="span" color={themeColors.text.muted} style={styles.metaText}>
+              {article.date}
+            </Typography>
+            <View style={styles.readTimeChip}>
+              <Icon name="time-outline" size={13} color={themeColors.text.muted} />
+              <Typography variant="span" color={themeColors.text.muted} style={styles.metaText}>
+                {article.readTime}
+              </Typography>
+            </View>
+          </View>
+        </View>
+
+        {/* Hero Image */}
+        {article.imageUrl ? (
+          <Image source={{ uri: article.imageUrl }} style={styles.heroImage} />
+        ) : (
+          <View style={[styles.heroImage, { backgroundColor: article.imageColor }]} />
+        )}
+
+        {/* Tags */}
+        <View style={styles.tagsRow}>
+          {detail.tags.map(tag => (
+            <View key={tag} style={styles.tagPill}>
+              <Typography variant="span" color={themeColors.text.primary} style={styles.tagText}>
+                {tag}
+              </Typography>
+            </View>
+          ))}
+        </View>
+
+        {/* Verdict Card */}
+        <View style={[dynamicStyles.verdictCard, { borderLeftColor: verdictBorderColor }]}>
+          <View style={styles.verdictCardHeader}>
+            <VerdictBadge verdict={article.verdict} large />
+            <Typography variant="p" color={themeColors.text.primary} style={styles.verdictLabel}>
+              Verdict
+            </Typography>
+          </View>
+          <Typography variant="p" color={themeColors.text.muted} style={styles.verdictSummary}>
+            {detail.verdictSummary}
+          </Typography>
+        </View>
+
+        {/* The Statement */}
+        <View style={styles.bodySection}>
+          <Typography variant="h3" color={themeColors.text.primary} style={styles.sectionHeading}>
+            The Statement
+          </Typography>
+          <Typography variant="p" color={themeColors.text.primary} style={styles.bodyText}>
+            {detail.statement}
+          </Typography>
+        </View>
+
+        {/* What's Missing */}
+        {detail.whatsMissing.length > 0 && (
+          <View style={styles.bodySection}>
+            <Typography variant="h3" color={themeColors.text.primary} style={styles.sectionHeading}>
+              What's Missing
+            </Typography>
+            <Typography variant="p" color={themeColors.text.secondary} style={styles.bodyText}>
+              While the nominal budget increased by 20%, the statement fails to mention:
+            </Typography>
+            {detail.whatsMissing.map((item, idx) => (
+              <Typography key={idx} variant="p" color={themeColors.text.primary} style={styles.bodyText}>
+                {item}
+              </Typography>
+            ))}
+          </View>
+        )}
+
+        {/* Final Verdict */}
+        <View style={styles.bodySection}>
+          <Typography variant="h3" color={themeColors.text.primary} style={styles.sectionHeading}>
+            Verdict
+          </Typography>
+          <Typography variant="p" color={themeColors.text.primary} style={styles.bodyText}>
+            <Typography variant="p" color={themeColors.text.primary} style={styles.boldText}>
+              {article.verdict.toUpperCase()}:
+            </Typography>
+            {' '}{detail.verdictExplanation}
+          </Typography>
+        </View>
+
+        {/* Post Views */}
+        <View style={styles.postViewsRow}>
+          <Icon name="bar-chart-outline" size={18} color={themeColors.text.muted} />
+          <Typography variant="span" color={themeColors.text.muted} style={styles.postViewsText}>
+            Post Views: {detail.postViews.toLocaleString()}
+          </Typography>
+        </View>
+
+        {/* Social Share Icons */}
+        <View style={styles.socialRow}>
+          {SOCIAL_ICONS.map(s => (
+            <TouchableOpacity key={s.id} style={[styles.socialCircle, { backgroundColor: s.color }]} activeOpacity={0.7}>
+              <Icon name={s.icon} size={20} color={Colors.white} />
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <View style={styles.thinDivider} />
+
+        {/* Related Articles */}
+        <View style={styles.relatedSection}>
+          <Typography variant="h3" color={themeColors.text.primary} style={styles.relatedTitle}>
+            Related Articles
+          </Typography>
+
+          {relatedArticles.map(ra => (
+            <View key={ra.id} style={dynamicStyles.relatedCard}>
+              {ra.imageUrl ? (
+                <Image source={{ uri: ra.imageUrl }} style={styles.relatedImage} />
+              ) : (
+                <View style={[styles.relatedImage, { backgroundColor: ra.imageColor }]} />
+              )}
+              <View style={styles.relatedContent}>
+                <View style={styles.relatedTag}>
+                  <Typography variant="span" color={Colors.white} style={styles.relatedTagText}>
+                    Fact-Checks
+                  </Typography>
+                </View>
+                <Typography
+                  variant="p"
+                  color={themeColors.text.primary}
+                  style={styles.relatedCardTitle}
+                  numberOfLines={2}
+                >
+                  {ra.title}
+                </Typography>
+              </View>
+            </View>
+          ))}
+        </View>
+      </ScrollView>
+
+      {/* WhatsApp FAB */}
+      <TouchableOpacity style={dynamicStyles.fab} onPress={openWhatsApp} activeOpacity={0.8}>
+        <Icon name="logo-whatsapp" size={28} color={Colors.white} />
+      </TouchableOpacity>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  loadingContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  scrollView: {
+    flex: 1,
+  },
+  content: {
+    paddingBottom: 80,
+  },
+
+  // Search
+  searchSection: {
+    backgroundColor: Colors.primary,
+    paddingHorizontal: HORIZONTAL_PADDING,
+    paddingTop: 14,
+    paddingBottom: 20,
+  },
+
+  // Action Bar
+  actionBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: HORIZONTAL_PADDING,
+    paddingVertical: 14,
+  },
+  backRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  backText: {
+    fontSize: 15,
+    fontWeight: '500',
+  },
+  actionIcons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 20,
+  },
+
+  // Divider
+  thinDivider: {
+    height: 1,
+    backgroundColor: Colors.background.tertiary,
+    marginHorizontal: HORIZONTAL_PADDING,
+  },
+
+  // Article Header
+  articleHeader: {
+    paddingHorizontal: HORIZONTAL_PADDING,
+    paddingTop: 20,
+    paddingBottom: 16,
+  },
+  categoryTag: {
+    alignSelf: 'flex-start',
+    backgroundColor: Colors.primary,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 6,
+    marginBottom: 14,
+  },
+  categoryText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  articleTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    lineHeight: 32,
+    marginBottom: 14,
+  },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 14,
+  },
+  metaText: {
+    fontSize: 13,
+  },
+  readTimeChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+
+  // Hero Image
+  heroImage: {
+    width: '100%',
+    height: 240,
+  },
+
+  // Tags
+  tagsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    paddingHorizontal: HORIZONTAL_PADDING,
+    paddingVertical: 16,
+  },
+  tagPill: {
+    borderWidth: 1,
+    borderColor: Colors.background.tertiary,
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  tagText: {
+    fontSize: 13,
+    fontWeight: '500',
+  },
+
+  // Verdict Card
+  verdictCardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 8,
+  },
+  verdictBadge: {
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+    borderRadius: 5,
+  },
+  verdictBadgeLarge: {
+    paddingHorizontal: 16,
+    paddingVertical: 6,
+  },
+  verdictBadgeText: {
+    fontSize: 11,
+    fontWeight: 'bold',
+    letterSpacing: 0.5,
+  },
+  verdictBadgeTextLarge: {
+    fontSize: 13,
+  },
+  verdictLabel: {
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  verdictSummary: {
+    fontSize: 14,
+    lineHeight: 22,
+  },
+
+  // Body sections
+  bodySection: {
+    paddingHorizontal: HORIZONTAL_PADDING,
+    marginBottom: 16,
+  },
+  sectionHeading: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    marginBottom: 8,
+  },
+  bodyText: {
+    fontSize: 16,
+    lineHeight: 26,
+    marginBottom: 4,
+  },
+  boldText: {
+    fontWeight: 'bold',
+  },
+
+  // Post Views
+  postViewsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: HORIZONTAL_PADDING,
+    marginTop: 16,
+    marginBottom: 16,
+  },
+  postViewsText: {
+    fontSize: 14,
+  },
+
+  // Social share
+  socialRow: {
+    flexDirection: 'row',
+    gap: 12,
+    paddingHorizontal: HORIZONTAL_PADDING,
+    marginBottom: 24,
+  },
+  socialCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  // Related Articles
+  relatedSection: {
+    paddingHorizontal: HORIZONTAL_PADDING,
+    paddingTop: 24,
+    paddingBottom: 16,
+  },
+  relatedTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 16,
+  },
+  relatedImage: {
+    width: 110,
+    height: 100,
+  },
+  relatedContent: {
+    flex: 1,
+    padding: 12,
+    justifyContent: 'center',
+    gap: 6,
+  },
+  relatedTag: {
+    alignSelf: 'flex-start',
+    backgroundColor: Colors.primary,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 5,
+  },
+  relatedTagText: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  relatedCardTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    lineHeight: 20,
+  },
+});

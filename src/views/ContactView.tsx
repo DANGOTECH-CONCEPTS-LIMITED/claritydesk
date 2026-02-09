@@ -16,6 +16,7 @@ import {
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
 import { Colors } from '../utils/colors';
+import { useTheme } from '../utils/ThemeContext';
 
 const HORIZONTAL_PADDING = 16;
 
@@ -43,9 +44,9 @@ const SOCIAL_LINKS = [
   { id: 'wa-channel', label: 'WhatsApp\nChannel', icon: 'chatbubbles-outline', color: '#25D366', url: '' },
 ];
 
-const FormLabel: React.FC<{ text: string }> = ({ text }) => (
+const FormLabel: React.FC<{ text: string; textColor?: string }> = ({ text, textColor }) => (
   <View style={styles.labelRow}>
-    <Typography variant="p" color={Colors.primary} style={styles.label}>
+    <Typography variant="p" color={textColor || Colors.primary} style={styles.label}>
       {text}
     </Typography>
     <Typography variant="span" color="#E53935" style={styles.asterisk}>
@@ -55,6 +56,7 @@ const FormLabel: React.FC<{ text: string }> = ({ text }) => (
 );
 
 export const ContactView: React.FC<ContactViewProps> = ({ onBack: _onBack }) => {
+  const { colors } = useTheme();
   const [searchQuery, setSearchQuery] = React.useState('');
   const [fullName, setFullName] = React.useState('');
   const [email, setEmail] = React.useState('');
@@ -82,8 +84,66 @@ export const ContactView: React.FC<ContactViewProps> = ({ onBack: _onBack }) => 
     }
   };
 
+  // Dynamic styles based on theme
+  const dynamicStyles = StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background.primary,
+    },
+    searchContainer: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.white,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+      borderRadius: 8,
+    },
+    searchInput: {
+      flex: 1,
+      marginLeft: 10,
+      fontSize: 15,
+      color: colors.text.primary,
+      padding: 0,
+    },
+    input: {
+      borderWidth: 1,
+      borderColor: colors.background.tertiary,
+      borderRadius: 10,
+      paddingHorizontal: 16,
+      paddingVertical: 14,
+      fontSize: 15,
+      color: colors.text.primary,
+      backgroundColor: colors.background.secondary,
+    },
+    socialIconCircle: {
+      width: 50,
+      height: 50,
+      borderRadius: 25,
+      backgroundColor: colors.background.tertiary,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 6,
+    },
+    fab: {
+      position: 'absolute',
+      bottom: 16,
+      right: 16,
+      width: 56,
+      height: 56,
+      borderRadius: 28,
+      backgroundColor: '#25D366',
+      alignItems: 'center',
+      justifyContent: 'center',
+      elevation: 6,
+      shadowColor: colors.black,
+      shadowOffset: { width: 0, height: 3 },
+      shadowOpacity: 0.3,
+      shadowRadius: 4,
+    },
+  });
+
   return (
-    <View style={styles.container}>
+    <View style={dynamicStyles.container}>
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}
@@ -91,12 +151,12 @@ export const ContactView: React.FC<ContactViewProps> = ({ onBack: _onBack }) => 
       >
         {/* Search Bar */}
         <View style={styles.searchSection}>
-          <View style={styles.searchContainer}>
-            <Icon name="search-outline" size={20} color={Colors.primary} />
+          <View style={dynamicStyles.searchContainer}>
+            <Icon name="search-outline" size={20} color={colors.primary} />
             <TextInput
-              style={styles.searchInput}
+              style={dynamicStyles.searchInput}
               placeholder="Search articles..."
-              placeholderTextColor={Colors.text.muted}
+              placeholderTextColor={colors.text.muted}
               value={searchQuery}
               onChangeText={setSearchQuery}
             />
@@ -104,46 +164,46 @@ export const ContactView: React.FC<ContactViewProps> = ({ onBack: _onBack }) => 
         </View>
 
         {/* Title */}
-        <Typography variant="h2" color={Colors.primary} style={styles.title}>
+        <Typography variant="h2" color={colors.text.primary} style={styles.title}>
           Contact Us
         </Typography>
 
         {/* Form */}
         <View style={styles.form}>
-          <FormLabel text="Full Name" />
+          <FormLabel text="Full Name" textColor={colors.text.primary} />
           <TextInput
-            style={styles.input}
+            style={dynamicStyles.input}
             placeholder="Enter your full name"
-            placeholderTextColor="#B0B0B0"
+            placeholderTextColor={colors.text.muted}
             value={fullName}
             onChangeText={setFullName}
           />
 
-          <FormLabel text="Email Address" />
+          <FormLabel text="Email Address" textColor={colors.text.primary} />
           <TextInput
-            style={styles.input}
+            style={dynamicStyles.input}
             placeholder="your.email@example.com"
-            placeholderTextColor="#B0B0B0"
+            placeholderTextColor={colors.text.muted}
             value={email}
             onChangeText={setEmail}
             keyboardType="email-address"
             autoCapitalize="none"
           />
 
-          <FormLabel text="Subject" />
+          <FormLabel text="Subject" textColor={colors.text.primary} />
           <TextInput
-            style={styles.input}
+            style={dynamicStyles.input}
             placeholder="What is this about?"
-            placeholderTextColor="#B0B0B0"
+            placeholderTextColor={colors.text.muted}
             value={subject}
             onChangeText={setSubject}
           />
 
-          <FormLabel text="Message" />
+          <FormLabel text="Message" textColor={colors.text.primary} />
           <TextInput
-            style={[styles.input, styles.textArea]}
+            style={[dynamicStyles.input, styles.textArea]}
             placeholder="Tell us more about your inquiry..."
-            placeholderTextColor="#B0B0B0"
+            placeholderTextColor={colors.text.muted}
             value={message}
             onChangeText={setMessage}
             multiline
@@ -166,10 +226,10 @@ export const ContactView: React.FC<ContactViewProps> = ({ onBack: _onBack }) => 
 
         {/* Connect With Us */}
         <View style={styles.socialSection}>
-          <Typography variant="h3" color={Colors.primary} style={styles.connectTitle}>
+          <Typography variant="h3" color={colors.text.primary} style={styles.connectTitle}>
             Connect With Us
           </Typography>
-          <Typography variant="p" color={Colors.text.muted} style={styles.connectSubtitle}>
+          <Typography variant="p" color={colors.text.muted} style={styles.connectSubtitle}>
             Follow us on social media
           </Typography>
 
@@ -181,12 +241,12 @@ export const ContactView: React.FC<ContactViewProps> = ({ onBack: _onBack }) => 
                 onPress={() => handleSocialPress(item)}
                 activeOpacity={0.7}
               >
-                <View style={styles.socialIconCircle}>
+                <View style={dynamicStyles.socialIconCircle}>
                   <Icon name={item.icon} size={22} color={item.color} />
                 </View>
                 <Typography
                   variant="span"
-                  color={Colors.text.primary}
+                  color={colors.text.primary}
                   style={styles.socialLabel}
                   numberOfLines={2}
                 >
@@ -199,18 +259,14 @@ export const ContactView: React.FC<ContactViewProps> = ({ onBack: _onBack }) => 
       </ScrollView>
 
       {/* WhatsApp FAB */}
-      <TouchableOpacity style={styles.fab} onPress={openWhatsApp} activeOpacity={0.8}>
-        <Icon name="logo-whatsapp" size={28} color={Colors.white} />
+      <TouchableOpacity style={dynamicStyles.fab} onPress={openWhatsApp} activeOpacity={0.8}>
+        <Icon name="logo-whatsapp" size={28} color={colors.white} />
       </TouchableOpacity>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background.primary,
-  },
   scrollView: {
     flex: 1,
   },
@@ -224,21 +280,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: HORIZONTAL_PADDING,
     paddingTop: 14,
     paddingBottom: 20,
-  },
-  searchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.white,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 8,
-  },
-  searchInput: {
-    flex: 1,
-    marginLeft: 10,
-    fontSize: 15,
-    color: Colors.text.primary,
-    padding: 0,
   },
 
   // Title
@@ -268,16 +309,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '600',
   },
-  input: {
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
-    borderRadius: 10,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    fontSize: 15,
-    color: Colors.text.primary,
-    backgroundColor: Colors.white,
-  },
   textArea: {
     height: 140,
     paddingTop: 14,
@@ -297,7 +328,7 @@ const styles = StyleSheet.create({
   // Divider
   divider: {
     height: 1,
-    backgroundColor: '#E0E0E0',
+    backgroundColor: Colors.background.tertiary,
     marginHorizontal: HORIZONTAL_PADDING,
     marginTop: 32,
     marginBottom: 24,
@@ -325,36 +356,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 20,
   },
-  socialIconCircle: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    backgroundColor: '#F0F0F0',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 6,
-  },
   socialLabel: {
     fontSize: 10,
     textAlign: 'center',
     lineHeight: 13,
-  },
-
-  // FAB
-  fab: {
-    position: 'absolute',
-    bottom: 16,
-    right: 16,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: '#25D366',
-    alignItems: 'center',
-    justifyContent: 'center',
-    elevation: 6,
-    shadowColor: Colors.black,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
   },
 });
