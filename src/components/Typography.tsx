@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { Text, StyleSheet, TextStyle, useColorScheme } from 'react-native';
+import { Text, TextStyle, useColorScheme } from 'react-native';
 import { getColors } from '../utils/colors';
 
 type TypographyVariant = 'h1' | 'h2' | 'h3' | 'p' | 'span';

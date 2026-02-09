@@ -5,4 +5,3 @@
 
 export { BaseService } from './BaseService';
 export { HomeService } from './HomeService';
-export type { FetchDataResponse } from './HomeService';

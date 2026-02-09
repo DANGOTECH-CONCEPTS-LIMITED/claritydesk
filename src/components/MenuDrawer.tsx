@@ -1,0 +1,219 @@
+/**
+ * Menu Drawer Component
+ * Slides in from the LEFT side (menu icon side)
+ */
+
+import React, { useEffect, useRef } from 'react';
+import {
+  View,
+  TouchableOpacity,
+  StyleSheet,
+  Modal,
+  ScrollView,
+  Animated,
+} from 'react-native';
+import Icon from 'react-native-vector-icons/Ionicons';
+import { Typography } from './Typography';
+import { Colors } from '../utils/colors';
+
+const DRAWER_WIDTH = 260;
+
+export interface MenuItem {
+  id: string;
+  label: string;
+}
+
+interface MenuDrawerProps {
+  visible: boolean;
+  onClose: () => void;
+  activeItem?: string;
+  onItemPress: (itemId: string) => void;
+}
+
+const MENU_ITEMS: MenuItem[] = [
+  { id: 'home', label: 'Home' },
+  { id: 'about', label: 'About us' },
+  { id: 'fact-checks', label: 'Fact-checks' },
+  { id: 'explainers', label: 'Explainers' },
+  { id: 'fc-politics', label: 'FC Politics' },
+  { id: 'data-sojo', label: 'Data | Sojo' },
+  { id: 'elections', label: 'Elections' },
+  { id: 'blog', label: 'Blog' },
+  { id: 'policies', label: 'Policies' },
+  { id: 'contact', label: 'Contact us' },
+];
+
+export const MenuDrawer: React.FC<MenuDrawerProps> = ({
+  visible,
+  onClose,
+  activeItem = 'home',
+  onItemPress,
+}) => {
+  const slideAnim = useRef(new Animated.Value(-DRAWER_WIDTH)).current;
+  const overlayAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (visible) {
+      Animated.parallel([
+        Animated.timing(slideAnim, {
+          toValue: 0,
+          duration: 250,
+          useNativeDriver: true,
+        }),
+        Animated.timing(overlayAnim, {
+          toValue: 1,
+          duration: 250,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    } else {
+      Animated.parallel([
+        Animated.timing(slideAnim, {
+          toValue: -DRAWER_WIDTH,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+        Animated.timing(overlayAnim, {
+          toValue: 0,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    }
+  }, [visible, slideAnim, overlayAnim]);
+
+  const handleClose = () => {
+    Animated.parallel([
+      Animated.timing(slideAnim, {
+        toValue: -DRAWER_WIDTH,
+        duration: 200,
+        useNativeDriver: true,
+      }),
+      Animated.timing(overlayAnim, {
+        toValue: 0,
+        duration: 200,
+        useNativeDriver: true,
+      }),
+    ]).start(() => onClose());
+  };
+
+  return (
+    <Modal
+      visible={visible}
+      animationType="none"
+      transparent
+      onRequestClose={handleClose}
+    >
+      <View style={styles.container}>
+        {/* Overlay */}
+        <Animated.View
+          style={[styles.overlay, { opacity: overlayAnim }]}
+        >
+          <TouchableOpacity
+            style={StyleSheet.absoluteFill}
+            activeOpacity={1}
+            onPress={handleClose}
+          />
+        </Animated.View>
+
+        {/* Drawer - slides from LEFT */}
+        <Animated.View
+          style={[
+            styles.drawer,
+            { transform: [{ translateX: slideAnim }] },
+          ]}
+        >
+          {/* Close Button */}
+          <View style={styles.header}>
+            <TouchableOpacity onPress={handleClose} activeOpacity={0.7}>
+              <Icon name="close" size={24} color={Colors.primary} />
+            </TouchableOpacity>
+          </View>
+
+          {/* Menu Items */}
+          <ScrollView
+            style={styles.menuList}
+            showsVerticalScrollIndicator={false}
+          >
+            {MENU_ITEMS.map(item => {
+              const isActive = activeItem === item.id;
+              return (
+                <TouchableOpacity
+                  key={item.id}
+                  style={[
+                    styles.menuItem,
+                    isActive && styles.menuItemActive,
+                  ]}
+                  onPress={() => onItemPress(item.id)}
+                  activeOpacity={0.7}
+                >
+                  <Typography
+                    variant="p"
+                    color={isActive ? Colors.white : Colors.primary}
+                    style={styles.menuItemText}
+                  >
+                    {item.label}
+                  </Typography>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+
+          {/* Footer */}
+          <View style={styles.footer}>
+            <Typography variant="span" color={Colors.text.muted} style={styles.footerText}>
+              © 2026 The ClarityDesk
+            </Typography>
+          </View>
+        </Animated.View>
+      </View>
+    </Modal>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+  },
+  drawer: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: DRAWER_WIDTH,
+    backgroundColor: Colors.white,
+    paddingTop: 60,
+  },
+  header: {
+    alignItems: 'flex-end',
+    paddingHorizontal: 20,
+    paddingBottom: 12,
+  },
+  menuList: {
+    flex: 1,
+  },
+  menuItem: {
+    paddingVertical: 14,
+    paddingHorizontal: 24,
+  },
+  menuItemActive: {
+    backgroundColor: Colors.accent,
+  },
+  menuItemText: {
+    fontSize: 16,
+    fontWeight: '500',
+  },
+  footer: {
+    borderTopWidth: 1,
+    borderTopColor: Colors.background.tertiary,
+    paddingVertical: 20,
+    alignItems: 'center',
+  },
+  footerText: {
+    fontSize: 12,
+  },
+});

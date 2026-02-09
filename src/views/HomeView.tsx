@@ -1,197 +1,633 @@
 /**
  * Home View Component
- * Presentational component - UI only, no business logic
- * Consumes { data, actions } from controller hook
+ * Multi-section feed: Fact-Checks, Explainers, Data | Sojo
  */
 
 import React from 'react';
 import {
   View,
-  Text,
   TextInput,
   StyleSheet,
   ScrollView,
-  KeyboardAvoidingView,
-  Platform,
+  TouchableOpacity,
+  Image,
+  Dimensions,
+  Linking,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import Icon from 'react-native-vector-icons/Ionicons';
 import { useHome } from '../hooks/useHome';
-import { Button } from '../components/Button';
-import { ErrorCard } from '../components/ErrorCard';
+import { Typography } from '../components/Typography';
+import { Colors } from '../utils/colors';
+import { Article } from '../types/home.types';
 
-export const HomeView: React.FC = () => {
-  const { data, actions } = useHome();
+const { width } = Dimensions.get('window');
+const HORIZONTAL_PADDING = 16;
+const GRID_GAP = 14;
+const GRID_CARD_WIDTH = (width - HORIZONTAL_PADDING * 2 - GRID_GAP) / 2;
+
+// --- Shared sub-components ---
+
+const VerdictBadge: React.FC<{ verdict: Article['verdict'] }> = ({ verdict }) => {
+  const bgColor =
+    verdict === 'False'
+      ? '#1B3A4B'
+      : verdict === 'Misleading'
+        ? '#FF9900'
+        : verdict === 'True'
+          ? Colors.accent
+          : Colors.text.muted;
 
   return (
-    <SafeAreaView style={styles.container} edges={[]}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.keyboardView}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
+    <View style={[styles.verdictBadge, { backgroundColor: bgColor }]}>
+      <Typography variant="span" color={Colors.white} style={styles.verdictText}>
+        {verdict.toUpperCase()}
+      </Typography>
+    </View>
+  );
+};
+
+const CategoryTag: React.FC<{ label: string; color?: string }> = ({
+  label,
+  color = Colors.primary,
+}) => (
+  <View style={[styles.categoryTag, { backgroundColor: color }]}>
+    <Typography variant="span" color={Colors.white} style={styles.categoryText}>
+      {label}
+    </Typography>
+  </View>
+);
+
+const SectionHeader: React.FC<{
+  title: string;
+  onViewAll: () => void;
+  light?: boolean;
+}> = ({ title, onViewAll, light }) => (
+  <View style={styles.sectionHeader}>
+    <Typography variant="h3" color={light ? Colors.white : Colors.primary} style={styles.sectionTitle}>
+      {title}
+    </Typography>
+    <TouchableOpacity
+      style={[styles.viewAllButton, light && styles.viewAllButtonLight]}
+      onPress={onViewAll}
+      activeOpacity={0.7}
+    >
+      <Typography variant="span" color={light ? Colors.primary : Colors.white} style={styles.viewAllText}>
+        View All
+      </Typography>
+    </TouchableOpacity>
+  </View>
+);
+
+const MetadataRow: React.FC<{ date: string; readTime: string }> = ({ date, readTime }) => (
+  <View style={styles.metadataRow}>
+    <Typography variant="span" color={Colors.text.muted} style={styles.metadataText}>
+      {date}
+    </Typography>
+    <View style={styles.readTimeRow}>
+      <Icon name="time-outline" size={12} color={Colors.text.muted} />
+      <Typography variant="span" color={Colors.text.muted} style={styles.metadataText}>
+        {readTime}
+      </Typography>
+    </View>
+  </View>
+);
+
+// Featured card with large image
+const FeaturedCard: React.FC<{
+  article: Article;
+  categoryLabel: string;
+  categoryColor?: string;
+  onPress: (id: string) => void;
+}> = ({ article, categoryLabel, categoryColor, onPress }) => (
+  <TouchableOpacity
+    style={styles.featuredCard}
+    onPress={() => onPress(article.id)}
+    activeOpacity={0.8}
+  >
+    {article.imageUrl ? (
+      <Image source={{ uri: article.imageUrl }} style={styles.featuredImage} />
+    ) : (
+      <View style={[styles.featuredImage, { backgroundColor: article.imageColor }]} />
+    )}
+    {article.verdict && (
+      <View style={styles.verdictContainer}>
+        <VerdictBadge verdict={article.verdict} />
+      </View>
+    )}
+    <View style={styles.featuredContent}>
+      <CategoryTag label={categoryLabel} color={categoryColor} />
+      <Typography variant="p" color={Colors.primary} style={styles.featuredTitle}>
+        {article.title}
+      </Typography>
+      <MetadataRow date={article.date} readTime={article.readTime} />
+    </View>
+  </TouchableOpacity>
+);
+
+// Horizontal list item with thumbnail
+const ArticleListItem: React.FC<{
+  article: Article;
+  categoryLabel: string;
+  categoryColor?: string;
+  onPress: (id: string) => void;
+}> = ({ article, categoryLabel, categoryColor, onPress }) => (
+  <TouchableOpacity
+    style={styles.listItem}
+    onPress={() => onPress(article.id)}
+    activeOpacity={0.8}
+  >
+    {article.imageUrl ? (
+      <Image source={{ uri: article.imageUrl }} style={styles.thumbnail} />
+    ) : (
+      <View style={[styles.thumbnail, { backgroundColor: article.imageColor }]} />
+    )}
+    <View style={styles.listItemContent}>
+      <View style={styles.tagsRow}>
+        <CategoryTag label={categoryLabel} color={categoryColor} />
+        {article.verdict && <VerdictBadge verdict={article.verdict} />}
+      </View>
+      <Typography
+        variant="p"
+        color={Colors.primary}
+        style={styles.listItemTitle}
+        numberOfLines={2}
       >
-        <ScrollView
-          style={styles.scrollView}
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
+        {article.title}
+      </Typography>
+      {article.excerpt && (
+        <Typography
+          variant="span"
+          color={Colors.text.muted}
+          style={styles.listItemExcerpt}
+          numberOfLines={1}
         >
-          <Text style={styles.title}>ClarityDesk</Text>
-          <Text style={styles.subtitle}>Controller Architecture Example</Text>
+          {article.excerpt}
+        </Typography>
+      )}
+      <View style={styles.listItemFooter}>
+        <MetadataRow date={article.date} readTime={article.readTime} />
+        <Icon name="bookmark-outline" size={18} color={Colors.text.muted} />
+      </View>
+    </View>
+  </TouchableOpacity>
+);
 
-          <View style={styles.card}>
-            {/* Error Card */}
-            {data?.error && data?.showErrorCard && (
-              <ErrorCard
-                message={data.error}
-                onDismiss={actions.dismissError}
-                visible={data.showErrorCard}
-              />
-            )}
+// --- Mock data for Explainers and Data | Sojo sections ---
 
-            {/* Message Input */}
-            <View style={styles.inputSection}>
-              <Text style={styles.label}>Message</Text>
-              <TextInput
-                style={[
-                  styles.input,
-                  data?.errors?.message && styles.inputError,
-                ]}
-                value={data?.formData?.message || ''}
-                onChangeText={actions.handleMessageChange}
-                placeholder="Enter a message"
-                editable={!data.loading}
-              />
-              {data?.errors?.message && (
-                <Text style={styles.errorText}>{data.errors.message}</Text>
-              )}
-            </View>
+type ExplainerItem = {
+  id: string;
+  title: string;
+  date: string;
+  readTime: string;
+  imageUrl: string;
+  excerpt?: string;
+};
 
-            {/* Counter Section */}
-            <View style={styles.counterSection}>
-              <Text style={styles.counterLabel}>Counter</Text>
-              <Text style={styles.counterValue}>
-                {data?.count !== undefined ? data.count : 0}
-              </Text>
-            </View>
+const EXPLAINER_ARTICLES: ExplainerItem[] = [
+  {
+    id: 'ex1',
+    title: 'Understanding Inflation: How It Affects Your Daily Life',
+    date: 'Feb 4, 2026',
+    readTime: '8 min read',
+    imageUrl:
+      'https://images.unsplash.com/photo-1520607162513-77705c0f0d4a?auto=format&fit=crop&w=800&q=80',
+  },
+  {
+    id: 'ex2',
+    title: 'How to Verify Information During Election Season',
+    date: 'Jan 31, 2026',
+    readTime: '7 min read',
+    excerpt: 'Essential tips for identifying misinformation...',
+    imageUrl:
+      'https://images.unsplash.com/photo-1517430816045-df4b7de11d1d?auto=format&fit=crop&w=800&q=80',
+  },
+  {
+    id: 'ex3',
+    title: "Understanding Electoral Systems: A Beginner's Guide",
+    date: 'Jan 29, 2026',
+    readTime: '9 min read',
+    excerpt: 'Learn about different voting systems and how they work...',
+    imageUrl:
+      'https://images.unsplash.com/photo-1573497491765-dccce02c3021?auto=format&fit=crop&w=800&q=80',
+  },
+];
 
-            {/* Action Buttons */}
-            <View style={styles.buttonGroup}>
-              <Button
-                title="Decrement"
-                onPress={actions.handleDecrement}
-                variant="outline"
-                disabled={data.loading}
-              />
-              <Button
-                title="Increment"
-                onPress={actions.handleIncrement}
-                variant="primary"
-                disabled={data.loading}
-              />
-            </View>
+type DataSojoItem = {
+  id: string;
+  title: string;
+  date: string;
+  readTime: string;
+  imageUrl: string;
+};
 
-            <View style={styles.buttonGroup}>
-              <Button
-                title="Reset"
-                onPress={actions.handleReset}
-                variant="secondary"
-                disabled={data.loading}
-              />
-              <Button
-                title={data.loading ? 'Loading...' : 'Fetch Data'}
-                onPress={actions.handleFetchData}
-                loading={data.loading}
-                variant="outline"
-              />
-            </View>
+const DATA_SOJO_ARTICLES: DataSojoItem[] = [
+  {
+    id: 'ds1',
+    title: 'Analyzing Government Budget Allocations 2026',
+    date: 'Feb 2, 2026',
+    readTime: '10 min read',
+    imageUrl:
+      'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80',
+  },
+  {
+    id: 'ds2',
+    title: 'Education Spending by Region: A Data Analysis',
+    date: 'Jan 28, 2026',
+    readTime: '8 min read',
+    imageUrl:
+      'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=800&q=80',
+  },
+];
+
+// --- Main Component ---
+
+interface HomeViewProps {
+  onViewAll?: () => void;
+  onViewDataSojo?: () => void;
+}
+
+export const HomeView: React.FC<HomeViewProps> = ({
+  onViewAll,
+  onViewDataSojo,
+}) => {
+  const { data, actions } = useHome();
+
+  const factCheckList = data.articles.slice(1, 3);
+
+  const openWhatsApp = () => {
+    const phone = '256726313565';
+    const message = 'Hello ClarityDesk, I would like to inquire about...';
+    const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+    Linking.openURL(url);
+  };
+
+  return (
+    <View style={styles.container}>
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Search Bar */}
+        <View style={styles.searchSection}>
+          <View style={styles.searchContainer}>
+            <Icon name="search-outline" size={20} color={Colors.primary} />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search articles..."
+              placeholderTextColor={Colors.text.muted}
+              value={data.searchQuery}
+              onChangeText={actions.handleSearch}
+            />
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+        </View>
+
+        {/* ===== FACT-CHECKS SECTION ===== */}
+        <SectionHeader
+          title="FACT-CHECKS"
+          onViewAll={onViewAll || actions.handleViewAll}
+        />
+
+        {data.featuredArticle && (
+          <FeaturedCard
+            article={data.featuredArticle}
+            categoryLabel="Fact-Checks"
+            onPress={actions.handleArticlePress}
+          />
+        )}
+
+        {factCheckList.map(article => (
+          <ArticleListItem
+            key={article.id}
+            article={article}
+            categoryLabel="Fact-Checks"
+            onPress={actions.handleArticlePress}
+          />
+        ))}
+
+        {/* ===== EXPLAINERS SECTION ===== */}
+        <View style={styles.explainersSection}>
+          <SectionHeader
+            title="EXPLAINERS"
+            onViewAll={() => {}}
+            light
+          />
+
+          <FeaturedCard
+            article={{
+              id: EXPLAINER_ARTICLES[0].id,
+              title: EXPLAINER_ARTICLES[0].title,
+              category: 'Explainers',
+              verdict: 'Unverified',
+              date: EXPLAINER_ARTICLES[0].date,
+              readTime: EXPLAINER_ARTICLES[0].readTime,
+              source: '',
+              imageColor: '#5A7D9A',
+              imageUrl: EXPLAINER_ARTICLES[0].imageUrl,
+            }}
+            categoryLabel="Explainers"
+            categoryColor={Colors.accent}
+            onPress={() => {}}
+          />
+
+          {EXPLAINER_ARTICLES.slice(1).map(item => (
+            <ArticleListItem
+              key={item.id}
+              article={{
+                id: item.id,
+                title: item.title,
+                category: 'Explainers',
+                verdict: 'Unverified',
+                date: item.date,
+                readTime: item.readTime,
+                source: '',
+                imageColor: '#5A7D9A',
+                imageUrl: item.imageUrl,
+                excerpt: item.excerpt,
+              }}
+              categoryLabel="Explainers"
+              categoryColor={Colors.accent}
+              onPress={() => {}}
+            />
+          ))}
+        </View>
+
+        {/* ===== DATA | SOJO SECTION ===== */}
+        <SectionHeader
+          title="DATA | SOJO"
+          onViewAll={onViewDataSojo || (() => {})}
+        />
+
+        <View style={styles.gridContainer}>
+          {DATA_SOJO_ARTICLES.map(item => (
+            <TouchableOpacity
+              key={item.id}
+              style={styles.gridCard}
+              activeOpacity={0.85}
+              onPress={() => {}}
+            >
+              <Image source={{ uri: item.imageUrl }} style={styles.gridCardImage} />
+              <View style={styles.gridCardContent}>
+                <CategoryTag label="Data | Sojo" />
+                <Typography
+                  variant="p"
+                  color={Colors.primary}
+                  style={styles.gridCardTitle}
+                  numberOfLines={2}
+                >
+                  {item.title}
+                </Typography>
+                <MetadataRow date={item.date} readTime={item.readTime} />
+              </View>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </ScrollView>
+
+      {/* WhatsApp FAB */}
+      <TouchableOpacity style={styles.fab} onPress={openWhatsApp} activeOpacity={0.8}>
+        <Icon name="logo-whatsapp" size={28} color={Colors.white} />
+      </TouchableOpacity>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F5F5',
-  },
-  keyboardView: {
-    flex: 1,
+    backgroundColor: Colors.background.primary,
   },
   scrollView: {
     flex: 1,
   },
   content: {
-    padding: 20,
+    paddingBottom: 80,
   },
-  title: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    color: '#000',
-    marginBottom: 8,
-    textAlign: 'center',
+
+  // Search
+  searchSection: {
+    backgroundColor: Colors.primary,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 20,
   },
-  subtitle: {
-    fontSize: 16,
-    color: '#666',
-    marginBottom: 24,
-    textAlign: 'center',
-  },
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 20,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  inputSection: {
-    marginBottom: 16,
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 8,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: '#DDD',
+  searchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.white,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     borderRadius: 8,
-    padding: 12,
+  },
+  searchInput: {
+    flex: 1,
+    marginLeft: 10,
+    fontSize: 15,
+    color: Colors.text.primary,
+    padding: 0,
+  },
+
+  // Explainers Section
+  explainersSection: {
+    backgroundColor: '#44ADB5',
+    paddingVertical: 4,
+    marginTop: 10,
+  },
+
+  // Section Header
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginHorizontal: HORIZONTAL_PADDING,
+    marginBottom: 16,
+    marginTop: 28,
+  },
+  sectionTitle: {
     fontSize: 16,
-    backgroundColor: '#FFF',
+    fontWeight: 'bold',
+    letterSpacing: 1,
   },
-  inputError: {
-    borderColor: '#FF3B30',
+  viewAllButton: {
+    backgroundColor: Colors.accent,
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+    borderRadius: 20,
   },
-  errorText: {
+  viewAllButtonLight: {
+    backgroundColor: Colors.white,
+  },
+  viewAllText: {
     fontSize: 12,
-    color: '#FF3B30',
+    fontWeight: '600',
+  },
+
+  // Verdict Badge
+  verdictBadge: {
+    paddingHorizontal: 14,
+    paddingVertical: 4,
+    borderRadius: 4,
+    alignItems: 'center',
+  },
+  verdictText: {
+    fontSize: 10,
+    fontWeight: 'bold',
+    letterSpacing: 0.5,
+  },
+
+  // Category Tag
+  categoryTag: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 6,
+  },
+  categoryText: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+
+  // Metadata
+  metadataRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+  },
+  readTimeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  metadataText: {
+    fontSize: 11,
+  },
+
+  // Featured Card
+  featuredCard: {
+    marginHorizontal: HORIZONTAL_PADDING,
+    marginBottom: 14,
+    backgroundColor: Colors.white,
+    borderRadius: 14,
+    overflow: 'hidden',
+    elevation: 2,
+    shadowColor: Colors.black,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
+  },
+  featuredImage: {
+    width: '100%',
+    height: 220,
+  },
+  verdictContainer: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+  },
+  featuredContent: {
+    padding: 14,
+    gap: 8,
+  },
+  featuredTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    lineHeight: 26,
+  },
+
+  // List Item
+  listItem: {
+    flexDirection: 'row',
+    marginHorizontal: HORIZONTAL_PADDING,
+    marginBottom: 14,
+    backgroundColor: Colors.white,
+    borderRadius: 14,
+    overflow: 'hidden',
+    elevation: 1,
+    shadowColor: Colors.black,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+  },
+  thumbnail: {
+    width: 110,
+    height: 130,
+  },
+  listItemContent: {
+    flex: 1,
+    padding: 12,
+    justifyContent: 'center',
+    gap: 4,
+  },
+  tagsRow: {
+    flexDirection: 'row',
+    gap: 6,
+    marginBottom: 2,
+  },
+  listItemTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    lineHeight: 20,
+  },
+  listItemExcerpt: {
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  listItemFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     marginTop: 4,
   },
-  counterSection: {
-    alignItems: 'center',
-    marginVertical: 24,
-  },
-  counterLabel: {
-    fontSize: 14,
-    color: '#666',
-    marginBottom: 8,
-  },
-  counterValue: {
-    fontSize: 48,
-    fontWeight: 'bold',
-    color: '#007AFF',
-  },
-  buttonGroup: {
+
+  // Grid (Data | Sojo)
+  gridContainer: {
     flexDirection: 'row',
-    gap: 12,
-    marginTop: 12,
+    flexWrap: 'wrap',
+    paddingHorizontal: HORIZONTAL_PADDING,
+    gap: GRID_GAP,
+  },
+  gridCard: {
+    width: GRID_CARD_WIDTH,
+    backgroundColor: Colors.white,
+    borderRadius: 14,
+    overflow: 'hidden',
+    borderWidth: 0.5,
+    borderColor: '#E0E0E0',
+    elevation: 2,
+    shadowColor: Colors.black,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+  },
+  gridCardImage: {
+    width: '100%',
+    height: 120,
+  },
+  gridCardContent: {
+    padding: 12,
+    gap: 8,
+  },
+  gridCardTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    lineHeight: 20,
+  },
+
+  // FAB
+  fab: {
+    position: 'absolute',
+    bottom: 16,
+    right: 16,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#25D366',
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 6,
+    shadowColor: Colors.black,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
   },
 });

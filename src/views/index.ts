@@ -5,3 +5,12 @@
 
 export { HomeView } from './HomeView';
 export { SplashScreen } from './SplashScreen';
+export { FactChecksView } from './FactChecksView';
+export { AboutView } from './AboutView';
+export { ExplainersView } from './ExplainersView';
+export { FCPoiliticsView } from './FCPoliticsView';
+export { DataSojoView } from './DataSojoView';
+export { ElectionsView } from './ElectionsView';
+export { BlogView } from './BlogView';
+export { PoliciesView } from './PoliciesView';
+export { ContactView } from './ContactView';

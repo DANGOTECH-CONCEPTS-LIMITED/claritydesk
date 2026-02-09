@@ -6,108 +6,92 @@
 import React from 'react';
 import {
   View,
-  Text,
   StyleSheet,
-  Image,
-  useColorScheme,
   Dimensions,
+  StatusBar,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Typography } from '../components';
+import Logo from '../assets/removebg-preview.svg';
 
 interface SplashScreenProps {
   onGetStarted: () => void;
 }
 
-const { width, height } = Dimensions.get('window');
+const { width } = Dimensions.get('window');
 
 export const SplashScreen: React.FC<SplashScreenProps> = ({ onGetStarted }) => {
-  const isDarkMode = useColorScheme() === 'dark';
-
-  const containerStyle = [
-    styles.container,
-    { backgroundColor: isDarkMode ? '#121212' : '#FFFFFF' },
-  ];
-
   return (
-    <SafeAreaView style={containerStyle}>
-      <View style={styles.content}>
-        {/* Logo/Image Section */}
-        <View style={styles.imageContainer}>
-          <Image
-            source={require('../assets/splash.jpg')}
-            style={styles.image}
-            resizeMode="cover"
-          />
-        </View>
-        <View style={styles.separator} />
-        {/* Title */}
-        <Typography variant="h2" style={styles.title}>
-          Fact-checking the stories that matter
-        </Typography>
-        <View style={styles.separator} />
+    <View style={styles.container}>
+      <StatusBar barStyle="dark-content" backgroundColor="#44ADB5" />
 
-        {/* Description */}
-        <Typography variant="p" style={styles.description}>
-          We verify claims, explain complex issues, and promote accurate
-          information to support informed public discourse.
-        </Typography>
+      {/* Logo Section */}
+      <View style={styles.logoSection}>
+        <Logo width={130} height={130} />
       </View>
 
-      {/* Get Started Button */}
-      <View style={styles.buttonContainer}>
+      {/* Text & Button Section */}
+      <View style={styles.bottomSection}>
+        <Typography variant="h2" color="#07273F" style={styles.tagline}>
+          See the facts, Find the fix
+        </Typography>
+
+        <Typography variant="p" color="#2D3035" style={styles.description}>
+          We verify claims, explain complex issues and promote accurate
+          information to support informed public discourse.
+        </Typography>
+
         <Button
-          title="Get Started"
+          title="Getting Started"
           onPress={onGetStarted}
           variant="primary"
           style={styles.button}
+          textStyle={styles.buttonText}
         />
       </View>
-    </SafeAreaView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: '#44ADB5',
   },
-  content: {
+  logoSection: {
     flex: 1,
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 24,
+    justifyContent: 'flex-end',
+    paddingBottom: 40,
+  },
+  brandName: {
+    marginTop: 12,
+    letterSpacing: 2,
+    fontWeight: 'bold',
+  },
+  bottomSection: {
+    paddingHorizontal: 32,
+    paddingBottom: 48,
+  },
+  tagline: {
+    fontSize: 24,
     textAlign: 'center',
-  },
-  imageContainer: {
-    marginBottom: 32,
-    marginHorizontal: 24,
-  },
-  image: {
-    width: width - 48,
-    height: height * 0.5,
-  },
-  separator: {
-    height: 1,
-    width: '100%',
-    backgroundColor: '#E3E7EC',
-  },
-  title: {
-    borderBlockColor: '#09324C',
-    marginVertical: 20,
-    textAlign: 'center',
-    letterSpacing: 1,
+    marginBottom: 16,
+    fontWeight: 'bold',
   },
   description: {
     textAlign: 'center',
-    lineHeight: 20,
-    marginTop: 30,
-  },
-  buttonContainer: {
-    paddingHorizontal: 24,
-    paddingBottom: 32,
+    lineHeight: 22,
+    marginBottom: 32,
+    fontSize: 14,
   },
   button: {
-    width: '100%',
-    paddingTop: 20,
+    backgroundColor: '#09324C',
+    borderRadius: 10,
+    paddingVertical: 16,
+    width: width - 64,
+  },
+  buttonText: {
+    fontSize: 16,
+    fontWeight: '600',
   },
 });

@@ -3,28 +3,28 @@
  * Following the add-property architecture pattern
  */
 
-export interface HomeFormData {
-  message: string;
-}
-
-export interface HomeErrors {
-  message?: string;
+export interface Article {
+  id: string;
+  title: string;
+  category: string;
+  verdict: 'False' | 'Misleading' | 'True' | 'Unverified';
+  date: string;
+  readTime: string;
+  source: string;
+  imageColor: string;
+  imageUrl?: string;
+  excerpt?: string;
 }
 
 export interface HomeData {
-  formData: HomeFormData;
-  errors: HomeErrors;
+  articles: Article[];
+  featuredArticle: Article | null;
+  searchQuery: string;
   loading: boolean;
-  error: string | null;
-  showErrorCard: boolean;
-  count: number;
 }
 
 export interface HomeActions {
-  handleIncrement: () => void;
-  handleDecrement: () => void;
-  handleReset: () => void;
-  handleMessageChange: (message: string) => void;
-  handleFetchData: () => Promise<void>;
-  dismissError: () => void;
+  handleSearch: (query: string) => void;
+  handleViewAll: () => void;
+  handleArticlePress: (articleId: string) => void;
 }

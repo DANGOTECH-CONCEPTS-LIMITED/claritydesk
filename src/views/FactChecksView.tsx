@@ -1,0 +1,346 @@
+/**
+ * Fact-Checks View Component
+ * Displays all fact-check articles in a 2-column grid with category filters
+ */
+
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  View,
+  TextInput,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  Dimensions,
+  Linking,
+} from 'react-native';
+import Icon from 'react-native-vector-icons/Ionicons';
+import { Typography } from '../components/Typography';
+import { FilterChips } from '../components/FilterChips';
+import { Colors } from '../utils/colors';
+import { Article } from '../types/home.types';
+import { HomeService } from '../services/HomeService';
+
+const { width } = Dimensions.get('window');
+const CARD_GAP = 12;
+const HORIZONTAL_PADDING = 16;
+const CARD_WIDTH = (width - HORIZONTAL_PADDING * 2 - CARD_GAP) / 2;
+
+interface FactChecksViewProps {
+  onBack: () => void;
+}
+
+const CATEGORIES = ['All', 'FC Politics', 'FC Health', 'FC Education'];
+
+const VerdictBadge: React.FC<{ verdict: Article['verdict'] }> = ({ verdict }) => {
+  const bgColor =
+    verdict === 'False'
+      ? '#1B3A4B'
+      : verdict === 'Misleading'
+        ? '#FF9900'
+        : verdict === 'True'
+          ? Colors.accent
+          : Colors.text.muted;
+
+  return (
+    <View style={[styles.verdictBadge, { backgroundColor: bgColor }]}>
+      <Typography variant="span" color={Colors.white} style={styles.verdictText}>
+        {verdict}
+      </Typography>
+    </View>
+  );
+};
+
+const CategoryTag: React.FC<{ label: string }> = ({ label }) => (
+  <View style={styles.categoryTag}>
+    <Typography variant="span" color={Colors.white} style={styles.categoryText}>
+      {label}
+    </Typography>
+  </View>
+);
+
+const ArticleCard: React.FC<{
+  article: Article;
+  onPress: (id: string) => void;
+}> = ({ article, onPress }) => (
+  <TouchableOpacity
+    style={styles.card}
+    onPress={() => onPress(article.id)}
+    activeOpacity={0.8}
+  >
+    {/* Placeholder Image */}
+    <View style={[styles.cardImage, { backgroundColor: article.imageColor }]} />
+
+    {/* Card Content */}
+    <View style={styles.cardContent}>
+      <View style={styles.tagsRow}>
+        <CategoryTag label="Fact checks" />
+        <VerdictBadge verdict={article.verdict} />
+      </View>
+      <Typography
+        variant="p"
+        color={Colors.primary}
+        style={styles.cardTitle}
+        numberOfLines={2}
+      >
+        {article.title}
+      </Typography>
+      <Typography variant="span" color={Colors.text.muted} style={styles.cardMeta}>
+        {article.date}  •  {article.readTime}
+      </Typography>
+    </View>
+  </TouchableOpacity>
+);
+
+export const FactChecksView: React.FC<FactChecksViewProps> = ({ onBack }) => {
+  const [articles, setArticles] = useState<Article[]>([]);
+  const [activeCategory, setActiveCategory] = useState('All');
+  const [searchQuery, setSearchQuery] = useState('');
+  const homeServiceRef = useRef(new HomeService());
+
+  useEffect(() => {
+    const load = async () => {
+      const result = await homeServiceRef.current.fetchArticles();
+      setArticles(result);
+    };
+    load();
+  }, []);
+
+  const filteredArticles =
+    activeCategory === 'All'
+      ? articles
+      : articles.filter(a => a.category === activeCategory);
+
+  const openWhatsApp = () => {
+    const phone = '256726313565';
+    const message = 'Hello ClarityDesk, I would like to inquire about...';
+    const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+    Linking.openURL(url);
+  };
+
+  return (
+    <View style={styles.container}>
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Search Bar */}
+        <View style={styles.searchSection}>
+          <View style={styles.searchContainer}>
+            <Icon name="search-outline" size={20} color={Colors.primary} />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search fact-checks"
+              placeholderTextColor={Colors.primary}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+            />
+          </View>
+        </View>
+
+        {/* Header */}
+        <View style={styles.header}>
+          <TouchableOpacity
+            onPress={onBack}
+            activeOpacity={0.7}
+            style={styles.backButton}
+          >
+            <Icon name="arrow-back" size={22} color={Colors.primary} />
+            <Typography variant="p" color={Colors.primary} style={styles.backText}>
+              Back
+            </Typography>
+          </TouchableOpacity>
+        </View>
+
+        {/* Title */}
+        <View style={styles.titleSection}>
+          <Typography variant="h3" color={Colors.primary} style={styles.title}>
+            FACT-CHECKS
+          </Typography>
+          <Typography variant="span" color={Colors.text.muted} style={styles.articleCount}>
+            {filteredArticles.length} articles
+          </Typography>
+        </View>
+
+        {/* Category Filters */}
+        <FilterChips
+          filters={CATEGORIES}
+          activeFilter={activeCategory}
+          onFilterPress={setActiveCategory}
+        />
+
+        {/* Article Grid */}
+        <View style={styles.grid}>
+          {filteredArticles.map(article => (
+            <ArticleCard
+              key={article.id}
+              article={article}
+              onPress={(_id) => {/* TODO: navigate to article detail */}}
+            />
+          ))}
+        </View>
+      </ScrollView>
+
+      {/* WhatsApp FAB */}
+      <TouchableOpacity
+        style={styles.fab}
+        onPress={openWhatsApp}
+        activeOpacity={0.8}
+      >
+        <Icon name="logo-whatsapp" size={28} color={Colors.white} />
+      </TouchableOpacity>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: Colors.background.primary,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  content: {
+    paddingBottom: 24,
+  },
+
+  // Search Bar
+  searchSection: {
+    backgroundColor: Colors.primary,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 20,
+  },
+  searchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.white,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 8,
+  },
+  searchInput: {
+    flex: 1,
+    marginLeft: 10,
+    fontSize: 15,
+    color: Colors.text.primary,
+    padding: 0,
+  },
+
+  // Header
+  header: {
+    paddingHorizontal: HORIZONTAL_PADDING,
+    paddingTop: 16,
+    paddingBottom: 8,
+  },
+  backButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  backText: {
+    fontSize: 15,
+    fontWeight: '500',
+  },
+
+  // Title
+  titleSection: {
+    paddingHorizontal: HORIZONTAL_PADDING,
+    marginBottom: 16,
+  },
+  title: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    letterSpacing: 1,
+  },
+  articleCount: {
+    fontSize: 13,
+    marginTop: 2,
+  },
+
+
+  // Grid
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    paddingHorizontal: HORIZONTAL_PADDING,
+    gap: CARD_GAP,
+  },
+
+  // Card
+  card: {
+    width: CARD_WIDTH,
+    backgroundColor: Colors.white,
+    borderRadius: 10,
+    overflow: 'hidden',
+    elevation: 2,
+    shadowColor: Colors.black,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
+    marginBottom: 4,
+  },
+  cardImage: {
+    width: '100%',
+    height: 120,
+  },
+  cardContent: {
+    padding: 10,
+  },
+  tagsRow: {
+    flexDirection: 'row',
+    gap: 6,
+    marginBottom: 6,
+  },
+  cardTitle: {
+    fontSize: 12,
+    fontWeight: '600',
+    lineHeight: 17,
+  },
+  cardMeta: {
+    fontSize: 10,
+    marginTop: 4,
+  },
+
+  // Tags
+  verdictBadge: {
+    paddingHorizontal: 14,
+    paddingVertical: 4,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  verdictText: {
+    fontSize: 10,
+    fontWeight: 'bold',
+  },
+  categoryTag: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 5,
+    backgroundColor: Colors.primary,
+  },
+  categoryText: {
+    fontSize: 10,
+    fontWeight: '600',
+  },
+
+  // WhatsApp FAB
+  fab: {
+    position: 'absolute',
+    bottom: 16,
+    right: 16,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#25D366',
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 6,
+    shadowColor: Colors.black,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+  },
+});

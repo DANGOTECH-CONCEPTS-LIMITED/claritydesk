@@ -1,6 +1,6 @@
 /**
  * Top Navigation Bar Component
- * Displays menu icon, logo, and notification icon
+ * Displays menu icon, SVG logo with brand name, and notification icon
  */
 
 import React from 'react';
@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Colors } from '../utils/colors';
+import Logo from '../assets/removebg-preview.svg';
 
 interface TopNavbarProps {
   onMenuPress: () => void;
@@ -30,7 +31,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
 }) => {
   return (
     <View style={[styles.container, style]}>
-      <StatusBar barStyle="light-content" backgroundColor={Colors.primary} />
+      <StatusBar barStyle="dark-content" backgroundColor={Colors.white} />
 
       {/* Menu Icon */}
       <TouchableOpacity
@@ -38,12 +39,13 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         onPress={onMenuPress}
         activeOpacity={0.7}
       >
-        <Icon name="menu" size={28} color={Colors.white} />
+        <Icon name="menu" size={28} color={Colors.primary} />
       </TouchableOpacity>
 
       {/* Logo */}
       <View style={styles.logoContainer}>
-        <Text style={styles.logoText}>ClarityDesk</Text>
+        <Logo width={44} height={44} />
+        <Text style={styles.logoText}>THE CLARITYDESK</Text>
       </View>
 
       {/* Notification Icon */}
@@ -52,7 +54,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         onPress={onNotificationPress}
         activeOpacity={0.7}
       >
-        <Icon name="notifications-outline" size={26} color={Colors.white} />
+        <Icon name="notifications-outline" size={26} color={Colors.primary} />
         {notificationCount > 0 && (
           <View style={styles.badge}>
             <Text style={styles.badgeText}>
@@ -70,14 +72,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: Colors.primary,
+    backgroundColor: Colors.white,
     paddingHorizontal: 16,
-    paddingVertical: 12,
-    elevation: 4,
+    paddingVertical: 8,
+    elevation: 2,
     shadowColor: Colors.black,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
   },
   iconButton: {
     padding: 8,
@@ -89,16 +91,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   logoText: {
-    fontSize: 20,
+    fontSize: 10,
     fontWeight: 'bold',
-    color: Colors.white,
-    letterSpacing: 0.5,
+    color: Colors.primary,
+    letterSpacing: 1.5,
+    marginTop: 2,
   },
   badge: {
     position: 'absolute',
     top: 4,
     right: 4,
-    backgroundColor: Colors.status.error,
+    backgroundColor: Colors.accent,
     borderRadius: 10,
     minWidth: 18,
     height: 18,

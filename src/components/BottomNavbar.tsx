@@ -14,7 +14,7 @@ import {
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Colors } from '../utils/colors';
 
-export type TabName = 'home' | 'categories' | 'documents' | 'settings';
+export type TabName = 'home' | 'documents' | 'elections' | 'settings';
 
 interface Tab {
   name: TabName;
@@ -37,16 +37,16 @@ const TABS: Tab[] = [
     activeIcon: 'home',
   },
   {
-    name: 'categories',
-    label: 'Categories',
-    icon: 'grid-outline',
-    activeIcon: 'grid',
-  },
-  {
     name: 'documents',
     label: 'Documents',
     icon: 'document-text-outline',
     activeIcon: 'document-text',
+  },
+  {
+    name: 'elections',
+    label: 'Elections',
+    icon: 'checkbox-outline',
+    activeIcon: 'checkbox',
   },
   {
     name: 'settings',
@@ -76,9 +76,11 @@ export const BottomNavbar: React.FC<BottomNavbarProps> = ({
               <Icon
                 name={isActive ? tab.activeIcon : tab.icon}
                 size={24}
-                color={isActive ? Colors.primary : Colors.text.muted}
+                color={isActive ? Colors.accent : Colors.primary}
               />
-              {isActive && <Text style={styles.activeLabel}>{tab.label}</Text>}
+              <Text style={[styles.label, isActive && styles.labelActive]}>
+                {tab.label}
+              </Text>
             </View>
           </TouchableOpacity>
         );
@@ -107,15 +109,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   tabContent: {
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
+    gap: 2,
   },
-  activeLabel: {
-    fontSize: 12,
-    fontWeight: '600',
+  label: {
+    fontSize: 11,
+    fontWeight: '500',
     color: Colors.primary,
-    marginLeft: 4,
+  },
+  labelActive: {
+    color: Colors.accent,
+    fontWeight: '600',
   },
 });

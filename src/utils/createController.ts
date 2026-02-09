@@ -37,16 +37,14 @@ export function createController<TData extends ControllerData, TActions extends 
     const controllerFnRef = useRef(controllerFn);
 
     // Update controller function reference
-    useEffect(() => {
-      controllerFnRef.current = controllerFn;
-    }, [controllerFn]);
+    controllerFnRef.current = controllerFn;
 
-    // Recreate actions when controller function changes
+    // Initialize actions on mount
     useEffect(() => {
       const result = controllerFnRef.current();
       actionsRef.current = result.actions;
       setData(result.data);
-    }, [controllerFn]);
+    }, []);
 
     // Note: Actions are already wrapped by the controller function
     // No need to wrap them again here
@@ -69,9 +67,7 @@ export function useControllerFactory<TData extends ControllerData, TActions exte
   const controllerFnRef = useRef(controllerFn);
 
   // Update controller function reference
-  useEffect(() => {
-    controllerFnRef.current = controllerFn;
-  }, [controllerFn]);
+  controllerFnRef.current = controllerFn;
 
   // Create actions with state setters
   const createActions = useCallback((): TActions => {
@@ -81,11 +77,11 @@ export function useControllerFactory<TData extends ControllerData, TActions exte
 
   const actions = useRef<TActions>(createActions()).current;
 
-  // Update data when controller function changes
+  // Initialize data on mount
   useEffect(() => {
     const result = controllerFnRef.current();
     setData(result.data);
-  }, [controllerFn]);
+  }, []);
 
   return {
     data,

@@ -36,7 +36,7 @@ export function useController<T extends BaseController>(controller: T): Controll
  */
 export function useControllerInstance<T extends BaseController>(
   ControllerClass: new () => T,
-  deps: any[] = []
+  _deps: any[] = []
 ): T {
   const controllerRef = useRef<T | null>(null);
 
