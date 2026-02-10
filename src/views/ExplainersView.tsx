@@ -153,33 +153,33 @@ export const ExplainersView: React.FC<ExplainersViewProps> = ({ onBack }) => {
 
 	return (
 		<View style={dynamicStyles.container}>
+			{/* Search Bar - Fixed */}
+			<View style={styles.searchSection}>
+				<TouchableOpacity
+					style={dynamicStyles.searchContainer}
+					onPress={() => setShowSearchModal(true)}
+					activeOpacity={0.7}
+				>
+					<Icon name="search-outline" size={20} color={colors.text.muted} />
+					<Typography variant="p" color={colors.text.muted} style={styles.searchPlaceholder}>
+						Search articles...
+					</Typography>
+				</TouchableOpacity>
+			</View>
+
+			{/* Back - Fixed */}
+			<TouchableOpacity onPress={onBack} activeOpacity={0.7} style={[styles.backRow, { backgroundColor: colors.background.primary }]}>
+				<Icon name="arrow-back" size={22} color={colors.text.primary} />
+				<Typography variant="p" color={colors.text.primary} style={styles.backText}>
+					Back
+				</Typography>
+			</TouchableOpacity>
+
 			<ScrollView
 				style={styles.scrollView}
 				contentContainerStyle={styles.contentContainer}
 				showsVerticalScrollIndicator={false}
 			>
-				{/* Search Bar */}
-				<View style={styles.searchSection}>
-					<TouchableOpacity
-						style={dynamicStyles.searchContainer}
-						onPress={() => setShowSearchModal(true)}
-						activeOpacity={0.7}
-					>
-						<Icon name="search-outline" size={20} color={colors.text.muted} />
-						<Typography variant="p" color={colors.text.muted} style={styles.searchPlaceholder}>
-							Search articles...
-						</Typography>
-					</TouchableOpacity>
-				</View>
-
-				{/* Back */}
-				<TouchableOpacity onPress={onBack} activeOpacity={0.7} style={styles.backRow}>
-					<Icon name="arrow-back" size={22} color={colors.text.primary} />
-					<Typography variant="p" color={colors.text.primary} style={styles.backText}>
-						Back
-					</Typography>
-				</TouchableOpacity>
-
 				{/* Title */}
 				<View style={styles.titleBlock}>
 					<Typography variant="h2" color={colors.text.primary} style={styles.title}>

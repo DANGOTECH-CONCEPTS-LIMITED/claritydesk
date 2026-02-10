@@ -235,43 +235,43 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articl
 
   return (
     <View style={dynamicStyles.container}>
+      {/* Search Bar - Fixed */}
+      <View style={styles.searchSection}>
+        <TouchableOpacity
+          style={dynamicStyles.searchContainer}
+          onPress={() => setShowSearchModal(true)}
+          activeOpacity={0.7}
+        >
+          <Icon name="search-outline" size={20} color={themeColors.text.muted} />
+          <Typography variant="p" color={themeColors.text.muted} style={styles.searchPlaceholder}>
+            Search articles...
+          </Typography>
+        </TouchableOpacity>
+      </View>
+
+      {/* Back Row + Actions - Fixed */}
+      <View style={[styles.actionBar, { backgroundColor: themeColors.background.primary }]}>
+        <TouchableOpacity onPress={onBack} activeOpacity={0.7} style={styles.backRow}>
+          <Icon name="arrow-back" size={22} color={themeColors.text.primary} />
+          <Typography variant="p" color={themeColors.text.primary} style={styles.backText}>
+            Back
+          </Typography>
+        </TouchableOpacity>
+        <View style={styles.actionIcons}>
+          <TouchableOpacity onPress={handleShare} activeOpacity={0.7}>
+            <Icon name="share-social-outline" size={22} color={themeColors.text.primary} />
+          </TouchableOpacity>
+          <TouchableOpacity activeOpacity={0.7}>
+            <Icon name="bookmark-outline" size={22} color={themeColors.text.primary} />
+          </TouchableOpacity>
+        </View>
+      </View>
+
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {/* Search Bar */}
-        <View style={styles.searchSection}>
-          <TouchableOpacity
-            style={dynamicStyles.searchContainer}
-            onPress={() => setShowSearchModal(true)}
-            activeOpacity={0.7}
-          >
-            <Icon name="search-outline" size={20} color={themeColors.text.muted} />
-            <Typography variant="p" color={themeColors.text.muted} style={styles.searchPlaceholder}>
-              Search articles...
-            </Typography>
-          </TouchableOpacity>
-        </View>
-
-        {/* Back Row + Actions */}
-        <View style={styles.actionBar}>
-          <TouchableOpacity onPress={onBack} activeOpacity={0.7} style={styles.backRow}>
-            <Icon name="arrow-back" size={22} color={themeColors.text.primary} />
-            <Typography variant="p" color={themeColors.text.primary} style={styles.backText}>
-              Back
-            </Typography>
-          </TouchableOpacity>
-          <View style={styles.actionIcons}>
-            <TouchableOpacity onPress={handleShare} activeOpacity={0.7}>
-              <Icon name="share-social-outline" size={22} color={themeColors.text.primary} />
-            </TouchableOpacity>
-            <TouchableOpacity activeOpacity={0.7}>
-              <Icon name="bookmark-outline" size={22} color={themeColors.text.primary} />
-            </TouchableOpacity>
-          </View>
-        </View>
-
         <View style={styles.thinDivider} />
 
         {/* Category Tag */}

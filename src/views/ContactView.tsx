@@ -138,25 +138,25 @@ export const ContactView: React.FC<ContactViewProps> = ({ onBack: _onBack }) => 
 
   return (
     <View style={dynamicStyles.container}>
+      {/* Search Bar - Fixed */}
+      <View style={styles.searchSection}>
+        <TouchableOpacity
+          style={dynamicStyles.searchContainer}
+          onPress={() => setShowSearchModal(true)}
+          activeOpacity={0.7}
+        >
+          <Icon name="search-outline" size={20} color={colors.text.muted} />
+          <Typography variant="p" color={colors.text.muted} style={styles.searchPlaceholder}>
+            Search articles...
+          </Typography>
+        </TouchableOpacity>
+      </View>
+
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {/* Search Bar */}
-        <View style={styles.searchSection}>
-          <TouchableOpacity
-            style={dynamicStyles.searchContainer}
-            onPress={() => setShowSearchModal(true)}
-            activeOpacity={0.7}
-          >
-            <Icon name="search-outline" size={20} color={colors.text.muted} />
-            <Typography variant="p" color={colors.text.muted} style={styles.searchPlaceholder}>
-              Search articles...
-            </Typography>
-          </TouchableOpacity>
-        </View>
-
         {/* Title */}
         <Typography variant="h2" color={colors.text.primary} style={styles.title}>
           Contact Us

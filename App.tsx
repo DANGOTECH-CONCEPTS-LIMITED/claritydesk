@@ -26,6 +26,7 @@ import { FCPoiliticsView } from './src/views/FCPoliticsView';
 import { DataSojoView } from './src/views/DataSojoView';
 import { ElectionsView } from './src/views/ElectionsView';
 import { BlogView } from './src/views/BlogView';
+import { BlogDetailView } from './src/views/BlogDetailView';
 import { PoliciesView } from './src/views/PoliciesView';
 import { ContactView } from './src/views/ContactView';
 import { SettingsView } from './src/views/SettingsView';
@@ -73,6 +74,7 @@ type Screen =
   | 'documentDetail'
   | 'elections'
   | 'blog'
+  | 'blogDetail'
   | 'policies'
   | 'contact'
   | 'settings'
@@ -86,6 +88,7 @@ function AppContent() {
   const [activeTab, setActiveTab] = useState<TabName>('home');
   const [selectedDocument, setSelectedDocument] = useState<any>(null);
   const [selectedDataSojoArticle, setSelectedDataSojoArticle] = useState<any>(null);
+  const [selectedBlogPost, setSelectedBlogPost] = useState<any>(null);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const [wordpressMenuItems, setWordpressMenuItems] = useState<WordPressMenuItem[]>([]); // State for WordPress menu items data
@@ -228,6 +231,16 @@ function AppContent() {
     setCurrentScreen('dataSojo');
   };
 
+  const handleBlogPostPress = (post: any) => {
+    setSelectedBlogPost(post);
+    setCurrentScreen('blogDetail');
+  };
+
+  const handleBackToBlog = () => {
+    setSelectedBlogPost(null);
+    setCurrentScreen('blog');
+  };
+
   const handleDocumentPreview = (document: any) => {
     setSelectedDocument(document);
     setCurrentScreen('documentDetail');
@@ -290,8 +303,14 @@ function AppContent() {
         return <DocumentsView onBack={handleBackToHome} onDocumentPress={handleDocumentPreview} />;
       case 'elections':
         return <ElectionsView onBack={handleBackToHome} />;
+      case 'blogDetail':
+        return selectedBlogPost ? (
+          <BlogDetailView post={selectedBlogPost} onBack={handleBackToBlog} />
+        ) : (
+          <BlogView onBack={handleBackToHome} onPostPress={handleBlogPostPress} />
+        );
       case 'blog':
-        return <BlogView onBack={handleBackToHome} />;
+        return <BlogView onBack={handleBackToHome} onPostPress={handleBlogPostPress} />;
       case 'policies':
         return <PoliciesView onBack={handleBackToHome} />;
       case 'contact':

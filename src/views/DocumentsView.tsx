@@ -287,21 +287,21 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({ onDocumentPress })
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background.secondary }]}>
-      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
-        {/* Search Bar */}
-        <View style={styles.searchSection}>
-          <TouchableOpacity
-            style={[styles.searchContainer, { backgroundColor: colors.background.primary }]}
-            onPress={() => setShowSearchModal(true)}
-            activeOpacity={0.7}
-          >
-            <Icon name="search-outline" size={20} color={colors.text.muted} />
-            <Typography variant="p" color={colors.text.muted} style={styles.searchPlaceholder}>
-              Search articles...
-            </Typography>
-          </TouchableOpacity>
-        </View>
+      {/* Search Bar - Fixed */}
+      <View style={styles.searchSection}>
+        <TouchableOpacity
+          style={[styles.searchContainer, { backgroundColor: colors.background.primary }]}
+          onPress={() => setShowSearchModal(true)}
+          activeOpacity={0.7}
+        >
+          <Icon name="search-outline" size={20} color={colors.text.muted} />
+          <Typography variant="p" color={colors.text.muted} style={styles.searchPlaceholder}>
+            Search articles...
+          </Typography>
+        </TouchableOpacity>
+      </View>
 
+      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         {/* Surface Card */}
         <View style={[styles.surface, { backgroundColor: colors.background.primary }]}>
           {/* Title + Subtitle */}

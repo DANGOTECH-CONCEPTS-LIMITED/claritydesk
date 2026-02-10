@@ -13,6 +13,7 @@ export { FCPoiliticsView } from './FCPoliticsView';
 export { DataSojoView } from './DataSojoView';
 export { ElectionsView } from './ElectionsView';
 export { BlogView } from './BlogView';
+export { BlogDetailView } from './BlogDetailView';
 export { PoliciesView } from './PoliciesView';
 export { ContactView } from './ContactView';
 export { SettingsView } from './SettingsView';
