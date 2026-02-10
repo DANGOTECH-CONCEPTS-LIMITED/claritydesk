@@ -15,7 +15,7 @@ import {
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
-import Logo from '../assets/removebg-preview.svg';
+import { Typography } from './Typography';
 
 interface TopNavbarProps {
   onMenuPress: () => void;
@@ -50,7 +50,9 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
 
       {/* Logo */}
       <View style={styles.logoContainer}>
-  <Logo width={80} height={80} />
+        <Typography variant="h3" style={styles.logoText}>
+          ClarityDesk
+        </Typography>
       </View>
 
       {/* Notification Icon */}
@@ -96,7 +98,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   logoText: {
-    fontSize: 13,
+    fontSize: 18,
     fontWeight: 'bold',
     color: Colors.primary,
     letterSpacing: 1.5,

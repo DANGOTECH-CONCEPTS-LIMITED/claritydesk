@@ -4,3 +4,4 @@
  */
 
 export { useHome } from './useHome';
+export { useWordPressPage } from './useWordPressPage';

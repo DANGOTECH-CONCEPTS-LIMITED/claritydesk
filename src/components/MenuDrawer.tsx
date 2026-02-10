@@ -29,6 +29,7 @@ interface MenuDrawerProps {
   onClose: () => void;
   activeItem?: string;
   onItemPress: (itemId: string) => void;
+  menuItems?: MenuItem[]; // Optional prop for dynamic menu items, defaults to static MENU_ITEMS
 }
 
 const MENU_ITEMS: MenuItem[] = [
@@ -36,7 +37,7 @@ const MENU_ITEMS: MenuItem[] = [
   { id: 'about', label: 'About us' },
   { id: 'fact-checks', label: 'Fact-checks' },
   { id: 'explainers', label: 'Explainers' },
-  { id: 'fc-politics', label: 'FC Politics' },
+  { id: 'fc-politics', label: 'FC Politics 1' },
   { id: 'data-sojo', label: 'Data | Sojo' },
   { id: 'documents', label: 'Documents' },
   { id: 'elections', label: 'Elections' },
@@ -50,6 +51,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
   onClose,
   activeItem = 'home',
   onItemPress,
+  menuItems = MENU_ITEMS, // Use provided menuItems or fallback to static MENU_ITEMS
 }) => {
   const { colors: themeColors } = useTheme();
   const slideAnim = useRef(new Animated.Value(-DRAWER_WIDTH)).current;
@@ -138,7 +140,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
             style={styles.menuList}
             showsVerticalScrollIndicator={false}
           >
-            {MENU_ITEMS.map(item => {
+            {menuItems.map(item => { // Use dynamic menuItems array for rendering menu options
               const isActive = activeItem === item.id;
               return (
                 <TouchableOpacity
