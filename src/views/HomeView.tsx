@@ -282,25 +282,25 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   return (
     <View style={[styles.container, { backgroundColor: themeColors.background.secondary }]}>
+      {/* Search Bar - Fixed */}
+      <View style={styles.searchSection}>
+        <TouchableOpacity
+          style={[styles.searchContainer, darkMode && { backgroundColor: themeColors.background.tertiary }]}
+          onPress={() => setShowSearchModal(true)}
+          activeOpacity={0.7}
+        >
+          <Icon name="search-outline" size={20} color={themeColors.text.muted} />
+          <Typography variant="p" color={themeColors.text.muted} style={styles.searchPlaceholder}>
+            Search articles...
+          </Typography>
+        </TouchableOpacity>
+      </View>
+
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {/* Search Bar */}
-        <View style={styles.searchSection}>
-          <TouchableOpacity
-            style={[styles.searchContainer, darkMode && { backgroundColor: themeColors.background.tertiary }]}
-            onPress={() => setShowSearchModal(true)}
-            activeOpacity={0.7}
-          >
-            <Icon name="search-outline" size={20} color={themeColors.text.muted} />
-            <Typography variant="p" color={themeColors.text.muted} style={styles.searchPlaceholder}>
-              Search articles...
-            </Typography>
-          </TouchableOpacity>
-        </View>
-
         {/* ===== FACT-CHECKS SECTION ===== */}
         <SectionHeader
           title="FACT-CHECKS"

@@ -105,43 +105,43 @@ export const DataSojoDetailView: React.FC<DataSojoDetailViewProps> = ({
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background.primary }]}>
+      {/* Search Bar - Fixed */}
+      <View style={styles.searchSection}>
+        <TouchableOpacity
+          style={[styles.searchContainer, { backgroundColor: colors.background.primary }]}
+          onPress={() => setShowSearchModal(true)}
+          activeOpacity={0.7}
+        >
+          <Icon name="search-outline" size={20} color={colors.text.muted} />
+          <Typography variant="p" color={colors.text.muted} style={styles.searchPlaceholder}>
+            Search articles...
+          </Typography>
+        </TouchableOpacity>
+      </View>
+
+      {/* Back + Action Icons - Fixed */}
+      <View style={[styles.headerRow, { backgroundColor: colors.background.primary }]}>
+        <TouchableOpacity onPress={onBack} activeOpacity={0.7} style={styles.backRow}>
+          <Icon name="arrow-back" size={22} color={colors.text.primary} />
+          <Typography variant="p" color={colors.text.primary} style={styles.backText}>
+            Back
+          </Typography>
+        </TouchableOpacity>
+        <View style={styles.actionIcons}>
+          <TouchableOpacity onPress={handleShare} activeOpacity={0.7} style={styles.iconBtn}>
+            <Icon name="share-social-outline" size={22} color={colors.text.primary} />
+          </TouchableOpacity>
+          <TouchableOpacity activeOpacity={0.7} style={styles.iconBtn}>
+            <Icon name="bookmark-outline" size={22} color={colors.text.primary} />
+          </TouchableOpacity>
+        </View>
+      </View>
+
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Search Bar */}
-        <View style={styles.searchSection}>
-          <TouchableOpacity
-            style={[styles.searchContainer, { backgroundColor: colors.background.primary }]}
-            onPress={() => setShowSearchModal(true)}
-            activeOpacity={0.7}
-          >
-            <Icon name="search-outline" size={20} color={colors.text.muted} />
-            <Typography variant="p" color={colors.text.muted} style={styles.searchPlaceholder}>
-              Search articles...
-            </Typography>
-          </TouchableOpacity>
-        </View>
-
-        {/* Back + Action Icons */}
-        <View style={styles.headerRow}>
-          <TouchableOpacity onPress={onBack} activeOpacity={0.7} style={styles.backRow}>
-            <Icon name="arrow-back" size={22} color={colors.text.primary} />
-            <Typography variant="p" color={colors.text.primary} style={styles.backText}>
-              Back
-            </Typography>
-          </TouchableOpacity>
-          <View style={styles.actionIcons}>
-            <TouchableOpacity onPress={handleShare} activeOpacity={0.7} style={styles.iconBtn}>
-              <Icon name="share-social-outline" size={22} color={colors.text.primary} />
-            </TouchableOpacity>
-            <TouchableOpacity activeOpacity={0.7} style={styles.iconBtn}>
-              <Icon name="bookmark-outline" size={22} color={colors.text.primary} />
-            </TouchableOpacity>
-          </View>
-        </View>
-
         {/* Category Badge */}
         <View style={styles.categoryRow}>
           <View style={styles.categoryBadge}>

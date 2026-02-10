@@ -26,6 +26,7 @@ const CARD_WIDTH = (width - HORIZONTAL_PADDING * 2 - CARD_GAP) / 2;
 
 interface BlogViewProps {
   onBack: () => void;
+  onPostPress?: (post: BlogPost) => void;
 }
 
 type BlogPost = {
@@ -71,7 +72,7 @@ const BLOG_POSTS: BlogPost[] = [
   },
 ];
 
-export const BlogView: React.FC<BlogViewProps> = ({ onBack: _onBack }) => {
+export const BlogView: React.FC<BlogViewProps> = ({ onBack: _onBack, onPostPress }) => {
   const { colors } = useTheme();
   const [showSearchModal, setShowSearchModal] = React.useState(false);
 
@@ -130,25 +131,25 @@ export const BlogView: React.FC<BlogViewProps> = ({ onBack: _onBack }) => {
 
   return (
     <View style={dynamicStyles.container}>
+      {/* Search Bar - Fixed */}
+      <View style={styles.searchSection}>
+        <TouchableOpacity
+          style={dynamicStyles.searchContainer}
+          onPress={() => setShowSearchModal(true)}
+          activeOpacity={0.7}
+        >
+          <Icon name="search-outline" size={20} color={colors.text.muted} />
+          <Typography variant="p" color={colors.text.muted} style={styles.searchPlaceholder}>
+            Search articles...
+          </Typography>
+        </TouchableOpacity>
+      </View>
+
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {/* Search Bar */}
-        <View style={styles.searchSection}>
-          <TouchableOpacity
-            style={dynamicStyles.searchContainer}
-            onPress={() => setShowSearchModal(true)}
-            activeOpacity={0.7}
-          >
-            <Icon name="search-outline" size={20} color={colors.text.muted} />
-            <Typography variant="p" color={colors.text.muted} style={styles.searchPlaceholder}>
-              Search articles...
-            </Typography>
-          </TouchableOpacity>
-        </View>
-
         {/* Title */}
         <View style={styles.titleSection}>
           <Typography variant="h2" color={colors.text.primary} style={styles.title}>
@@ -163,7 +164,7 @@ export const BlogView: React.FC<BlogViewProps> = ({ onBack: _onBack }) => {
               key={post.id}
               style={dynamicStyles.card}
               activeOpacity={0.85}
-              onPress={() => {}}
+              onPress={() => onPostPress?.(post)}
             >
               <Image source={{ uri: post.imageUrl }} style={styles.cardImage} />
               <View style={styles.cardContent}>

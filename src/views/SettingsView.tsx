@@ -156,31 +156,31 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onNavigate }) => {
 
 	return (
 		<View style={[styles.container, { backgroundColor: themeColors.background.secondary }]}>
+			{/* Search Section - Fixed */}
+			<View style={styles.searchSection}>
+				<TouchableOpacity
+					style={styles.searchBarContainer}
+					onPress={() => setShowSearchModal(true)}
+					activeOpacity={0.7}
+				>
+					<Icon name="search-outline" size={20} color={themeColors.text.muted} />
+					<TextInput
+						style={styles.searchInput}
+						placeholder="Search articles..."
+						placeholderTextColor={themeColors.text.muted}
+						value={searchQuery}
+						onChangeText={setSearchQuery}
+						editable={false}
+						pointerEvents="none"
+					/>
+				</TouchableOpacity>
+			</View>
+
 			<ScrollView
 				style={styles.scrollView}
 				contentContainerStyle={styles.content}
 				showsVerticalScrollIndicator={false}
 			>
-				{/* Search Section - Navy Background */}
-				<View style={styles.searchSection}>
-					<TouchableOpacity
-						style={styles.searchBarContainer}
-						onPress={() => setShowSearchModal(true)}
-						activeOpacity={0.7}
-					>
-						<Icon name="search-outline" size={20} color={themeColors.text.muted} />
-						<TextInput
-							style={styles.searchInput}
-							placeholder="Search articles..."
-							placeholderTextColor={themeColors.text.muted}
-							value={searchQuery}
-							onChangeText={setSearchQuery}
-							editable={false}
-							pointerEvents="none"
-						/>
-					</TouchableOpacity>
-				</View>
-
 				{/* Header */}
 				<View style={[styles.header, { backgroundColor: themeColors.background.primary }]}>
 					<Typography variant="h2" color={themeColors.text.primary} style={styles.headerTitle}>
