@@ -166,7 +166,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
           <View style={[styles.footer, { borderTopColor: themeColors.background.tertiary }]}>
             <View style={styles.footerContent}>
               <Icon name="calendar-outline" size={28} color={Colors.accent} />
-              <Typography variant="span" color={Colors.accent} style={styles.yearText}>
+              <Typography variant="span" color={Colors.black} style={styles.yearText}>
                 09. February 2026
               </Typography>
             </View>
