@@ -6,7 +6,6 @@
 import React from 'react';
 import {
   View,
-  TextInput,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
@@ -19,6 +18,7 @@ import { useHome } from '../hooks/useHome';
 import { Typography } from '../components/Typography';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
+import { SearchModal } from '../components/SearchModal';
 import { Article } from '../types/home.types';
 
 const { width } = Dimensions.get('window');
@@ -255,15 +255,18 @@ interface HomeViewProps {
   onViewAll?: () => void;
   onArticlePress?: (articleId: string) => void;
   onViewDataSojo?: () => void;
+  onDataSojoPress?: (articleId: string) => void;
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
   onViewAll,
   onArticlePress,
   onViewDataSojo,
+  onDataSojoPress,
 }) => {
   const { data, actions } = useHome();
   const { darkMode, colors: themeColors } = useTheme();
+  const [showSearchModal, setShowSearchModal] = React.useState(false);
 
   const factCheckList = data.articles.slice(1, 3);
 
@@ -286,16 +289,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
       >
         {/* Search Bar */}
         <View style={styles.searchSection}>
-          <View style={[styles.searchContainer, darkMode && { backgroundColor: themeColors.background.tertiary }]}>
-            <Icon name="search-outline" size={20} color={themeColors.text.primary} />
-            <TextInput
-              style={[styles.searchInput, { color: themeColors.text.primary }]}
-              placeholder="Search articles..."
-              placeholderTextColor={themeColors.text.muted}
-              value={data.searchQuery}
-              onChangeText={actions.handleSearch}
-            />
-          </View>
+          <TouchableOpacity
+            style={[styles.searchContainer, darkMode && { backgroundColor: themeColors.background.tertiary }]}
+            onPress={() => setShowSearchModal(true)}
+            activeOpacity={0.7}
+          >
+            <Icon name="search-outline" size={20} color={themeColors.text.muted} />
+            <Typography variant="p" color={themeColors.text.muted} style={styles.searchPlaceholder}>
+              Search articles...
+            </Typography>
+          </TouchableOpacity>
         </View>
 
         {/* ===== FACT-CHECKS SECTION ===== */}
@@ -392,7 +395,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               key={item.id}
               style={[styles.gridCard, cardBg, { borderColor }]}
               activeOpacity={0.85}
-              onPress={() => {}}
+              onPress={onDataSojoPress ? () => onDataSojoPress(item.id) : undefined}
             >
               <Image source={{ uri: item.imageUrl }} style={styles.gridCardImage} />
               <View style={styles.gridCardContent}>
@@ -406,6 +409,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   {item.title}
                 </Typography>
                 <MetadataRow date={item.date} readTime={item.readTime} mutedColor={themeColors.text.muted} />
+                <TouchableOpacity
+                  style={styles.viewDetailsButton}
+                  onPress={onDataSojoPress ? () => onDataSojoPress(item.id) : undefined}
+                  activeOpacity={0.7}
+                >
+                  <Typography variant="span" color={Colors.accent} style={styles.viewDetailsText}>
+                    View Details
+                  </Typography>
+                  <Icon name="chevron-forward" size={16} color={Colors.accent} />
+                </TouchableOpacity>
               </View>
             </TouchableOpacity>
           ))}
@@ -416,6 +429,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
       <TouchableOpacity style={styles.fab} onPress={openWhatsApp} activeOpacity={0.8}>
         <Icon name="logo-whatsapp" size={28} color={Colors.white} />
       </TouchableOpacity>
+
+      {/* Search Modal */}
+      <SearchModal
+        visible={showSearchModal}
+        onClose={() => setShowSearchModal(false)}
+        onArticlePress={onArticlePress || actions.handleArticlePress}
+      />
     </View>
   );
 };
@@ -447,12 +467,10 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 8,
   },
-  searchInput: {
+  searchPlaceholder: {
     flex: 1,
     marginLeft: 10,
     fontSize: 15,
-    color: Colors.text.primary,
-    padding: 0,
   },
 
   // Explainers Section
@@ -639,6 +657,16 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     lineHeight: 20,
+  },
+  viewDetailsButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 8,
+  },
+  viewDetailsText: {
+    fontSize: 12,
+    fontWeight: '600',
   },
 
   // FAB

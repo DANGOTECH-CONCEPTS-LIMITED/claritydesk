@@ -50,8 +50,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
 
       {/* Logo */}
       <View style={styles.logoContainer}>
-        <Logo width={44} height={44} />
-        <Text style={[styles.logoText, { color: themeColors.text.primary }]}>THE CLARITYDESK</Text>
+  <Logo width={80} height={80} />
       </View>
 
       {/* Notification Icon */}
@@ -97,7 +96,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   logoText: {
-    fontSize: 10,
+    fontSize: 13,
     fontWeight: 'bold',
     color: Colors.primary,
     letterSpacing: 1.5,
@@ -107,7 +106,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 4,
     right: 4,
-    backgroundColor: Colors.accent,
+    backgroundColor: '#E53935',
     borderRadius: 10,
     minWidth: 18,
     height: 18,

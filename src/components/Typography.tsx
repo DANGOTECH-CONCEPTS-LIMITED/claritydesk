@@ -64,6 +64,7 @@ export const Typography: React.FC<TypographyProps> = ({
   const combinedStyle: TextStyle = {
     ...defaultStyles[variant],
     color: color ?? colors.text.primary,
+    fontFamily: 'Inter',
     ...(fontSize && { fontSize }),
     ...(fontWeight && { fontWeight }),
     ...style,

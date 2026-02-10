@@ -9,13 +9,13 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  TextInput,
   Image,
   Share,
   Linking,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
+import { SearchModal } from '../components/SearchModal';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 import { Article } from '../types/home.types';
@@ -129,7 +129,7 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articl
   const { colors: themeColors } = useTheme();
   const [article, setArticle] = useState<Article | null>(null);
   const [allArticles, setAllArticles] = useState<Article[]>([]);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [showSearchModal, setShowSearchModal] = useState(false);
   const homeServiceRef = useRef(new HomeService());
 
   useEffect(() => {
@@ -190,13 +190,6 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articl
       paddingVertical: 12,
       borderRadius: 8,
     },
-    searchInput: {
-      flex: 1,
-      marginLeft: 10,
-      fontSize: 15,
-      color: themeColors.text.primary,
-      padding: 0,
-    },
     verdictCard: {
       marginHorizontal: HORIZONTAL_PADDING,
       borderLeftWidth: 4,
@@ -249,16 +242,16 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articl
       >
         {/* Search Bar */}
         <View style={styles.searchSection}>
-          <View style={dynamicStyles.searchContainer}>
-            <Icon name="search-outline" size={20} color={themeColors.primary} />
-            <TextInput
-              style={dynamicStyles.searchInput}
-              placeholder="Search articles..."
-              placeholderTextColor={themeColors.text.muted}
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-            />
-          </View>
+          <TouchableOpacity
+            style={dynamicStyles.searchContainer}
+            onPress={() => setShowSearchModal(true)}
+            activeOpacity={0.7}
+          >
+            <Icon name="search-outline" size={20} color={themeColors.text.muted} />
+            <Typography variant="p" color={themeColors.text.muted} style={styles.searchPlaceholder}>
+              Search articles...
+            </Typography>
+          </TouchableOpacity>
         </View>
 
         {/* Back Row + Actions */}
@@ -438,6 +431,12 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articl
       <TouchableOpacity style={dynamicStyles.fab} onPress={openWhatsApp} activeOpacity={0.8}>
         <Icon name="logo-whatsapp" size={28} color={Colors.white} />
       </TouchableOpacity>
+
+      {/* Search Modal */}
+      <SearchModal
+        visible={showSearchModal}
+        onClose={() => setShowSearchModal(false)}
+      />
     </View>
   );
 };
@@ -460,6 +459,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: HORIZONTAL_PADDING,
     paddingTop: 14,
     paddingBottom: 20,
+  },
+
+  searchPlaceholder: {
+    flex: 1,
+    marginLeft: 10,
+    fontSize: 15,
   },
 
   // Action Bar

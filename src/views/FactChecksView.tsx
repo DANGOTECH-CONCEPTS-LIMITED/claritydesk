@@ -6,7 +6,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
-  TextInput,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
@@ -16,6 +15,7 @@ import {
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
 import { FilterChips } from '../components/FilterChips';
+import { SearchModal } from '../components/SearchModal';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 import { Article } from '../types/home.types';
@@ -31,7 +31,7 @@ interface FactChecksViewProps {
   onArticlePress?: (articleId: string) => void;
 }
 
-const CATEGORIES = ['All', 'FC Politics', 'FC Health', 'FC Education'];
+const CATEGORIES = ['All', 'FC Politics', 'FC Health', 'FC Education', 'FC Other'];
 
 const VerdictBadge: React.FC<{ verdict: Article['verdict'] }> = ({ verdict }) => {
   const bgColor =
@@ -100,7 +100,7 @@ export const FactChecksView: React.FC<FactChecksViewProps> = ({ onBack, onArticl
   const { darkMode, colors: themeColors } = useTheme();
   const [articles, setArticles] = useState<Article[]>([]);
   const [activeCategory, setActiveCategory] = useState('All');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [showSearchModal, setShowSearchModal] = useState(false);
   const homeServiceRef = useRef(new HomeService());
 
   useEffect(() => {
@@ -134,16 +134,16 @@ export const FactChecksView: React.FC<FactChecksViewProps> = ({ onBack, onArticl
       >
         {/* Search Bar */}
         <View style={styles.searchSection}>
-          <View style={[styles.searchContainer, darkMode && { backgroundColor: themeColors.background.tertiary }]}>
-            <Icon name="search-outline" size={20} color={themeColors.text.primary} />
-            <TextInput
-              style={[styles.searchInput, { color: themeColors.text.primary }]}
-              placeholder="Search fact-checks"
-              placeholderTextColor={themeColors.text.muted}
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-            />
-          </View>
+          <TouchableOpacity
+            style={[styles.searchContainer, darkMode && { backgroundColor: themeColors.background.tertiary }]}
+            onPress={() => setShowSearchModal(true)}
+            activeOpacity={0.7}
+          >
+            <Icon name="search-outline" size={20} color={themeColors.text.muted} />
+            <Typography variant="p" color={themeColors.text.muted} style={styles.searchPlaceholder}>
+              Search articles...
+            </Typography>
+          </TouchableOpacity>
         </View>
 
         {/* Header */}
@@ -200,6 +200,13 @@ export const FactChecksView: React.FC<FactChecksViewProps> = ({ onBack, onArticl
       >
         <Icon name="logo-whatsapp" size={28} color={Colors.white} />
       </TouchableOpacity>
+
+      {/* Search Modal */}
+      <SearchModal
+        visible={showSearchModal}
+        onClose={() => setShowSearchModal(false)}
+        onArticlePress={onArticlePress}
+      />
     </View>
   );
 };
@@ -231,12 +238,10 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 8,
   },
-  searchInput: {
+  searchPlaceholder: {
     flex: 1,
     marginLeft: 10,
     fontSize: 15,
-    color: Colors.text.primary,
-    padding: 0,
   },
 
   // Header

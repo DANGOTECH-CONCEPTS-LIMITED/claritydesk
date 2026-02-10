@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
+import { SearchModal } from '../components/SearchModal';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 
@@ -57,7 +58,7 @@ const FormLabel: React.FC<{ text: string; textColor?: string }> = ({ text, textC
 
 export const ContactView: React.FC<ContactViewProps> = ({ onBack: _onBack }) => {
   const { colors } = useTheme();
-  const [searchQuery, setSearchQuery] = React.useState('');
+  const [showSearchModal, setShowSearchModal] = React.useState(false);
   const [fullName, setFullName] = React.useState('');
   const [email, setEmail] = React.useState('');
   const [subject, setSubject] = React.useState('');
@@ -97,13 +98,6 @@ export const ContactView: React.FC<ContactViewProps> = ({ onBack: _onBack }) => 
       paddingHorizontal: 16,
       paddingVertical: 12,
       borderRadius: 8,
-    },
-    searchInput: {
-      flex: 1,
-      marginLeft: 10,
-      fontSize: 15,
-      color: colors.text.primary,
-      padding: 0,
     },
     input: {
       borderWidth: 1,
@@ -151,16 +145,16 @@ export const ContactView: React.FC<ContactViewProps> = ({ onBack: _onBack }) => 
       >
         {/* Search Bar */}
         <View style={styles.searchSection}>
-          <View style={dynamicStyles.searchContainer}>
-            <Icon name="search-outline" size={20} color={colors.primary} />
-            <TextInput
-              style={dynamicStyles.searchInput}
-              placeholder="Search articles..."
-              placeholderTextColor={colors.text.muted}
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-            />
-          </View>
+          <TouchableOpacity
+            style={dynamicStyles.searchContainer}
+            onPress={() => setShowSearchModal(true)}
+            activeOpacity={0.7}
+          >
+            <Icon name="search-outline" size={20} color={colors.text.muted} />
+            <Typography variant="p" color={colors.text.muted} style={styles.searchPlaceholder}>
+              Search articles...
+            </Typography>
+          </TouchableOpacity>
         </View>
 
         {/* Title */}
@@ -262,6 +256,12 @@ export const ContactView: React.FC<ContactViewProps> = ({ onBack: _onBack }) => 
       <TouchableOpacity style={dynamicStyles.fab} onPress={openWhatsApp} activeOpacity={0.8}>
         <Icon name="logo-whatsapp" size={28} color={colors.white} />
       </TouchableOpacity>
+
+      {/* Search Modal */}
+      <SearchModal
+        visible={showSearchModal}
+        onClose={() => setShowSearchModal(false)}
+      />
     </View>
   );
 };
@@ -275,6 +275,11 @@ const styles = StyleSheet.create({
   },
 
   // Search
+  searchPlaceholder: {
+    flex: 1,
+    marginLeft: 10,
+    fontSize: 15,
+  },
   searchSection: {
     backgroundColor: Colors.primary,
     paddingHorizontal: HORIZONTAL_PADDING,

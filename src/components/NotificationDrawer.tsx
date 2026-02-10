@@ -11,6 +11,7 @@ import {
   Modal,
   ScrollView,
   Animated,
+  TextStyle,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from './Typography';
@@ -67,6 +68,10 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
   const { colors: themeColors } = useTheme();
   const slideAnim = useRef(new Animated.Value(DRAWER_WIDTH)).current;
   const overlayAnim = useRef(new Animated.Value(0)).current;
+  const cardBackground = React.useMemo(
+    () => (themeColors === Colors ? '#F4F7FB' : themeColors.background.secondary),
+    [themeColors]
+  );
 
   useEffect(() => {
     if (visible) {
@@ -166,31 +171,67 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
           {/* Notification List */}
           <ScrollView
             style={styles.list}
+            contentContainerStyle={styles.listContent}
             showsVerticalScrollIndicator={false}
           >
-            {notifications.map(notification => (
-              <View key={notification.id} style={[styles.notificationItem, { borderTopColor: themeColors.background.tertiary }]}>
+            {notifications.map(notification => {
+              const descriptionStyle = StyleSheet.flatten([
+                styles.notificationDescription,
+                !notification.read ? styles.detailIndented : null,
+              ]) as TextStyle;
+
+              const timeStyle = StyleSheet.flatten([
+                styles.timeText,
+                !notification.read ? styles.detailIndented : null,
+              ]) as TextStyle;
+
+              return (
+                <View
+                  key={notification.id}
+                  style={[
+                    styles.notificationItem,
+                    { backgroundColor: cardBackground },
+                  ]}
+                >
                 <View style={styles.notificationContent}>
-                  {!notification.read && <View style={styles.unreadDot} />}
                   <View style={styles.textContent}>
+                    <View style={styles.titleRow}>
+                      <View
+                        style={[
+                          styles.leadingIndicator,
+                          notification.read ? styles.leadingIndicatorHidden : undefined,
+                        ]}
+                      >
+                        {!notification.read && <View style={styles.unreadDot} />}
+                      </View>
+                      <Typography
+                        variant="p"
+                        color={themeColors.text.primary}
+                        fontWeight="bold"
+                        style={styles.notificationTitle}
+                      >
+                        {notification.title}
+                      </Typography>
+                    </View>
                     <Typography
-                      variant="p"
-                      color={themeColors.text.primary}
-                      fontWeight={notification.read ? 'normal' : 'bold'}
-                      style={styles.notificationTitle}
+                      variant="span"
+                      color={themeColors.text.secondary}
+                        style={descriptionStyle}
                     >
-                      {notification.title}
-                    </Typography>
-                    <Typography variant="span" color={themeColors.text.secondary}>
                       {notification.description}
                     </Typography>
-                    <Typography variant="span" color={themeColors.text.muted} style={styles.timeText}>
+                    <Typography
+                      variant="span"
+                      color={themeColors.text.muted}
+                        style={timeStyle}
+                    >
                       {notification.time}
                     </Typography>
                   </View>
                 </View>
-              </View>
-            ))}
+                </View>
+              );
+            })}
           </ScrollView>
         </Animated.View>
       </View>
@@ -242,22 +283,36 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: 20,
   },
+  listContent: {
+    paddingBottom: 40,
+  },
   notificationItem: {
-    paddingVertical: 14,
-    borderTopWidth: 1,
-    borderTopColor: Colors.background.tertiary,
+    paddingHorizontal: 16,
+    paddingVertical: 18,
+    marginBottom: 16,
   },
   notificationContent: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 2,
+  },
+  leadingIndicator: {
+    width: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  leadingIndicatorHidden: {
+    width: 0,
   },
   unreadDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
     backgroundColor: Colors.accent,
-    marginTop: 4,
-    marginRight: 10,
   },
   textContent: {
     flex: 1,
@@ -269,5 +324,12 @@ const styles = StyleSheet.create({
   timeText: {
     marginTop: 4,
     fontSize: 11,
+  },
+  notificationDescription: {
+    fontSize: 13,
+    color: Colors.text.secondary,
+  },
+  detailIndented: {
+    marginLeft: 20,
   },
 });

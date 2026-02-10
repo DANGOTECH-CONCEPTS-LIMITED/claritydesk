@@ -9,7 +9,6 @@ import {
 	StyleSheet,
 	ScrollView,
 	TouchableOpacity,
-	TextInput,
 	Dimensions,
 	Image,
 	Linking,
@@ -17,6 +16,7 @@ import {
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
 import { FilterChips } from '../components/FilterChips';
+import { SearchModal } from '../components/SearchModal';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 
@@ -84,7 +84,7 @@ const CARD_WIDTH = (width - HORIZONTAL_PADDING * 2 - CARD_GAP) / 2;
 
 export const ExplainersView: React.FC<ExplainersViewProps> = ({ onBack }) => {
 	const { colors } = useTheme();
-	const [searchQuery, setSearchQuery] = React.useState('');
+	const [showSearchModal, setShowSearchModal] = React.useState(false);
 	const [selectedFilter, setSelectedFilter] = React.useState<(typeof FILTERS)[number]>('All');
 
 	const handleFilterPress = (filter: (typeof FILTERS)[number]) => {
@@ -92,17 +92,10 @@ export const ExplainersView: React.FC<ExplainersViewProps> = ({ onBack }) => {
 	};
 
 	const filteredArticles = React.useMemo(() => {
-		const normalizedQuery = searchQuery.trim().toLowerCase();
-
 		return EXPLAINER_ARTICLES.filter(article => {
-			const matchesFilter =
-				selectedFilter === 'All' || article.category === selectedFilter;
-			const matchesSearch =
-				normalizedQuery.length === 0 ||
-				article.title.toLowerCase().includes(normalizedQuery);
-			return matchesFilter && matchesSearch;
+			return selectedFilter === 'All' || article.category === selectedFilter;
 		});
-	}, [searchQuery, selectedFilter]);
+	}, [selectedFilter]);
 
 	const articleCountLabel = `${filteredArticles.length} article${filteredArticles.length === 1 ? '' : 's'}`;
 
@@ -126,13 +119,6 @@ export const ExplainersView: React.FC<ExplainersViewProps> = ({ onBack }) => {
 			paddingHorizontal: 16,
 			paddingVertical: 12,
 			borderRadius: 8,
-		},
-		searchInput: {
-			flex: 1,
-			marginLeft: 10,
-			fontSize: 15,
-			color: colors.text.primary,
-			padding: 0,
 		},
 		articleCard: {
 			width: CARD_WIDTH,
@@ -174,17 +160,16 @@ export const ExplainersView: React.FC<ExplainersViewProps> = ({ onBack }) => {
 			>
 				{/* Search Bar */}
 				<View style={styles.searchSection}>
-					<View style={dynamicStyles.searchContainer}>
-						<Icon name="search-outline" size={20} color={colors.primary} />
-						<TextInput
-							style={dynamicStyles.searchInput}
-							placeholder="Search articles..."
-							placeholderTextColor={colors.text.muted}
-							value={searchQuery}
-							onChangeText={setSearchQuery}
-							returnKeyType="search"
-						/>
-					</View>
+					<TouchableOpacity
+						style={dynamicStyles.searchContainer}
+						onPress={() => setShowSearchModal(true)}
+						activeOpacity={0.7}
+					>
+						<Icon name="search-outline" size={20} color={colors.text.muted} />
+						<Typography variant="p" color={colors.text.muted} style={styles.searchPlaceholder}>
+							Search articles...
+						</Typography>
+					</TouchableOpacity>
 				</View>
 
 				{/* Back */}
@@ -262,6 +247,12 @@ export const ExplainersView: React.FC<ExplainersViewProps> = ({ onBack }) => {
 			<TouchableOpacity style={dynamicStyles.fab} onPress={openWhatsApp} activeOpacity={0.85}>
 				<Icon name="logo-whatsapp" size={28} color={colors.white} />
 			</TouchableOpacity>
+
+			{/* Search Modal */}
+			<SearchModal
+				visible={showSearchModal}
+				onClose={() => setShowSearchModal(false)}
+			/>
 		</View>
 	);
 };
@@ -278,6 +269,11 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 16,
 		paddingTop: 14,
 		paddingBottom: 20,
+	},
+	searchPlaceholder: {
+		flex: 1,
+		marginLeft: 10,
+		fontSize: 15,
 	},
 	backRow: {
 		flexDirection: 'row',

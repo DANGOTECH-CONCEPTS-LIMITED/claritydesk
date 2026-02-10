@@ -16,3 +16,5 @@ export { BlogView } from './BlogView';
 export { PoliciesView } from './PoliciesView';
 export { ContactView } from './ContactView';
 export { SettingsView } from './SettingsView';
+export { DocumentsView } from './DocumentsView';
+export { DocumentDetailView } from './DocumentDetailView';

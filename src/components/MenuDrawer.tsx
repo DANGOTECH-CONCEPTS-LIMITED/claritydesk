@@ -38,6 +38,7 @@ const MENU_ITEMS: MenuItem[] = [
   { id: 'explainers', label: 'Explainers' },
   { id: 'fc-politics', label: 'FC Politics' },
   { id: 'data-sojo', label: 'Data | Sojo' },
+  { id: 'documents', label: 'Documents' },
   { id: 'elections', label: 'Elections' },
   { id: 'blog', label: 'Blog' },
   { id: 'policies', label: 'Policies' },
@@ -161,11 +162,19 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
             })}
           </ScrollView>
 
-          {/* Footer */}
+          {/* Footer with Calendar & Year */}
           <View style={[styles.footer, { borderTopColor: themeColors.background.tertiary }]}>
-            <Typography variant="span" color={themeColors.text.muted} style={styles.footerText}>
-              © 2026 The ClarityDesk
-            </Typography>
+            <View style={styles.footerContent}>
+              <Icon name="calendar-outline" size={28} color={Colors.accent} />
+              <Typography variant="span" color={Colors.accent} style={styles.yearText}>
+                09. February 2026
+              </Typography>
+            </View>
+            <View style={styles.copyrightContainer}>
+              <Typography variant="span" color={themeColors.text.muted} style={styles.footerText}>
+                © The ClarityDesk
+              </Typography>
+            </View>
           </View>
         </Animated.View>
       </View>
@@ -212,8 +221,20 @@ const styles = StyleSheet.create({
   footer: {
     borderTopWidth: 1,
     borderTopColor: Colors.background.tertiary,
-    paddingVertical: 20,
+    paddingVertical: 16,
+    paddingHorizontal: 20,
+  },
+  footerContent: {
+    flexDirection: 'column',
     alignItems: 'center',
+    gap: 4,
+  },
+  copyrightContainer: {
+    marginTop: 8,
+    alignItems: 'center',
+  },
+  yearText: {
+    fontSize: 16,
   },
   footerText: {
     fontSize: 12,

@@ -3,9 +3,10 @@
  */
 
 import React from 'react';
-import { View, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
+import { SearchModal } from '../components/SearchModal';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 
@@ -15,7 +16,7 @@ interface PoliciesViewProps {
 
 export const PoliciesView: React.FC<PoliciesViewProps> = ({ onBack }) => {
   const { colors } = useTheme();
-  const [searchQuery, setSearchQuery] = React.useState('');
+  const [showSearchModal, setShowSearchModal] = React.useState(false);
 
   // Dynamic styles based on theme
   const dynamicStyles = StyleSheet.create({
@@ -26,13 +27,6 @@ export const PoliciesView: React.FC<PoliciesViewProps> = ({ onBack }) => {
       paddingHorizontal: 16,
       paddingVertical: 12,
       borderRadius: 8,
-    },
-    searchInput: {
-      flex: 1,
-      marginLeft: 10,
-      fontSize: 15,
-      color: colors.text.primary,
-      padding: 0,
     },
     container: {
       flex: 1,
@@ -49,16 +43,16 @@ export const PoliciesView: React.FC<PoliciesViewProps> = ({ onBack }) => {
       >
         {/* Search Bar */}
         <View style={styles.searchSection}>
-          <View style={dynamicStyles.searchContainer}>
-            <Icon name="search-outline" size={20} color={colors.primary} />
-            <TextInput
-              style={dynamicStyles.searchInput}
-              placeholder="Search"
-              placeholderTextColor={colors.text.muted}
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-            />
-          </View>
+          <TouchableOpacity
+            style={dynamicStyles.searchContainer}
+            onPress={() => setShowSearchModal(true)}
+            activeOpacity={0.7}
+          >
+            <Icon name="search-outline" size={20} color={colors.text.muted} />
+            <Typography variant="p" color={colors.text.muted} style={styles.searchPlaceholder}>
+              Search articles...
+            </Typography>
+          </TouchableOpacity>
         </View>
 
         {/* Header */}
@@ -85,6 +79,12 @@ export const PoliciesView: React.FC<PoliciesViewProps> = ({ onBack }) => {
           </Typography>
         </View>
       </ScrollView>
+
+      {/* Search Modal */}
+      <SearchModal
+        visible={showSearchModal}
+        onClose={() => setShowSearchModal(false)}
+      />
     </View>
   );
 };
@@ -97,6 +97,11 @@ const styles = StyleSheet.create({
     paddingBottom: 24,
   },
   // Search Bar
+  searchPlaceholder: {
+    flex: 1,
+    marginLeft: 10,
+    fontSize: 15,
+  },
   searchSection: {
     backgroundColor: Colors.primary,
     paddingHorizontal: 16,

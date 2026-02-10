@@ -5,10 +5,11 @@
 
 import React from 'react';
 import {
-  ScrollView,
+  FlatList,
   TouchableOpacity,
   StyleSheet,
   ViewStyle,
+  View,
 } from 'react-native';
 import { Typography } from './Typography';
 import { Colors } from '../utils/colors';
@@ -26,34 +27,36 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
   onFilterPress,
   style,
 }) => {
+  const renderItem = ({ item }: { item: string }) => {
+    const isActive = item === activeFilter;
+    return (
+      <TouchableOpacity
+        style={[styles.chip, isActive && styles.chipActive]}
+        onPress={() => onFilterPress(item)}
+        activeOpacity={0.7}
+      >
+        <Typography
+          variant="span"
+          color={isActive ? Colors.white : Colors.primary}
+          style={styles.chipText}
+        >
+          {item}
+        </Typography>
+      </TouchableOpacity>
+    );
+  };
+
   return (
-    <ScrollView
+    <FlatList
+      data={filters}
       horizontal
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.container}
       style={[styles.scroll, style]}
-      nestedScrollEnabled={true}
-    >
-      {filters.map(filter => {
-        const isActive = filter === activeFilter;
-        return (
-          <TouchableOpacity
-            key={filter}
-            style={[styles.chip, isActive && styles.chipActive]}
-            onPress={() => onFilterPress(filter)}
-            activeOpacity={0.7}
-          >
-            <Typography
-              variant="span"
-              color={isActive ? Colors.white : Colors.primary}
-              style={styles.chipText}
-            >
-              {filter}
-            </Typography>
-          </TouchableOpacity>
-        );
-      })}
-    </ScrollView>
+      keyExtractor={item => item}
+      renderItem={renderItem}
+      ItemSeparatorComponent={() => <View style={styles.separator} />}
+    />
   );
 };
 
@@ -63,7 +66,6 @@ const styles = StyleSheet.create({
   },
   container: {
     paddingHorizontal: 16,
-    gap: 8,
   },
   chip: {
     paddingHorizontal: 16,
@@ -81,5 +83,8 @@ const styles = StyleSheet.create({
   chipText: {
     fontSize: 13,
     fontWeight: '600',
+  },
+  separator: {
+    width: 8,
   },
 });

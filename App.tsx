@@ -11,6 +11,8 @@ import {
   View,
   StyleSheet,
   Alert,
+  Text,
+  TextInput,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { ThemeProvider, useTheme } from './src/utils/ThemeContext';
@@ -27,10 +29,32 @@ import { BlogView } from './src/views/BlogView';
 import { PoliciesView } from './src/views/PoliciesView';
 import { ContactView } from './src/views/ContactView';
 import { SettingsView } from './src/views/SettingsView';
+import { DocumentsView } from './src/views/DocumentsView';
+import { DocumentDetailView } from './src/views/DocumentDetailView';
 import { TopNavbar } from './src/components/TopNavbar';
 import { BottomNavbar, TabName } from './src/components/BottomNavbar';
 import { NotificationDrawer } from './src/components/NotificationDrawer';
 import { MenuDrawer } from './src/components/MenuDrawer';
+
+const GLOBAL_FONT_FAMILY = 'Inter';
+
+const TextConstructor = Text as unknown as { defaultProps?: { style?: any } };
+const TextInputConstructor = TextInput as unknown as { defaultProps?: { style?: any } };
+
+if (TextConstructor.defaultProps == null) {
+  TextConstructor.defaultProps = {};
+}
+
+TextConstructor.defaultProps.style = [TextConstructor.defaultProps.style, { fontFamily: GLOBAL_FONT_FAMILY }];
+
+if (TextInputConstructor.defaultProps == null) {
+  TextInputConstructor.defaultProps = {};
+}
+
+TextInputConstructor.defaultProps.style = [
+  TextInputConstructor.defaultProps.style,
+  { fontFamily: GLOBAL_FONT_FAMILY },
+];
 
 type Screen =
   | 'home'
@@ -40,6 +64,8 @@ type Screen =
   | 'explainers'
   | 'fcPolitics'
   | 'dataSojo'
+  | 'documents'
+  | 'documentDetail'
   | 'elections'
   | 'blog'
   | 'policies'
@@ -52,6 +78,7 @@ function AppContent() {
   const [currentScreen, setCurrentScreen] = useState<Screen>('home');
   const [selectedArticleId, setSelectedArticleId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<TabName>('home');
+  const [selectedDocument, setSelectedDocument] = useState<any>(null);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
 
@@ -89,6 +116,9 @@ function AppContent() {
       case 'data-sojo':
         setCurrentScreen('dataSojo');
         break;
+      case 'documents':
+        setCurrentScreen('documents');
+        break;
       case 'elections':
         setCurrentScreen('elections');
         break;
@@ -125,12 +155,30 @@ function AppContent() {
     setCurrentScreen('home');
   };
 
+  const handleViewAllDataSojo = () => {
+    setCurrentScreen('dataSojo');
+  };
+
+  const handleDataSojoPress = (articleId: string) => {
+    Alert.alert('Data Sojo', `Opening article: ${articleId}`);
+  };
+
+  const handleDocumentPreview = (document: any) => {
+    setSelectedDocument(document);
+    setCurrentScreen('documentDetail');
+  };
+
+  const handleBackToDocuments = () => {
+    setSelectedDocument(null);
+    setCurrentScreen('documents');
+  };
+
   const handleTabPress = (tab: TabName) => {
     setActiveTab(tab);
     if (tab === 'home') {
       setCurrentScreen('home');
     } else if (tab === 'documents') {
-      setCurrentScreen('factChecks');
+      setCurrentScreen('documents');
     } else if (tab === 'elections') {
       setCurrentScreen('elections');
     } else if (tab === 'settings') {
@@ -161,6 +209,14 @@ function AppContent() {
         return <FCPoiliticsView onBack={handleBackToHome} />;
       case 'dataSojo':
         return <DataSojoView onBack={handleBackToHome} />;
+      case 'documentDetail':
+        return selectedDocument ? (
+          <DocumentDetailView document={selectedDocument} onBack={handleBackToDocuments} />
+        ) : (
+          <DocumentsView onBack={handleBackToHome} onDocumentPress={handleDocumentPreview} />
+        );
+      case 'documents':
+        return <DocumentsView onBack={handleBackToHome} onDocumentPress={handleDocumentPreview} />;
       case 'elections':
         return <ElectionsView onBack={handleBackToHome} />;
       case 'blog':
@@ -177,7 +233,12 @@ function AppContent() {
           else { Alert.alert('Navigation', `Navigating to ${screen}`); }
         }} />;
       default:
-        return <HomeView onViewAll={handleViewAllFactChecks} onArticlePress={handleArticlePress} />;
+        return <HomeView 
+          onViewAll={handleViewAllFactChecks} 
+          onArticlePress={handleArticlePress}
+          onViewDataSojo={handleViewAllDataSojo}
+          onDataSojoPress={handleDataSojoPress}
+        />;
     }
   };
 

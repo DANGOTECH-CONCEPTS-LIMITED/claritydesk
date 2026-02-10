@@ -8,13 +8,13 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  TextInput,
   Switch,
   Alert,
   Linking,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
+import { SearchModal } from '../components/SearchModal';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 
@@ -110,7 +110,7 @@ const ToggleRow: React.FC<{
 // --- Main Component ---
 
 export const SettingsView: React.FC<SettingsViewProps> = ({ onNavigate }) => {
-  const [searchQuery, setSearchQuery] = useState('');
+  const [showSearchModal, setShowSearchModal] = useState(false);
 
   // Notification toggles
   const [pushNotifications, setPushNotifications] = useState(true);

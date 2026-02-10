@@ -12,6 +12,8 @@ export { NotificationDrawer } from './NotificationDrawer';
 export { MenuDrawer } from './MenuDrawer';
 export { ChatModal } from './ChatModal';
 export { FilterChips } from './FilterChips';
+export { SearchBar } from './SearchBar';
+export { SearchModal } from './SearchModal';
 export type { TabName } from './BottomNavbar';
 export type { Notification } from './NotificationDrawer';
 export type { MenuItem } from './MenuDrawer';
