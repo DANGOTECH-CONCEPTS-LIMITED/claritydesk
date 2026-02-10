@@ -326,14 +326,13 @@ export const BlogDetailView: React.FC<BlogDetailViewProps> = ({ post, onBack }) 
           <Typography variant="h3" color={colors.text.primary} style={styles.relatedTitle}>
             Related Posts
           </Typography>
-          <View style={styles.relatedGrid}>
+          <View style={styles.relatedList}>
             {RELATED_POSTS.map(item => (
               <TouchableOpacity
                 key={item.id}
                 style={[
                   styles.relatedCard,
                   {
-                    width: CARD_WIDTH,
                     backgroundColor: colors.background.secondary,
                     borderColor: colors.background.tertiary,
                   },
@@ -589,30 +588,32 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     marginBottom: 14,
   },
-  relatedGrid: {
-    flexDirection: 'row',
-    gap: 14,
+  relatedList: {
+    gap: 12,
   },
   relatedCard: {
-    borderRadius: 14,
+    flexDirection: 'row',
+    borderRadius: 10,
     overflow: 'hidden',
     borderWidth: 0.5,
   },
   relatedImage: {
-    width: '100%',
-    height: 110,
+    width: 120,
+    height: 90,
   },
   relatedContent: {
+    flex: 1,
     padding: 10,
+    justifyContent: 'center',
   },
   relatedCardTitle: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
-    lineHeight: 18,
-    marginBottom: 6,
+    lineHeight: 20,
+    marginBottom: 4,
   },
   relatedDate: {
-    fontSize: 11,
+    fontSize: 12,
   },
 
   // WhatsApp FAB
