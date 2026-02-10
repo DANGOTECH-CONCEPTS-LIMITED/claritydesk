@@ -18,3 +18,4 @@ export { ContactView } from './ContactView';
 export { SettingsView } from './SettingsView';
 export { DocumentsView } from './DocumentsView';
 export { DocumentDetailView } from './DocumentDetailView';
+export { DataSojoDetailView } from './DataSojoDetailView';

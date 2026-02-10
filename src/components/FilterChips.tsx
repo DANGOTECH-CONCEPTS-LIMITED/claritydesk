@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     borderWidth: 0.5,
     borderColor: '#CCCCCC',
-    backgroundColor: Colors.background.secondary,
+    backgroundColor: Colors.white,
   },
   chipActive: {
     backgroundColor: Colors.accent,

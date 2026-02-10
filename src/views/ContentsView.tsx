@@ -63,6 +63,9 @@ export const ContentsView: React.FC<ContentsViewProps> = ({ onBack, onSectionPre
 					</Typography>
 				</View>
 
+				{/* Top Divider */}
+				<View style={[styles.sectionDivider, { backgroundColor: colors.background.tertiary }]} />
+
 				{/* Contents Card */}
 				<View style={[styles.card, { backgroundColor: colors.background.primary }]}>
 					{CONTENTS.map((item, index) => (
@@ -98,6 +101,9 @@ export const ContentsView: React.FC<ContentsViewProps> = ({ onBack, onSectionPre
 						</React.Fragment>
 					))}
 				</View>
+
+				{/* Bottom Divider */}
+				<View style={[styles.sectionDivider, { backgroundColor: colors.background.tertiary }]} />
 
 				{/* Footer */}
 				<View style={styles.footer}>
@@ -176,6 +182,10 @@ const styles = StyleSheet.create({
 	},
 	divider: {
 		height: 1,
+	},
+	sectionDivider: {
+		height: 1,
+		marginHorizontal: 16,
 	},
 	footer: {
 		paddingVertical: 24,

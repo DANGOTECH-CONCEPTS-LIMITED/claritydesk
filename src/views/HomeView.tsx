@@ -255,7 +255,7 @@ interface HomeViewProps {
   onViewAll?: () => void;
   onArticlePress?: (articleId: string) => void;
   onViewDataSojo?: () => void;
-  onDataSojoPress?: (articleId: string) => void;
+  onDataSojoPress?: (article: any) => void;
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
@@ -395,7 +395,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               key={item.id}
               style={[styles.gridCard, cardBg, { borderColor }]}
               activeOpacity={0.85}
-              onPress={onDataSojoPress ? () => onDataSojoPress(item.id) : undefined}
+              onPress={onDataSojoPress ? () => onDataSojoPress(item) : undefined}
             >
               <Image source={{ uri: item.imageUrl }} style={styles.gridCardImage} />
               <View style={styles.gridCardContent}>
@@ -411,7 +411,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <MetadataRow date={item.date} readTime={item.readTime} mutedColor={themeColors.text.muted} />
                 <TouchableOpacity
                   style={styles.viewDetailsButton}
-                  onPress={onDataSojoPress ? () => onDataSojoPress(item.id) : undefined}
+                  onPress={onDataSojoPress ? () => onDataSojoPress(item) : undefined}
                   activeOpacity={0.7}
                 >
                   <Typography variant="span" color={Colors.accent} style={styles.viewDetailsText}>

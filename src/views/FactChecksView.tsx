@@ -170,12 +170,20 @@ export const FactChecksView: React.FC<FactChecksViewProps> = ({ onBack, onArticl
           </Typography>
         </View>
 
+        {/* Divider */}
+        <View style={[styles.divider, { backgroundColor: themeColors.background.tertiary }]} />
+
         {/* Category Filters */}
-        <FilterChips
-          filters={CATEGORIES}
-          activeFilter={activeCategory}
-          onFilterPress={setActiveCategory}
-        />
+        <View style={[styles.filtersSection, { backgroundColor: Colors.white }]}>
+          <FilterChips
+            filters={CATEGORIES}
+            activeFilter={activeCategory}
+            onFilterPress={setActiveCategory}
+          />
+        </View>
+
+        {/* Divider */}
+        <View style={[styles.divider, { backgroundColor: themeColors.background.tertiary }]} />
 
         {/* Article Grid */}
         <View style={styles.grid}>
@@ -275,6 +283,15 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
 
+  // Divider + Filters section
+  divider: {
+    height: 1,
+    marginHorizontal: HORIZONTAL_PADDING,
+    marginBottom: 16,
+  },
+  filtersSection: {
+    borderRadius: 0,
+  },
 
   // Grid
   grid: {

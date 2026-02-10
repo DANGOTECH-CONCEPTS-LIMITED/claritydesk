@@ -31,6 +31,7 @@ import { ContactView } from './src/views/ContactView';
 import { SettingsView } from './src/views/SettingsView';
 import { DocumentsView } from './src/views/DocumentsView';
 import { DocumentDetailView } from './src/views/DocumentDetailView';
+import { DataSojoDetailView } from './src/views/DataSojoDetailView';
 import { TopNavbar } from './src/components/TopNavbar';
 import { BottomNavbar, TabName } from './src/components/BottomNavbar';
 import { NotificationDrawer } from './src/components/NotificationDrawer';
@@ -64,6 +65,7 @@ type Screen =
   | 'explainers'
   | 'fcPolitics'
   | 'dataSojo'
+  | 'dataSojoDetail'
   | 'documents'
   | 'documentDetail'
   | 'elections'
@@ -79,6 +81,7 @@ function AppContent() {
   const [selectedArticleId, setSelectedArticleId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<TabName>('home');
   const [selectedDocument, setSelectedDocument] = useState<any>(null);
+  const [selectedDataSojoArticle, setSelectedDataSojoArticle] = useState<any>(null);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
 
@@ -159,8 +162,14 @@ function AppContent() {
     setCurrentScreen('dataSojo');
   };
 
-  const handleDataSojoPress = (articleId: string) => {
-    Alert.alert('Data Sojo', `Opening article: ${articleId}`);
+  const handleDataSojoPress = (article: any) => {
+    setSelectedDataSojoArticle(article);
+    setCurrentScreen('dataSojoDetail');
+  };
+
+  const handleBackToDataSojo = () => {
+    setSelectedDataSojoArticle(null);
+    setCurrentScreen('dataSojo');
   };
 
   const handleDocumentPreview = (document: any) => {
@@ -207,8 +216,14 @@ function AppContent() {
         return <ExplainersView onBack={handleBackToHome} />;
       case 'fcPolitics':
         return <FCPoiliticsView onBack={handleBackToHome} />;
+      case 'dataSojoDetail':
+        return selectedDataSojoArticle ? (
+          <DataSojoDetailView article={selectedDataSojoArticle} onBack={handleBackToDataSojo} />
+        ) : (
+          <DataSojoView onBack={handleBackToHome} />
+        );
       case 'dataSojo':
-        return <DataSojoView onBack={handleBackToHome} />;
+        return <DataSojoView onBack={handleBackToHome} onArticlePress={handleDataSojoPress} />;
       case 'documentDetail':
         return selectedDocument ? (
           <DocumentDetailView document={selectedDocument} onBack={handleBackToDocuments} />

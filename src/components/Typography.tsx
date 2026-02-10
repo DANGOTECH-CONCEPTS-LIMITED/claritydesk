@@ -84,14 +84,18 @@ export const Typography: React.FC<TypographyProps> = ({
 
 	const scaleFactor = getScaleFactor();
 
+	// Get the effective font size: style prop > fontSize prop > variant default
+	const effectiveFontSize =
+		(style?.fontSize as number) ?? fontSize ?? baseFontSizes[variant];
+	const scaledFontSize = effectiveFontSize * scaleFactor;
+
 	const combinedStyle: TextStyle = {
 		...defaultStyles[variant],
 		color: color ?? colors.text.primary,
 		fontFamily: 'Inter',
-		fontSize: fontSize ?? (baseFontSizes[variant] * scaleFactor),
-		...(fontSize && { fontSize }),
 		...(fontWeight && { fontWeight }),
 		...style,
+		fontSize: scaledFontSize,
 	};
 
 	return (

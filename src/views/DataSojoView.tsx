@@ -58,9 +58,10 @@ const ARTICLES: DataSojoArticle[] = [
 
 interface DataSojoViewProps {
   onBack: () => void;
+  onArticlePress?: (article: DataSojoArticle) => void;
 }
 
-export const DataSojoView: React.FC<DataSojoViewProps> = ({ onBack }) => {
+export const DataSojoView: React.FC<DataSojoViewProps> = ({ onBack, onArticlePress }) => {
   const { colors } = useTheme();
   const [showSearchModal, setShowSearchModal] = React.useState(false);
   const [selectedFilter, setSelectedFilter] = React.useState<string>('All');
@@ -177,7 +178,7 @@ export const DataSojoView: React.FC<DataSojoViewProps> = ({ onBack }) => {
               key={article.id}
               style={dynamicStyles.card}
               activeOpacity={0.85}
-              onPress={() => {}}
+              onPress={() => onArticlePress?.(article)}
             >
               <Image source={{ uri: article.imageUrl }} style={styles.cardImage} />
               <View style={styles.cardContent}>
