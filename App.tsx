@@ -33,10 +33,13 @@ import { SettingsView } from './src/views/SettingsView';
 import { DocumentsView } from './src/views/DocumentsView';
 import { DocumentDetailView } from './src/views/DocumentDetailView';
 import { DataSojoDetailView } from './src/views/DataSojoDetailView';
-import { TopNavbar } from './src/components/TopNavbar';
+import { WordPressPageView } from './src/views/WordPressPageView';
+import { fetchWordPressPages, fetchWordPressPage, fetchWordPressMenus, fetchWordPressMenu, type WordPressPage, type WordPressMenu, type WordPressMenuItem } from './src/services';
 import { BottomNavbar, TabName } from './src/components/BottomNavbar';
 import { NotificationDrawer } from './src/components/NotificationDrawer';
 import { MenuDrawer } from './src/components/MenuDrawer';
+import { TopNavbar } from './src/components/TopNavbar';
+import type { MenuItem } from './src/components';
 
 const GLOBAL_FONT_FAMILY = 'Inter';
 
@@ -74,7 +77,8 @@ type Screen =
   | 'blogDetail'
   | 'policies'
   | 'contact'
-  | 'settings';
+  | 'settings'
+  | 'wordpressPage'; // Added for WordPress page navigation
 
 function AppContent() {
   const { darkMode, colors } = useTheme();
@@ -87,6 +91,50 @@ function AppContent() {
   const [selectedBlogPost, setSelectedBlogPost] = useState<any>(null);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
+  const [wordpressMenuItems, setWordpressMenuItems] = useState<WordPressMenuItem[]>([]); // State for WordPress menu items data
+  const [selectedWordPressPageId, setSelectedWordPressPageId] = useState<number | undefined>(undefined); // State for selected WordPress page ID
+  const [menuItems, setMenuItems] = useState<MenuItem[]>([ // Dynamic menu items state, initialized with static items
+    { id: 'home', label: 'Home' },
+    { id: 'about', label: 'About us' },
+    { id: 'fact-checks', label: 'Fact-checks' },
+    { id: 'explainers', label: 'Explainers' },
+    { id: 'fc-politics', label: 'FC Politics' },
+    { id: 'data-sojo', label: 'Data | Sojo' },
+    { id: 'documents', label: 'Documents' },
+    { id: 'elections', label: 'Elections' },
+    { id: 'blog', label: 'Blog' },
+    { id: 'policies', label: 'Policies' },
+    { id: 'contact', label: 'Contact us' },
+  ]);
+
+// Fetch WordPress pages on mount and update menu items
+  React.useEffect(() => {
+    const loadWordPressPages = async () => {
+      const apiUrl = 'https://claritydesk.dangotechconcepts.com'; // Your WordPress site URL
+      console.log('Fetching WordPress pages from:', apiUrl);
+      try {
+        const pages = await fetchWordPressPages(apiUrl);
+        console.log('Fetched pages:', pages.length);
+        console.log('Pages data:', pages); // Add this line to log the full pages data
+        
+        // Add WordPress pages to menu items
+        const wpMenuItems = pages
+          .filter(page => page.title && page.title.rendered) // Filter valid pages with titles
+          .map(page => ({
+            id: `wp-${page.id}`, // Prefix ID for WordPress pages
+            label: page.title.rendered,
+          }));
+        
+        setMenuItems(prev => [...prev, ...wpMenuItems]); // Append WordPress pages to existing menu items
+        console.log('Added menu items:', wpMenuItems);
+      } catch (error) {
+        console.error('Failed to fetch WordPress pages:', error);
+        Alert.alert('Error', 'Failed to load WordPress pages. Check the API URL and network connection.');
+      }
+    };
+
+    loadWordPressPages();
+  }, []);
 
   const handleGetStarted = () => {
     setShowSplash(false);
@@ -102,6 +150,14 @@ function AppContent() {
 
   const handleMenuItemPress = (itemId: string) => {
     setShowMenu(false);
+    
+    if (itemId.startsWith('wp-')) { // Handle WordPress page navigation
+      const pageId = parseInt(itemId.replace('wp-', ''));
+      setCurrentScreen('wordpressPage');
+      setSelectedWordPressPageId(pageId);
+      return;
+    }
+    
     switch (itemId) {
       case 'home':
         setCurrentScreen('home');
@@ -266,6 +322,11 @@ function AppContent() {
           else if (screen === 'policies') { setCurrentScreen('policies'); }
           else { Alert.alert('Navigation', `Navigating to ${screen}`); }
         }} />;
+      case 'wordpressPage': // Render WordPress page view
+        return <WordPressPageView 
+          pageId={selectedWordPressPageId}
+          onBack={() => setCurrentScreen('home')} 
+        />;
       default:
         return <HomeView 
           onViewAll={handleViewAllFactChecks} 
@@ -307,6 +368,7 @@ function AppContent() {
             onClose={() => setShowMenu(false)}
             activeItem={currentScreen === 'factChecks' ? 'fact-checks' : currentScreen}
             onItemPress={handleMenuItemPress}
+            menuItems={menuItems} // Pass dynamic menu items including WordPress pages
           />
         </SafeAreaView>
       )}
