@@ -1,6 +1,8 @@
 /**
  * Reusable Search Bar Component
- * Used across all views and the SearchModal for consistent search UI.
+ * Used across all views and t			<Typography variant="p" color={colors.text.muted} style={styles.placeholder} numberOfLines={1}>
+				{placeholder}
+			</Typography>SearchModal for consistent search UI.
  *
  * Two modes:
  *  - Pressable: pass `onPress` (renders TouchableOpacity with placeholder text)

@@ -375,9 +375,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onNavigate }) => {
 				</View>
 
 				{/* Footer */}
-				<Typography variant="span" color={themeColors.text.muted} style={styles.footer}>
-					The ClarityDesk v1.0.0
-				</Typography>
+				<View style={styles.footerContainer}>
+					<Typography variant="span" color={themeColors.text.muted} style={styles.footer}>
+						The ClarityDesk
+					</Typography>
+					<Typography variant="span" color={themeColors.text.muted} style={styles.footerVersion}>
+						Version 1.0.0
+					</Typography>
+				</View>
 			</ScrollView>
 
 			{/* WhatsApp FAB */}
@@ -404,7 +409,7 @@ const styles = StyleSheet.create({
 		flex: 1,
 	},
 	content: {
-		paddingBottom: 80,
+		paddingBottom: 10,
 	},
 
 	// Search
@@ -515,10 +520,19 @@ const styles = StyleSheet.create({
 	},
 
 	// Footer
+	footerContainer: {
+		alignItems: 'center',
+		paddingVertical: 24,
+	},
 	footer: {
 		textAlign: 'center',
-		paddingVertical: 24,
+		fontSize: 14,
+		fontWeight: '600',
+	},
+	footerVersion: {
+		textAlign: 'center',
 		fontSize: 12,
+		marginTop: 4,
 	},
 
 	// FAB

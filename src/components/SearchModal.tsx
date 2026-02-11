@@ -417,6 +417,7 @@ const styles = StyleSheet.create({
     marginBottom: 18,
     flexDirection: 'row',
     gap: 14,
+    overflow: 'hidden',
     shadowColor: '#000',
     shadowOpacity: 0.05,
     shadowRadius: 12,
@@ -424,20 +425,23 @@ const styles = StyleSheet.create({
   },
 
   resultImage: {
-    width: 100,
-    height: 100,
+    width: 90,
+    height: 90,
     borderRadius: 12,
+    flexShrink: 0,
   },
 
   resultImagePlaceholder: {
-    width: 100,
-    height: 100,
+    width: 90,
+    height: 90,
     borderRadius: 12,
     backgroundColor: '#E5E7EB',
+    flexShrink: 0,
   },
 
   badgeRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
     marginBottom: 6,
   },
@@ -476,6 +480,7 @@ const styles = StyleSheet.create({
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 10,
   },
 
