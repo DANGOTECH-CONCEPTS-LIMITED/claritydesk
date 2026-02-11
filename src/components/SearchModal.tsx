@@ -145,7 +145,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
         </View>
 
         {/* Filter Pills */}
-        <View style={[styles.filterRow, { backgroundColor: themeColors.background.primary }]}>
+        <View style={[styles.filterRow, { backgroundColor: darkMode ? themeColors.background.primary : '#F3F4F6' }]}>
           {CATEGORY_FILTERS.map(filter => {
             const isActive = filter.key === activeFilter;
             return (
@@ -153,8 +153,9 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                 key={filter.key}
                 style={[
                   styles.filterPill,
-                  { backgroundColor: themeColors.background.tertiary },
+                  darkMode && { backgroundColor: themeColors.background.tertiary, borderColor: themeColors.background.tertiary },
                   isActive && styles.filterPillActive,
+                  isActive && { borderColor: Colors.primary },
                 ]}
                 onPress={() => setActiveFilter(filter.key)}
               >
@@ -172,7 +173,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
 
         {/* Results */}
         <ScrollView
-          style={[styles.resultsContainer, { backgroundColor: themeColors.background.secondary }]}
+          style={[styles.resultsContainer, { backgroundColor: darkMode ? themeColors.background.secondary : '#fff' }]}
           contentContainerStyle={[
             { padding: 20 },
             !searchQuery.trim() && results.length === 0 && styles.emptyContentContainer,
@@ -352,7 +353,9 @@ const styles = StyleSheet.create({
   },
 
   filterPill: {
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#D1D5DB',
     paddingHorizontal: 18,
     paddingVertical: 10,
     borderRadius: 24,
