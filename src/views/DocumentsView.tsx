@@ -509,6 +509,7 @@ const styles = StyleSheet.create({
     marginBottom: 18,
     borderRadius: 18,
     padding: 18,
+    overflow: 'hidden',
     elevation: 2,
     shadowColor: Colors.black,
     shadowOffset: { width: 0, height: 1 },
@@ -557,11 +558,13 @@ const styles = StyleSheet.create({
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 16,
     marginBottom: 14,
   },
   metaText: {
     fontSize: 12,
+    flexShrink: 1,
   },
   cardDivider: {
     height: 1,
@@ -571,6 +574,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
   },
   dateText: {
     fontSize: 13,

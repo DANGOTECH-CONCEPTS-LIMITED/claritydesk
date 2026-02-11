@@ -137,6 +137,11 @@ function AppContent() {
         // Add WordPress pages to menu items
         const wpMenuItems = pages
           .filter(page => page.title && page.title.rendered) // Filter valid pages with titles
+          .filter(page => {
+            const title = page.title.rendered.trim().toLowerCase();
+            // Exclude pages that match existing grouped categories (FC/EX)
+            return !title.startsWith('fc ') && !title.startsWith('ex ');
+          })
           .map(page => ({
             id: `wp-${page.id}`, // Prefix ID for WordPress pages
             label: page.title.rendered,
@@ -390,6 +395,7 @@ function AppContent() {
         return <HomeView 
           onViewAll={handleViewAllFactChecks} 
           onArticlePress={handleArticlePress}
+          onViewAllExplainers={() => setCurrentScreen('explainers')}
           onViewDataSojo={handleViewAllDataSojo}
           onDataSojoPress={handleDataSojoPress}
         />;

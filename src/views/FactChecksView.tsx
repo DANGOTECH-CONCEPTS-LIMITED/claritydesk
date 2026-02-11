@@ -176,7 +176,7 @@ export const FactChecksView: React.FC<FactChecksViewProps> = ({ onBack, onArticl
         <View style={[styles.divider, { backgroundColor: themeColors.background.tertiary }]} />
 
         {/* Category Filters */}
-        <View style={[styles.filtersSection, { backgroundColor: Colors.white }]}>
+        <View style={styles.filtersSection}>
           <FilterChips
             filters={CATEGORIES}
             activeFilter={activeCategory}

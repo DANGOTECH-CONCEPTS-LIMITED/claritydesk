@@ -255,6 +255,7 @@ const DATA_SOJO_ARTICLES: DataSojoItem[] = [
 interface HomeViewProps {
   onViewAll?: () => void;
   onArticlePress?: (articleId: string) => void;
+  onViewAllExplainers?: () => void;
   onViewDataSojo?: () => void;
   onDataSojoPress?: (article: any) => void;
 }
@@ -262,6 +263,7 @@ interface HomeViewProps {
 export const HomeView: React.FC<HomeViewProps> = ({
   onViewAll,
   onArticlePress,
+  onViewAllExplainers,
   onViewDataSojo,
   onDataSojoPress,
 }) => {
@@ -329,7 +331,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <View style={styles.explainersSection}>
           <SectionHeader
             title="EXPLAINERS"
-            onViewAll={() => {}}
+            onViewAll={onViewAllExplainers || (() => {})}
             light
           />
 

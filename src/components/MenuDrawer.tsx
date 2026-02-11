@@ -255,13 +255,13 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
           <View style={[styles.footer, { borderTopColor: themeColors.background.tertiary }]}>
             <View style={styles.footerContent}>
               <Icon name="calendar-outline" size={28} color={Colors.accent} />
-              <Typography variant="span" color={Colors.black} style={styles.yearText}>
-                09. February 2026
+              <Typography variant="span" color={themeColors.text.primary} style={styles.yearText}>
+                {new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' }).replace(/^(\d+)\s/, '$1. ')}
               </Typography>
             </View>
             <View style={styles.copyrightContainer}>
               <Typography variant="span" color={themeColors.text.muted} style={styles.footerText}>
-                © The ClarityDesk
+                © {new Date().getFullYear()} The ClarityDesk
               </Typography>
             </View>
           </View>
@@ -347,6 +347,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   footerText: {
-    fontSize: 12,
+    fontSize: 15,
   },
 });

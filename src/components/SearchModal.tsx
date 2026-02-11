@@ -381,8 +381,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#D1D5DB',
     paddingHorizontal: 18,
-    paddingVertical: 10,
+    paddingVertical: 14,
     borderRadius: 24,
+    minHeight: 44,
+    justifyContent: 'center',
   },
 
   filterPillActive: {
