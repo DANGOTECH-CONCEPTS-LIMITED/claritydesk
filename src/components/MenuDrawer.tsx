@@ -33,6 +33,20 @@ interface MenuDrawerProps {
   menuItems?: MenuItem[];
 }
 
+const MENU_ICONS: Record<string, string> = {
+  home: 'home-outline',
+  about: 'information-circle-outline',
+  'fact-checks': 'checkmark-done-outline',
+  explainers: 'book-outline',
+  'fc-politics': 'checkbox-outline',
+  'data-sojo': 'server-outline',
+  documents: 'document-text-outline',
+  elections: 'calendar-outline',
+  blog: 'newspaper-outline',
+  policies: 'shield-outline',
+  contact: 'mail-outline',
+};
+
 const MENU_ITEMS: MenuItem[] = [
   { id: 'home', label: 'Home' },
   { id: 'about', label: 'About us' },
@@ -151,16 +165,19 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
           {/* Close Button */}
           <View style={styles.header}>
             <TouchableOpacity onPress={handleClose} activeOpacity={0.7}>
-              <Icon name="close" size={24} color={themeColors.text.primary} />
+              <Icon name="close-outline" size={30} color={themeColors.text.primary} />
             </TouchableOpacity>
           </View>
+
+          {/* Divider */}
+          <View style={[styles.menuDivider, { backgroundColor: themeColors.background.tertiary }]} />
 
           {/* Menu Items */}
           <ScrollView
             style={styles.menuList}
             showsVerticalScrollIndicator={false}
           >
-            {menuItems.map(item => {
+            {menuItems.map((item, index) => {
               const hasChildren = item.children && item.children.length > 0;
               const isExpanded = expandedGroups[item.id] ?? false;
               const isActive = activeItem === item.id;
@@ -184,13 +201,20 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                     }}
                     activeOpacity={0.7}
                   >
-                    <Typography
-                      variant="p"
-                      color={isActive && !hasChildren ? Colors.white : themeColors.text.primary}
-                      style={styles.menuItemText}
-                    >
-                      {item.label}
-                    </Typography>
+                    <View style={styles.menuItemRow}>
+                      <Icon
+                        name={MENU_ICONS[item.id] || 'ellipse-outline'}
+                        size={22}
+                        color={isActive && !hasChildren ? Colors.white : themeColors.text.primary}
+                      />
+                      <Typography
+                        variant="p"
+                        color={isActive && !hasChildren ? Colors.white : themeColors.text.primary}
+                        style={styles.menuItemText}
+                      >
+                        {item.label}
+                      </Typography>
+                    </View>
                     {hasChildren && (
                       <Icon
                         name={isExpanded ? 'chevron-up' : 'chevron-down'}
@@ -262,12 +286,12 @@ const styles = StyleSheet.create({
     bottom: 0,
     width: DRAWER_WIDTH,
     backgroundColor: Colors.white,
-    paddingTop: 60,
+    paddingTop: 28,
   },
   header: {
     alignItems: 'flex-end',
     paddingHorizontal: 20,
-    paddingBottom: 12,
+    paddingBottom: 18,
   },
   menuList: {
     flex: 1,
@@ -278,6 +302,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: 14,
     paddingHorizontal: 24,
+  },
+  menuItemRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
   },
   menuItemActive: {
     backgroundColor: Colors.accent,
@@ -294,6 +323,10 @@ const styles = StyleSheet.create({
   subMenuItemText: {
     fontSize: 14,
     fontWeight: '400',
+  },
+  menuDivider: {
+    height: 1,
+    marginBottom: 8,
   },
   footer: {
     borderTopWidth: 1,
