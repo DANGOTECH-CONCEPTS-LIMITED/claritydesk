@@ -11,6 +11,7 @@ import {
   ScrollView,
   TouchableOpacity,
   Linking,
+  ImageBackground,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
@@ -18,6 +19,8 @@ import { SearchBar } from '../components/SearchBar';
 import { SearchModal } from '../components/SearchModal';
 import { Colors, DarkColors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
+
+const ElectionsImage = require('../assets/elections.jpeg');
 
 interface ElectionsViewProps {
   onBack: () => void;
@@ -259,20 +262,167 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({ onBack: _onBack })
         )}
 
         {activeTab === 'Announcements' && (
-          <View style={styles.emptyTab}>
-            <Icon name="megaphone-outline" size={48} color={colors.text.muted} />
-            <Typography variant="p" color={colors.text.muted} style={styles.emptyTabText}>
-              No announcements yet.
-            </Typography>
+          <View style={styles.announcementsTab}>
+            <View style={[styles.sectionCard, { backgroundColor: colors.background.primary }]}>
+              {[
+                { title: 'Polling Stations Updated', date: 'Feb 4, 2026', badge: 'Update', badgeColor: '#E8EEFF', badgeTextColor: '#3366FF' },
+                { title: 'Early Voting Schedule Released', date: 'Feb 2, 2026', badge: 'Announcement', badgeColor: '#F0F0F0', badgeTextColor: '#666666' },
+                { title: 'Voter Registration Extended', date: 'Jan 30, 2026', badge: 'Important', badgeColor: '#FDECEC', badgeTextColor: '#E04848' },
+              ].map((item, index, arr) => (
+                <View key={item.title}>
+                  <View style={styles.announcementRow}>
+                    <View style={{ flex: 1 }}>
+                      <Typography variant="p" color={colors.text.primary} style={styles.announcementTitle}>
+                        {item.title}
+                      </Typography>
+                      <Typography variant="span" color={colors.text.muted} style={styles.announcementDate}>
+                        {item.date}
+                      </Typography>
+                    </View>
+                    <View style={[styles.announcementBadge, { backgroundColor: item.badgeColor }]}>
+                      <Typography variant="span" color={item.badgeTextColor} style={styles.announcementBadgeText}>
+                        {item.badge}
+                      </Typography>
+                    </View>
+                  </View>
+                  {index < arr.length - 1 && (
+                    <View style={[styles.dateDivider, { backgroundColor: darkMode ? colors.background.tertiary : '#F0F0F0' }]} />
+                  )}
+                </View>
+              ))}
+            </View>
           </View>
         )}
 
         {activeTab === 'Fact-Checks' && (
-          <View style={styles.emptyTab}>
-            <Icon name="checkmark-circle-outline" size={48} color={colors.text.muted} />
-            <Typography variant="p" color={colors.text.muted} style={styles.emptyTabText}>
-              No election fact-checks yet.
+          <View style={styles.factChecksTab}>
+            {/* Quick Actions */}
+            <View style={[styles.sectionCard, { backgroundColor: colors.background.primary, elevation: 3, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.1, shadowRadius: 4 }]}>
+              <Typography variant="h3" color={colors.text.primary} style={styles.sectionTitle}>
+                Quick Actions
+              </Typography>
+              <View style={styles.quickActionsRow}>
+                <TouchableOpacity
+                  style={[styles.quickActionBtn, { backgroundColor: Colors.accent }]}
+                  activeOpacity={0.8}
+                  onPress={() => Linking.openURL('https://www.ec.or.ug')}
+                >
+                  <Icon name="people-outline" size={22} color={Colors.white} />
+                  <Typography variant="p" color={Colors.white} style={styles.quickActionText}>
+                    Register to Vote
+                  </Typography>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.quickActionBtn, { backgroundColor: colors.background.secondary, borderWidth: 1, borderColor: darkMode ? colors.background.tertiary : '#E5E7EB' }]}
+                  activeOpacity={0.8}
+                  onPress={() => Linking.openURL('https://www.ec.or.ug')}
+                >
+                  <Icon name="location-outline" size={22} color={colors.text.primary} />
+                  <Typography variant="p" color={colors.text.primary} style={styles.quickActionText}>
+                    Find Polling Station
+                  </Typography>
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* Important Dates */}
+            <Typography variant="h3" color={colors.text.primary} style={styles.sectionHeading}>
+              Important Dates
             </Typography>
+            <View style={[styles.sectionCard, { backgroundColor: colors.background.primary }]}>
+              {[
+                { title: 'Voter Registration Deadline', date: 'March 15, 2026', urgent: true },
+                { title: 'Campaign Period Begins', date: 'April 1, 2026', urgent: false },
+                { title: 'Campaign Period Ends', date: 'May 30, 2026', urgent: false },
+                { title: 'Election Day', date: 'June 15, 2026', urgent: true },
+              ].map((item, index, arr) => (
+                <View key={item.title}>
+                  <View style={styles.dateRow}>
+                    <View style={[styles.dateIcon, { backgroundColor: item.urgent ? Colors.accent : (darkMode ? colors.background.tertiary : '#E8F5F6') }]}>
+                      <Icon name="calendar-outline" size={20} color={item.urgent ? Colors.white : '#B0B0B0'} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Typography variant="p" color={colors.text.primary} style={styles.dateTitle}>
+                        {item.title}
+                      </Typography>
+                      <Typography variant="span" color={colors.text.muted} style={styles.dateSubtitle}>
+                        {item.date}
+                      </Typography>
+                    </View>
+                    {item.urgent && (
+                      <Icon name="alert-circle-outline" size={22} color={Colors.accent} />
+                    )}
+                  </View>
+                  {index < arr.length - 1 && (
+                    <View style={[styles.dateDivider, { backgroundColor: darkMode ? colors.background.tertiary : '#F3F4F6' }]} />
+                  )}
+                </View>
+              ))}
+            </View>
+
+            {/* Your Vote Matters Banner */}
+            <ImageBackground
+              source={ElectionsImage}
+              style={styles.voteBanner}
+              imageStyle={styles.voteBannerImage}
+            >
+              <View style={styles.voteBannerOverlay}>
+                <Typography variant="h3" color={Colors.white} style={styles.voteBannerTitle}>
+                  Your Vote Matters
+                </Typography>
+                <Typography variant="p" color="rgba(255,255,255,0.85)" style={styles.voteBannerSubtitle}>
+                  Make sure you're registered and ready to vote on June 15, 2026
+                </Typography>
+                <TouchableOpacity
+                  style={styles.voteBannerBtn}
+                  activeOpacity={0.8}
+                  onPress={() => Linking.openURL('https://www.ec.or.ug')}
+                >
+                  <Typography variant="p" color={Colors.primary} style={styles.voteBannerBtnText}>
+                    Voter Registration Guide
+                  </Typography>
+                </TouchableOpacity>
+              </View>
+            </ImageBackground>
+
+            {/* Election Fact-Checks */}
+            <Typography variant="h3" color={colors.text.primary} style={styles.sectionHeading}>
+              Election Fact-Checks
+            </Typography>
+            <View style={[styles.sectionCard, { backgroundColor: colors.background.primary }]}>
+              <View style={styles.factChecksEmpty}>
+                <Icon name="calendar-outline" size={36} color={colors.text.muted} />
+                <Typography variant="p" color={colors.text.muted} style={styles.factChecksEmptyText}>
+                  No election articles yet
+                </Typography>
+              </View>
+            </View>
+
+            {/* Voter Information */}
+            <Typography variant="h3" color={colors.text.primary} style={styles.sectionHeading}>
+              Voter Information
+            </Typography>
+            <View style={[styles.sectionCard, { backgroundColor: colors.background.primary }]}>
+              {[
+                { title: 'Who Can Vote?', description: 'Citizens aged 18 and above with valid identification' },
+                { title: 'What to Bring', description: 'National ID card or valid government-issued identification' },
+                { title: 'Voting Hours', description: 'Polls open from 7:00 AM to 7:00 PM on election day' },
+              ].map((item, index, arr) => (
+                <View key={item.title}>
+                  <View style={styles.infoItem}>
+                    <Typography variant="p" color={colors.text.primary} style={styles.infoTitle}>
+                      {item.title}
+                    </Typography>
+                    <Typography variant="span" color={colors.text.muted} style={styles.infoDescription}>
+                      {item.description}
+                    </Typography>
+                  </View>
+                  {index < arr.length - 1 && (
+                    <View style={[styles.dateDivider, { backgroundColor: darkMode ? colors.background.tertiary : '#F3F4F6' }]} />
+                  )}
+                </View>
+              ))}
+            </View>
           </View>
         )}
       </ScrollView>
@@ -425,6 +575,34 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
 
+  // Announcements Tab
+  announcementsTab: {
+    padding: 16,
+  },
+  announcementRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 14,
+    gap: 12,
+  },
+  announcementTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    marginBottom: 4,
+  },
+  announcementDate: {
+    fontSize: 13,
+  },
+  announcementBadge: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 6,
+  },
+  announcementBadgeText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+
   // Empty tab
   emptyTab: {
     alignItems: 'center',
@@ -434,5 +612,126 @@ const styles = StyleSheet.create({
   },
   emptyTabText: {
     fontSize: 15,
+  },
+
+  // Fact-Checks Tab
+  factChecksTab: {
+    padding: 16,
+  },
+  sectionCard: {
+    borderRadius: 16,
+    padding: 18,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    marginBottom: 14,
+  },
+  sectionHeading: {
+    fontSize: 18,
+    fontWeight: '700',
+    marginBottom: 12,
+    marginTop: 8,
+  },
+  quickActionsRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  quickActionBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 14,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+  },
+  quickActionText: {
+    fontSize: 13,
+    fontWeight: '600',
+    flexShrink: 1,
+  },
+  dateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingVertical: 16,
+  },
+  dateIcon: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dateTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 3,
+  },
+  dateSubtitle: {
+    fontSize: 13,
+  },
+  dateDivider: {
+    height: 1,
+  },
+  voteBanner: {
+    borderRadius: 16,
+    marginBottom: 20,
+    marginTop: 8,
+    overflow: 'hidden',
+  },
+  voteBannerImage: {
+    borderRadius: 16,
+  },
+  voteBannerOverlay: {
+    backgroundColor: 'rgba(7, 39, 63, 0.55)',
+    padding: 22,
+  },
+  voteBannerTitle: {
+    fontSize: 22,
+    fontWeight: '700',
+    marginBottom: 8,
+  },
+  voteBannerSubtitle: {
+    fontSize: 14,
+    lineHeight: 20,
+    marginBottom: 16,
+  },
+  voteBannerBtn: {
+    backgroundColor: Colors.white,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    borderRadius: 10,
+    alignSelf: 'flex-start',
+  },
+  voteBannerBtnText: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  infoItem: {
+    paddingVertical: 14,
+  },
+  infoTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    marginBottom: 4,
+  },
+  infoDescription: {
+    fontSize: 13,
+    lineHeight: 20,
+  },
+  factChecksEmpty: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 30,
+    gap: 10,
+  },
+  factChecksEmptyText: {
+    fontSize: 14,
   },
 });
