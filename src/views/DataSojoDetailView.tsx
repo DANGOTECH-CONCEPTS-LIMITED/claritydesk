@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
+import { SearchBar } from '../components/SearchBar';
 import { SearchModal } from '../components/SearchModal';
 import { TagPills } from '../components/TagPills';
 import { Colors } from '../utils/colors';
@@ -105,16 +106,10 @@ export const DataSojoDetailView: React.FC<DataSojoDetailViewProps> = ({
     <View style={[styles.container, { backgroundColor: colors.background.primary }]}>
       {/* Search Bar - Fixed */}
       <View style={styles.searchSection}>
-        <TouchableOpacity
-          style={[styles.searchContainer, { backgroundColor: colors.background.primary }]}
+        <SearchBar
           onPress={() => setShowSearchModal(true)}
-          activeOpacity={0.7}
-        >
-          <Icon name="search-outline" size={20} color={colors.text.muted} />
-          <Typography variant="p" color={colors.text.muted} style={styles.searchPlaceholder}>
-            Search articles...
-          </Typography>
-        </TouchableOpacity>
+          placeholder="Search articles..."
+        />
       </View>
 
       {/* Back + Action Icons - Fixed */}
@@ -273,6 +268,7 @@ export const DataSojoDetailView: React.FC<DataSojoDetailViewProps> = ({
       <SearchModal
         visible={showSearchModal}
         onClose={() => setShowSearchModal(false)}
+        source="dataSojo"
       />
     </View>
   );
@@ -295,18 +291,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: HORIZONTAL_PADDING,
     paddingTop: 14,
     paddingBottom: 20,
-  },
-  searchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 8,
-  },
-  searchPlaceholder: {
-    flex: 1,
-    marginLeft: 10,
-    fontSize: 15,
   },
 
   // Header Row

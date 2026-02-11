@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
+import { SearchBar } from '../components/SearchBar';
 import { SearchModal } from '../components/SearchModal';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
@@ -39,14 +40,6 @@ export const AboutView: React.FC<AboutViewProps> = ({ onBack: _onBack }) => {
       flex: 1,
       backgroundColor: colors.background.primary,
     },
-    searchContainer: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      backgroundColor: colors.white,
-      paddingHorizontal: 16,
-      paddingVertical: 12,
-      borderRadius: 8,
-    },
     fab: {
       position: 'absolute',
       bottom: 16,
@@ -69,16 +62,10 @@ export const AboutView: React.FC<AboutViewProps> = ({ onBack: _onBack }) => {
     <View style={dynamicStyles.container}>
       {/* Search Bar - Fixed */}
       <View style={styles.searchSection}>
-        <TouchableOpacity
-          style={dynamicStyles.searchContainer}
+        <SearchBar
           onPress={() => setShowSearchModal(true)}
-          activeOpacity={0.7}
-        >
-          <Icon name="search-outline" size={20} color={colors.text.muted} />
-          <Typography variant="p" color={colors.text.muted} style={styles.searchPlaceholder}>
-            Search articles...
-          </Typography>
-        </TouchableOpacity>
+          placeholder="Search articles..."
+        />
       </View>
 
       <ScrollView
@@ -139,11 +126,6 @@ const styles = StyleSheet.create({
   },
 
   // Search
-  searchPlaceholder: {
-    flex: 1,
-    marginLeft: 10,
-    fontSize: 15,
-  },
   searchSection: {
     backgroundColor: Colors.primary,
     paddingHorizontal: HORIZONTAL_PADDING,

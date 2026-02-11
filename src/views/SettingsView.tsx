@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
+import { SearchBar } from '../components/SearchBar';
 import { SearchModal } from '../components/SearchModal';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
@@ -158,22 +159,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onNavigate }) => {
 		<View style={[styles.container, { backgroundColor: themeColors.background.secondary }]}>
 			{/* Search Section - Fixed */}
 			<View style={styles.searchSection}>
-				<TouchableOpacity
-					style={styles.searchBarContainer}
+				<SearchBar
 					onPress={() => setShowSearchModal(true)}
-					activeOpacity={0.7}
-				>
-					<Icon name="search-outline" size={20} color={themeColors.text.muted} />
-					<TextInput
-						style={styles.searchInput}
-						placeholder="Search articles..."
-						placeholderTextColor={themeColors.text.muted}
-						value={searchQuery}
-						onChangeText={setSearchQuery}
-						editable={false}
-						pointerEvents="none"
-					/>
-				</TouchableOpacity>
+					placeholder="Search articles..."
+				/>
 			</View>
 
 			<ScrollView
@@ -424,21 +413,6 @@ const styles = StyleSheet.create({
 		paddingHorizontal: HORIZONTAL_PADDING,
 		paddingTop: 14,
 		paddingBottom: 20,
-	},
-	searchBarContainer: {
-		flexDirection: 'row',
-		alignItems: 'center',
-		backgroundColor: Colors.white,
-		paddingHorizontal: 16,
-		paddingVertical: 12,
-		borderRadius: 8,
-	},
-	searchInput: {
-		flex: 1,
-		marginLeft: 10,
-		fontSize: 15,
-		color: Colors.text.primary,
-		padding: 0,
 	},
 
 	// Header

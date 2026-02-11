@@ -16,6 +16,7 @@ import {
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
 import { FilterChips } from '../components/FilterChips';
+import { SearchBar } from '../components/SearchBar';
 import { SearchModal } from '../components/SearchModal';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
@@ -122,14 +123,6 @@ export const ExplainersView: React.FC<ExplainersViewProps> = ({ onBack, onArticl
 			flex: 1,
 			backgroundColor: colors.background.primary,
 		},
-		searchContainer: {
-			flexDirection: 'row',
-			alignItems: 'center',
-			backgroundColor: colors.white,
-			paddingHorizontal: 16,
-			paddingVertical: 12,
-			borderRadius: 8,
-		},
 		articleCard: {
 			width: CARD_WIDTH,
 			backgroundColor: colors.background.secondary,
@@ -165,16 +158,10 @@ export const ExplainersView: React.FC<ExplainersViewProps> = ({ onBack, onArticl
 		<View style={dynamicStyles.container}>
 			{/* Search Bar - Fixed */}
 			<View style={styles.searchSection}>
-				<TouchableOpacity
-					style={dynamicStyles.searchContainer}
+				<SearchBar
 					onPress={() => setShowSearchModal(true)}
-					activeOpacity={0.7}
-				>
-					<Icon name="search-outline" size={20} color={colors.text.muted} />
-					<Typography variant="p" color={colors.text.muted} style={styles.searchPlaceholder}>
-						Search articles...
-					</Typography>
-				</TouchableOpacity>
+					placeholder="Search articles..."
+				/>
 			</View>
 
 			{/* Back - Fixed */}
@@ -262,6 +249,7 @@ export const ExplainersView: React.FC<ExplainersViewProps> = ({ onBack, onArticl
 			<SearchModal
 				visible={showSearchModal}
 				onClose={() => setShowSearchModal(false)}
+				source="explainers"
 			/>
 		</View>
 	);
@@ -279,11 +267,6 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 16,
 		paddingTop: 14,
 		paddingBottom: 20,
-	},
-	searchPlaceholder: {
-		flex: 1,
-		marginLeft: 10,
-		fontSize: 15,
 	},
 	backRow: {
 		flexDirection: 'row',

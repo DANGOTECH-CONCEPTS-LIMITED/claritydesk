@@ -9,7 +9,6 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  TextInput,
   Image,
   Modal,
   Platform,
@@ -17,26 +16,60 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from './Typography';
+import { SearchBar } from './SearchBar';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 import { Article } from '../types/home.types';
 import { HomeService } from '../services/HomeService';
 import SearchIcon from '../assets/Icon.svg';
 
+type SearchSource = 'all' | 'factChecks' | 'explainers' | 'dataSojo' | 'blog' | 'documents' | 'policies' | 'elections';
+
 interface SearchModalProps {
   visible: boolean;
   onClose: () => void;
   onArticlePress?: (articleId: string) => void;
+  source?: SearchSource;
 }
 
-const CATEGORY_FILTERS = [
-  { key: 'All', label: 'All' },
-  { key: 'Fact-Checks', label: 'Fact-Checks' },
-  { key: 'Explainers', label: 'Explainers' },
-  { key: 'Data-Sojo', label: 'Data | Sojo' },
-  { key: 'Elections', label: 'Elections' },
-  { key: 'Blog', label: 'Blog' },
-];
+const FILTERS_BY_SOURCE: Record<SearchSource, { key: string; label: string }[]> = {
+  all: [
+    { key: 'All', label: 'All' },
+    { key: 'Fact-Checks', label: 'Fact-Checks' },
+    { key: 'Explainers', label: 'Explainers' },
+    { key: 'Data-Sojo', label: 'Data | Sojo' },
+    { key: 'Elections', label: 'Elections' },
+    { key: 'Blog', label: 'Blog' },
+  ],
+  factChecks: [
+    { key: 'All', label: 'All' },
+    { key: 'FC Politics', label: 'FC Politics' },
+    { key: 'FC Health', label: 'FC Health' },
+    { key: 'FC Education', label: 'FC Education' },
+    { key: 'FC Other', label: 'FC Other' },
+  ],
+  explainers: [
+    { key: 'All', label: 'All' },
+    { key: 'EX Politics', label: 'EX Politics' },
+    { key: 'EX Health', label: 'EX Health' },
+    { key: 'EX Education', label: 'EX Education' },
+  ],
+  dataSojo: [
+    { key: 'All', label: 'All' },
+  ],
+  blog: [
+    { key: 'All', label: 'All' },
+  ],
+  documents: [
+    { key: 'All', label: 'All' },
+  ],
+  policies: [
+    { key: 'All', label: 'All' },
+  ],
+  elections: [
+    { key: 'All', label: 'All' },
+  ],
+};
 
 const VERDICT_COLORS: Record<string, string> = {
   True: '#1F9254',
@@ -55,26 +88,41 @@ export const SearchModal: React.FC<SearchModalProps> = ({
   visible,
   onClose,
   onArticlePress,
+  source = 'all',
 }) => {
   const { darkMode, colors: themeColors } = useTheme();
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState('All');
   const [articles, setArticles] = useState<Article[]>([]);
 
+  const categoryFilters = FILTERS_BY_SOURCE[source];
+
   useEffect(() => {
     if (visible) {
       setSearchQuery('');
       setActiveFilter('All');
       const service = new HomeService();
-      Promise.all([
-        service.fetchArticles(),
-        service.fetchExplainerArticles(),
-        service.fetchDataSojoArticles(),
-      ]).then(([factChecks, explainers, dataSojo]) =>
-        setArticles([...factChecks, ...explainers, ...dataSojo])
-      );
+
+      const fetchBySource = (): Promise<Article[]> => {
+        switch (source) {
+          case 'factChecks':
+            return service.fetchArticles();
+          case 'explainers':
+            return service.fetchExplainerArticles();
+          case 'dataSojo':
+            return service.fetchDataSojoArticles();
+          default:
+            return Promise.all([
+              service.fetchArticles(),
+              service.fetchExplainerArticles(),
+              service.fetchDataSojoArticles(),
+            ]).then(([fc, ex, ds]) => [...fc, ...ex, ...ds]);
+        }
+      };
+
+      fetchBySource().then(setArticles);
     }
-  }, [visible]);
+  }, [visible, source]);
 
   const matchesFilter = useCallback(
     (article: Article) => {
@@ -121,22 +169,13 @@ export const SearchModal: React.FC<SearchModalProps> = ({
           </View>
 
           {/* Search Input */}
-          <View style={[styles.searchInputContainer, darkMode && { backgroundColor: themeColors.background.tertiary }]}>
-            <Icon name="search-outline" size={20} color={themeColors.text.muted} />
-            <TextInput
-              style={[styles.searchInput, { color: darkMode ? '#fff' : themeColors.text.primary }]}
-              placeholder="Search fact-checks, topics, people.."
-              placeholderTextColor={themeColors.text.muted}
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              autoFocus
-            />
-            {searchQuery.length > 0 && (
-              <TouchableOpacity onPress={() => setSearchQuery('')}>
-                <Icon name="close-circle" size={20} color={themeColors.text.muted} />
-              </TouchableOpacity>
-            )}
-          </View>
+          <SearchBar
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder="Search fact-checks, topics, people.."
+            autoFocus
+            style={darkMode ? { backgroundColor: themeColors.background.tertiary } : undefined}
+          />
 
           {/* Filter Label */}
           <Typography variant="p" color="#fff" style={styles.filterTitle}>
@@ -146,7 +185,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
 
         {/* Filter Pills */}
         <View style={[styles.filterRow, { backgroundColor: darkMode ? themeColors.background.primary : '#F3F4F6' }]}>
-          {CATEGORY_FILTERS.map(filter => {
+          {categoryFilters.map(filter => {
             const isActive = filter.key === activeFilter;
             return (
               <TouchableOpacity
@@ -197,7 +236,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                 No results found
               </Typography>
               <Typography style={{ ...styles.emptySubtitle, color: themeColors.text.muted }}>
-                We couldn't find anything matching{'\n'}"{searchQuery || activeFilter}". Try a different search{'\n'}or adjust your filters.
+                Try different keywords"{searchQuery || activeFilter}" or adjust your filters.
               </Typography>
             </View>
           ) : (
@@ -292,9 +331,10 @@ const styles = StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
     alignItems: 'center',
     paddingHorizontal: 16,
+    paddingTop: 60,
   },
 
   container: {
@@ -321,22 +361,6 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 22,
     fontWeight: '700',
-  },
-
-  searchInputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#F3F4F6',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderRadius: 14,
-    marginBottom: 20,
-    gap: 8,
-  },
-
-  searchInput: {
-    flex: 1,
-    fontSize: 15,
   },
 
   filterTitle: {

@@ -16,6 +16,7 @@ import {
 import Icon from 'react-native-vector-icons/Ionicons';
 import { useHome } from '../hooks/useHome';
 import { Typography } from '../components/Typography';
+import { SearchBar } from '../components/SearchBar';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 import { SearchModal } from '../components/SearchModal';
@@ -284,16 +285,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
     <View style={[styles.container, { backgroundColor: themeColors.background.secondary }]}>
       {/* Search Bar - Fixed */}
       <View style={styles.searchSection}>
-        <TouchableOpacity
-          style={[styles.searchContainer, darkMode && { backgroundColor: themeColors.background.tertiary }]}
+        <SearchBar
           onPress={() => setShowSearchModal(true)}
-          activeOpacity={0.7}
-        >
-          <Icon name="search-outline" size={20} color={themeColors.text.muted} />
-          <Typography variant="p" color={themeColors.text.muted} style={styles.searchPlaceholder}>
-            Search articles...
-          </Typography>
-        </TouchableOpacity>
+          placeholder="Search articles..."
+        />
       </View>
 
       <ScrollView
@@ -458,19 +453,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 14,
     paddingBottom: 20,
-  },
-  searchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.white,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 8,
-  },
-  searchPlaceholder: {
-    flex: 1,
-    marginLeft: 10,
-    fontSize: 15,
   },
 
   // Explainers Section
