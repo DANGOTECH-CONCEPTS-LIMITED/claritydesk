@@ -29,6 +29,7 @@ const CARD_WIDTH = (width - HORIZONTAL_PADDING * 2 - CARD_GAP) / 2;
 interface FactChecksViewProps {
   onBack: () => void;
   onArticlePress?: (articleId: string) => void;
+  initialFilter?: string;
 }
 
 const CATEGORIES = ['All', 'FC Politics', 'FC Health', 'FC Education', 'FC Other'];
@@ -78,8 +79,8 @@ const ArticleCard: React.FC<{
     {/* Card Content */}
     <View style={styles.cardContent}>
       <View style={styles.tagsRow}>
-        <CategoryTag label="Fact checks" />
-        <VerdictBadge verdict={article.verdict} />
+        <CategoryTag label={article.category} />
+        {article.verdict && <VerdictBadge verdict={article.verdict} />}
       </View>
       <Typography
         variant="p"
@@ -96,12 +97,18 @@ const ArticleCard: React.FC<{
   </TouchableOpacity>
 );
 
-export const FactChecksView: React.FC<FactChecksViewProps> = ({ onBack, onArticlePress }) => {
+export const FactChecksView: React.FC<FactChecksViewProps> = ({ onBack, onArticlePress, initialFilter }) => {
   const { darkMode, colors: themeColors } = useTheme();
   const [articles, setArticles] = useState<Article[]>([]);
-  const [activeCategory, setActiveCategory] = useState('All');
+  const [activeCategory, setActiveCategory] = useState(initialFilter || 'All');
   const [showSearchModal, setShowSearchModal] = useState(false);
   const homeServiceRef = useRef(new HomeService());
+
+  useEffect(() => {
+    if (initialFilter) {
+      setActiveCategory(initialFilter);
+    }
+  }, [initialFilter]);
 
   useEffect(() => {
     const load = async () => {

@@ -120,7 +120,7 @@ const VerdictBadge: React.FC<{ verdict: Article['verdict']; large?: boolean; col
         color={Colors.white}
         style={large ? styles.verdictBadgeTextLarge : styles.verdictBadgeText}
       >
-        {verdict.toUpperCase()}
+        {verdict?.toUpperCase()}
       </Typography>
     </View>
   );
@@ -149,7 +149,7 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articl
 
   const handleShare = async () => {
     if (article) {
-      const shareMessage = `${article.title}\n\nVerdict: ${article.verdict}\n\nRead more on ClarityDesk\nhttps://claritydesk.com/fact-checks/${article.id}`;
+      const shareMessage = `${article.title}\n\nVerdict: ${article.verdict || ''}\n\nRead more on ClarityDesk\nhttps://claritydesk.com/fact-checks/${article.id}`;
       await Share.share({
         title: article.title,
         message: shareMessage,
@@ -318,7 +318,7 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articl
         {/* Verdict Card */}
         <View style={[dynamicStyles.verdictCard, { borderLeftColor: verdictBorderColor }]}>
           <View style={styles.verdictCardHeader}>
-            <VerdictBadge verdict={article.verdict} large />
+            <VerdictBadge verdict={article.verdict || 'Unverified'} large />
             <Typography variant="p" color={themeColors.text.primary} style={styles.verdictLabel}>
               Verdict
             </Typography>
@@ -362,7 +362,7 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articl
           </Typography>
           <Typography variant="p" color={themeColors.text.primary} style={styles.bodyText}>
             <Typography variant="p" color={themeColors.text.primary} style={styles.boldText}>
-              {article.verdict.toUpperCase()}:
+              {article.verdict?.toUpperCase()}:
             </Typography>
             {' '}{detail.verdictExplanation}
           </Typography>

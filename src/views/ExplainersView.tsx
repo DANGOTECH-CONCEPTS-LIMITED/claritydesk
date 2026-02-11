@@ -25,6 +25,7 @@ const { width } = Dimensions.get('window');
 interface ExplainersViewProps {
 	onBack: () => void;
 	onArticlePress?: (article: ExplainerArticle) => void;
+	initialFilter?: string;
 }
 
 type ExplainerArticle = {
@@ -83,10 +84,18 @@ const CARD_GAP = 12;
 const HORIZONTAL_PADDING = 16;
 const CARD_WIDTH = (width - HORIZONTAL_PADDING * 2 - CARD_GAP) / 2;
 
-export const ExplainersView: React.FC<ExplainersViewProps> = ({ onBack, onArticlePress }) => {
+export const ExplainersView: React.FC<ExplainersViewProps> = ({ onBack, onArticlePress, initialFilter }) => {
 	const { colors } = useTheme();
 	const [showSearchModal, setShowSearchModal] = React.useState(false);
-	const [selectedFilter, setSelectedFilter] = React.useState<(typeof FILTERS)[number]>('All');
+	const [selectedFilter, setSelectedFilter] = React.useState<(typeof FILTERS)[number]>(
+		(initialFilter as (typeof FILTERS)[number]) || 'All'
+	);
+
+	React.useEffect(() => {
+		if (initialFilter) {
+			setSelectedFilter(initialFilter as (typeof FILTERS)[number]);
+		}
+	}, [initialFilter]);
 
 	const handleFilterPress = (filter: (typeof FILTERS)[number]) => {
 		setSelectedFilter(filter);

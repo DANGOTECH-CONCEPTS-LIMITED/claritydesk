@@ -9,7 +9,6 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  TouchableWithoutFeedback,
   TextInput,
   Image,
   Modal,
@@ -22,24 +21,20 @@ import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 import { Article } from '../types/home.types';
 import { HomeService } from '../services/HomeService';
+import SearchIcon from '../assets/Icon.svg';
 
 interface SearchModalProps {
   visible: boolean;
   onClose: () => void;
-  onSearch?: (query: string) => void;
   onArticlePress?: (articleId: string) => void;
 }
 
-interface FilterChip {
-  key: string;
-  label: string;
-}
-
-const CATEGORY_FILTERS: FilterChip[] = [
+const CATEGORY_FILTERS = [
   { key: 'All', label: 'All' },
-  { key: 'FC Education', label: 'FC Education' },
-  { key: 'FC Health', label: 'FC Health' },
   { key: 'Fact-Checks', label: 'Fact-Checks' },
+  { key: 'Explainers', label: 'Explainers' },
+  { key: 'Data-Sojo', label: 'Data | Sojo' },
+  { key: 'Elections', label: 'Elections' },
   { key: 'Blog', label: 'Blog' },
 ];
 
@@ -50,282 +45,246 @@ const VERDICT_COLORS: Record<string, string> = {
   Unverified: '#6B7280',
 };
 
-const SearchResultCard: React.FC<{
-  article: Article;
-  onPress: (id: string) => void;
-  cardBg: string;
-  textColor: string;
-  mutedColor: string;
-}> = ({ article, onPress, cardBg, textColor, mutedColor }) => (
-  <TouchableOpacity
-    style={[styles.resultCard, { backgroundColor: cardBg }]}
-    onPress={() => onPress(article.id)}
-    activeOpacity={0.8}
-  >
-    {/* Thumbnail */}
-    {article.imageUrl ? (
-      <Image source={{ uri: article.imageUrl }} style={styles.resultImage} />
-    ) : (
-      <View style={[styles.resultImage, { backgroundColor: article.imageColor }]} />
-    )}
-
-    {/* Info */}
-    <View style={styles.resultInfo}>
-      {/* Category + Verdict Badges */}
-      <View style={styles.resultBadges}>
-        <View style={styles.categoryChip}>
-          <Typography variant="span" color={Colors.white} style={styles.categoryChipText}>
-            {article.category}
-          </Typography>
-        </View>
-        {article.verdict && (
-          <View
-            style={[
-              styles.verdictChip,
-              { backgroundColor: VERDICT_COLORS[article.verdict] || Colors.accent },
-            ]}
-          >
-            <Typography variant="span" color={Colors.white} style={styles.verdictChipText}>
-              {article.verdict.toUpperCase()}
-            </Typography>
-          </View>
-        )}
-      </View>
-
-      {/* Title */}
-      <Typography
-        variant="p"
-        color={textColor}
-        style={styles.resultTitle}
-        numberOfLines={2}
-      >
-        {article.title}
-      </Typography>
-
-      {/* Excerpt */}
-      {article.excerpt && (
-        <Typography
-          variant="span"
-          color={mutedColor}
-          style={styles.resultExcerpt}
-          numberOfLines={1}
-        >
-          {article.excerpt}
-        </Typography>
-      )}
-
-      {/* Footer: date + read time + bookmark */}
-      <View style={styles.resultFooter}>
-        <Typography variant="span" color={mutedColor} style={styles.resultMeta}>
-          {article.date}
-        </Typography>
-        <View style={styles.resultReadTime}>
-          <Icon name="time-outline" size={12} color={mutedColor} />
-          <Typography variant="span" color={mutedColor} style={styles.resultMeta}>
-            {article.readTime}
-          </Typography>
-        </View>
-        <Icon name="bookmark-outline" size={18} color={mutedColor} />
-      </View>
-    </View>
-  </TouchableOpacity>
-);
+const getCategoryLabel = (category: string): string => {
+  if (category.startsWith('FC')) return 'Fact-Checks';
+  if (category.startsWith('EX')) return 'Explainers';
+  return category;
+};
 
 export const SearchModal: React.FC<SearchModalProps> = ({
   visible,
   onClose,
-  onSearch,
   onArticlePress,
 }) => {
-  const { colors } = useTheme();
+  const { darkMode, colors: themeColors } = useTheme();
   const [searchQuery, setSearchQuery] = useState('');
-  const [filtersExpanded, setFiltersExpanded] = useState(false);
   const [activeFilter, setActiveFilter] = useState('All');
   const [articles, setArticles] = useState<Article[]>([]);
+  const [hasInteracted, setHasInteracted] = useState(false);
 
-  // Load articles when modal opens
   useEffect(() => {
     if (visible) {
-      const service = new HomeService();
-      service.fetchArticles().then(setArticles);
+      setHasInteracted(false);
       setSearchQuery('');
       setActiveFilter('All');
-      setFiltersExpanded(false);
+      const service = new HomeService();
+      Promise.all([
+        service.fetchArticles(),
+        service.fetchExplainerArticles(),
+        service.fetchDataSojoArticles(),
+      ]).then(([factChecks, explainers, dataSojo]) =>
+        setArticles([...factChecks, ...explainers, ...dataSojo])
+      );
     }
   }, [visible]);
 
-  const filteredResults = useCallback(() => {
+  const matchesFilter = useCallback(
+    (article: Article) => {
+      if (activeFilter === 'All') return true;
+      if (activeFilter === 'Fact-Checks') return article.category.startsWith('FC');
+      if (activeFilter === 'Explainers') return article.category.startsWith('EX');
+      return article.category === activeFilter;
+    },
+    [activeFilter]
+  );
+
+  const results = articles.filter(article => {
+    if (!matchesFilter(article)) return false;
+
     const query = searchQuery.trim().toLowerCase();
-    if (query.length === 0) { return []; }
+    if (!query) return true;
 
-    return articles.filter(article => {
-      const matchesQuery =
-        article.title.toLowerCase().includes(query) ||
-        (article.excerpt?.toLowerCase().includes(query) ?? false) ||
-        article.category.toLowerCase().includes(query) ||
-        article.source.toLowerCase().includes(query);
-
-      const matchesFilter =
-        activeFilter === 'All' || article.category === activeFilter;
-
-      return matchesQuery && matchesFilter;
-    });
-  }, [searchQuery, activeFilter, articles]);
-
-  const results = filteredResults();
-
-  const handleArticlePress = (articleId: string) => {
-    if (onArticlePress) {
-      onArticlePress(articleId);
-    }
-    if (onSearch) {
-      onSearch(searchQuery);
-    }
-    onClose();
-  };
-
-  const handleFilterPress = (filterKey: string) => {
-    setActiveFilter(filterKey);
-    setSearchQuery(filterKey === 'All' ? '' : filterKey);
-  };
-
-  const cardBg = colors.background.primary;
-  const dividerColor = colors.background.primary === '#FFFFFF' ? '#F0F0F0' : colors.background.tertiary;
+    return (
+      article.title.toLowerCase().includes(query) ||
+      article.excerpt?.toLowerCase().includes(query)
+    );
+  });
 
   return (
-    <Modal
-      visible={visible}
-      animationType="fade"
-      transparent={true}
-      onRequestClose={onClose}
-    >
-      <TouchableWithoutFeedback onPress={onClose}>
-        <View style={styles.overlay}>
-          <TouchableWithoutFeedback onPress={() => {}}>
-            <KeyboardAvoidingView
-              behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-              style={[styles.modalCard, { backgroundColor: colors.background.secondary }]}
-            >
-          {/* Header */}
-          <View style={styles.header}>
-            <View style={styles.headerRow}>
-              <TouchableOpacity onPress={onClose} activeOpacity={0.7} style={styles.closeIcon}>
-                <Icon name="close" size={24} color={Colors.white} />
-              </TouchableOpacity>
-              <Typography variant="h3" color={Colors.white} style={styles.headerTitle}>
-                Search Articles
-              </Typography>
-            </View>
-
-            {/* Search Input */}
-            <View style={styles.searchInputContainer}>
-              <Icon name="search-outline" size={20} color={colors.text.muted} />
-              <TextInput
-                style={[styles.searchInput, { color: colors.text.primary }]}
-                placeholder="Search fact-checks, topics, people.."
-                placeholderTextColor={colors.text.muted}
-                value={searchQuery}
-                onChangeText={setSearchQuery}
-                autoFocus
-                returnKeyType="search"
-              />
-              {searchQuery.length > 0 && (
-                <TouchableOpacity onPress={() => setSearchQuery('')} activeOpacity={0.7}>
-                  <Icon name="close-circle" size={20} color={colors.text.muted} />
-                </TouchableOpacity>
-              )}
-            </View>
-
-            {/* Filter by Category Toggle */}
-            <TouchableOpacity
-              style={styles.filterToggle}
-              onPress={() => setFiltersExpanded(!filtersExpanded)}
-              activeOpacity={0.7}
-            >
-              <Icon name="funnel-outline" size={18} color={Colors.white} />
-              <Typography variant="p" color={Colors.white} style={styles.filterToggleText}>
-                Filter by category
-              </Typography>
+    <Modal visible={visible} animationType="fade" transparent statusBarTranslucent>
+      <View style={styles.overlay}>
+      <KeyboardAvoidingView
+        style={[
+          styles.container,
+          { backgroundColor: darkMode ? themeColors.background.primary : Colors.primary },
+          darkMode && { borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)' },
+        ]}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        {/* Header */}
+        <View style={[styles.header, { backgroundColor: darkMode ? themeColors.background.tertiary : 'transparent' }]}>
+          <View style={styles.headerTop}>
+            <TouchableOpacity onPress={onClose}>
+              <Icon name="close" size={26} color="#fff" />
             </TouchableOpacity>
+            <Typography variant="h3" color="#fff" style={styles.headerTitle}>
+              Search Articles
+            </Typography>
+          </View>
 
-            {/* Filter Chips */}
-            {filtersExpanded && (
-              <View style={styles.filterChipsRow}>
-                {CATEGORY_FILTERS.map(filter => {
-                  const isActive = filter.key === activeFilter;
-                  return (
-                    <TouchableOpacity
-                      key={filter.key}
-                      style={[
-                        styles.filterChip,
-                        isActive && styles.filterChipActive,
-                      ]}
-                      onPress={() => handleFilterPress(filter.key)}
-                      activeOpacity={0.7}
-                    >
-                      <Typography
-                        variant="span"
-                        color={isActive ? Colors.white : Colors.primary}
-                        style={styles.filterChipText}
-                      >
-                        {filter.label}
-                      </Typography>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
+          {/* Search Input */}
+          <View style={[styles.searchInputContainer, darkMode && { backgroundColor: themeColors.background.tertiary }]}>
+            <Icon name="search-outline" size={20} color={themeColors.text.muted} />
+            <TextInput
+              style={[styles.searchInput, { color: darkMode ? '#fff' : themeColors.text.primary }]}
+              placeholder="Search fact-checks, topics, people.."
+              placeholderTextColor={themeColors.text.muted}
+              value={searchQuery}
+              onChangeText={(text) => { setSearchQuery(text); setHasInteracted(true); }}
+              autoFocus
+            />
+            {searchQuery.length > 0 && (
+              <TouchableOpacity onPress={() => setSearchQuery('')}>
+                <Icon name="close-circle" size={20} color={themeColors.text.muted} />
+              </TouchableOpacity>
             )}
           </View>
 
-          {/* Results Area */}
-          <ScrollView
-            style={styles.resultsScroll}
-            contentContainerStyle={styles.resultsContent}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-          >
-            {searchQuery.trim().length > 0 ? (
-              <>
-                {/* Results Count */}
-                <Typography variant="span" color={Colors.accent} style={styles.resultsCount}>
-                  {results.length} result{results.length !== 1 ? 's' : ''} found
-                </Typography>
+          {/* Filter Label */}
+          <Typography variant="p" color="#fff" style={styles.filterTitle}>
+            Filter by category
+          </Typography>
+        </View>
 
-                {/* Result Cards */}
-                {results.length > 0 ? (
-                  results.map(article => (
-                    <SearchResultCard
-                      key={article.id}
-                      article={article}
-                      onPress={handleArticlePress}
-                      cardBg={cardBg}
-                      textColor={colors.text.primary}
-                      mutedColor={colors.text.muted}
-                    />
-                  ))
-                ) : (
-                  <View style={[styles.emptyState, { backgroundColor: cardBg, borderColor: dividerColor }]}>
-                    <Icon name="search-outline" size={48} color={colors.text.muted} />
-                    <Typography variant="p" color={colors.text.muted} style={styles.emptyText}>
-                      No results found for "{searchQuery}"
+        {/* Filter Pills */}
+        <View style={[styles.filterRow, { backgroundColor: themeColors.background.primary }]}>
+          {CATEGORY_FILTERS.map(filter => {
+            const isActive = filter.key === activeFilter;
+            return (
+              <TouchableOpacity
+                key={filter.key}
+                style={[
+                  styles.filterPill,
+                  { backgroundColor: themeColors.background.tertiary },
+                  isActive && styles.filterPillActive,
+                ]}
+                onPress={() => { setActiveFilter(filter.key); setHasInteracted(true); }}
+              >
+                <Typography
+                  variant="span"
+                  color={isActive ? '#fff' : themeColors.text.primary}
+                  style={styles.filterText}
+                >
+                  {filter.label}
+                </Typography>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        {/* Results */}
+        <ScrollView
+          style={[styles.resultsContainer, { backgroundColor: themeColors.background.secondary }]}
+          contentContainerStyle={[
+            { padding: 20 },
+            !searchQuery.trim() && results.length === 0 && styles.emptyContentContainer,
+            searchQuery.trim() && results.length === 0 && styles.emptyContentContainer,
+          ]}
+          showsVerticalScrollIndicator={false}
+        >
+          {!hasInteracted && !searchQuery.trim() ? (
+            /* Empty / Initial State */
+            <View style={styles.emptyState}>
+              <SearchIcon width={48} height={48} style={{ marginBottom: 16 }} />
+              <Typography style={{ ...styles.emptySubtitle, color: themeColors.text.muted }}>
+                Start typing to search for fact-checks,{'\n'}explainers, and more
+              </Typography>
+            </View>
+          ) : results.length === 0 ? (
+            /* No Results State */
+            <View style={styles.emptyState}>
+              <SearchIcon width={48} height={48} style={{ marginBottom: 16 }} />
+              <Typography style={{ ...styles.emptyTitle, color: themeColors.text.primary }}>
+                No results found
+              </Typography>
+              <Typography style={{ ...styles.emptySubtitle, color: themeColors.text.muted }}>
+                We couldn't find anything matching{'\n'}"{searchQuery || activeFilter}". Try a different search{'\n'}or adjust your filters.
+              </Typography>
+            </View>
+          ) : (
+            /* Results List */
+            <>
+              <Typography style={{ ...styles.resultsCount, color: themeColors.text.muted }}>
+                {results.length} result{results.length !== 1 ? 's' : ''} found
+              </Typography>
+
+              {results.map(article => (
+            <TouchableOpacity
+              key={article.id}
+              style={[styles.resultCard, { backgroundColor: themeColors.background.primary }]}
+              onPress={() => onArticlePress?.(article.id)}
+              activeOpacity={0.85}
+            >
+              {article.imageUrl ? (
+                <Image
+                  source={{ uri: article.imageUrl }}
+                  style={styles.resultImage}
+                />
+              ) : (
+                <View style={[styles.resultImagePlaceholder, { backgroundColor: themeColors.background.tertiary }]} />
+              )}
+
+              <View style={{ flex: 1 }}>
+                <View style={styles.badgeRow}>
+                  <View style={styles.categoryBadge}>
+                    <Typography style={styles.badgeText}>
+                      {getCategoryLabel(article.category)}
                     </Typography>
                   </View>
-                )}
-              </>
-            ) : (
-              /* Empty State - Start typing */
-              <View style={[styles.emptyState, { backgroundColor: cardBg, borderColor: dividerColor }]}>
-                <Icon name="search-outline" size={48} color={colors.text.muted} />
-                <Typography variant="p" color={colors.text.muted} style={styles.emptyText}>
-                  Start typing to search for fact-checks, explainers, and more
+
+                  {article.verdict && (
+                    <View
+                      style={[
+                        styles.verdictBadge,
+                        {
+                          backgroundColor:
+                            VERDICT_COLORS[article.verdict] || '#111',
+                        },
+                      ]}
+                    >
+                      <Typography style={styles.badgeText}>
+                        {article.verdict.toUpperCase()}
+                      </Typography>
+                    </View>
+                  )}
+                </View>
+
+                <Typography
+                  numberOfLines={2}
+                  style={{ ...styles.resultTitle, color: themeColors.text.primary }}
+                >
+                  {article.title}
                 </Typography>
+
+                {article.excerpt && (
+                  <Typography
+                    numberOfLines={1}
+                    style={{ ...styles.resultExcerpt, color: themeColors.text.muted }}
+                  >
+                    {article.excerpt}
+                  </Typography>
+                )}
+
+                <View style={styles.metaRow}>
+                  <Typography style={{ ...styles.metaText, color: themeColors.text.muted }}>
+                    {article.date}
+                  </Typography>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                    <Icon name="time-outline" size={12} color={themeColors.text.muted} />
+                    <Typography style={{ ...styles.metaText, color: themeColors.text.muted }}>
+                      {article.readTime}
+                    </Typography>
+                  </View>
+                  <Icon name="bookmark-outline" size={18} color={themeColors.text.muted} />
+                </View>
               </View>
-            )}
-          </ScrollView>
-            </KeyboardAvoidingView>
-          </TouchableWithoutFeedback>
-        </View>
-      </TouchableWithoutFeedback>
+            </TouchableOpacity>
+          ))}
+            </>
+          )}
+        </ScrollView>
+      </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 };
@@ -333,193 +292,225 @@ export const SearchModal: React.FC<SearchModalProps> = ({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'flex-start',
-    paddingHorizontal: 20,
-    paddingTop: 40,
-    paddingBottom: 60,
-  },
-  modalCard: {
-    borderRadius: 14,
-    overflow: 'hidden',
-    maxHeight: '85%',
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 16,
   },
 
-  // Header
-  header: {
+  container: {
+    width: '100%',
+    maxHeight: '90%',
+    borderRadius: 20,
     backgroundColor: Colors.primary,
-    paddingTop: 20,
-    paddingHorizontal: 16,
-    paddingBottom: 16,
+    overflow: 'hidden',
   },
-  headerRow: {
+
+  header: {
+    paddingTop: 20,
+    paddingHorizontal: 20,
+    paddingBottom: 20,
+  },
+
+  headerTop: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    marginBottom: 16,
+    marginBottom: 20,
   },
-  closeIcon: {
-    padding: 4,
-  },
+
   headerTitle: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: '700',
   },
 
-  // Search Input
   searchInputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.white,
+    backgroundColor: '#F3F4F6',
     paddingHorizontal: 16,
     paddingVertical: 14,
-    borderRadius: 10,
-    borderWidth: 2,
-    borderColor: Colors.accent,
-    marginBottom: 14,
+    borderRadius: 14,
+    marginBottom: 20,
+    gap: 8,
   },
+
   searchInput: {
     flex: 1,
-    marginLeft: 10,
     fontSize: 15,
-    padding: 0,
   },
 
-  // Filter Toggle
-  filterToggle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingVertical: 4,
-  },
-  filterToggleText: {
-    fontSize: 14,
-    fontWeight: '500',
+  filterTitle: {
+    fontSize: 15,
+    fontWeight: '600',
   },
 
-  // Filter Chips
-  filterChipsRow: {
+  filterRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 10,
-    marginTop: 12,
-  },
-  filterChip: {
-    backgroundColor: Colors.white,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
-  },
-  filterChipActive: {
-    backgroundColor: Colors.accent,
-    borderColor: Colors.accent,
-  },
-  filterChipText: {
-    fontSize: 13,
-    fontWeight: '600',
+    gap: 12,
+    padding: 20,
+    backgroundColor: '#fff',
   },
 
-  // Results
-  resultsScroll: {
-    flex: 1,
-    backgroundColor: Colors.white,
+  filterPill: {
+    backgroundColor: '#F3F4F6',
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 24,
   },
-  resultsContent: {
-    padding: 16,
-    paddingBottom: 40,
+
+  filterPillActive: {
+    backgroundColor: Colors.primary,
   },
-  resultsCount: {
+
+  filterText: {
     fontSize: 14,
     fontWeight: '600',
-    marginBottom: 16,
   },
 
-  // Result Card
-  resultCard: {
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 14,
-    flexDirection: 'row',
-    elevation: 2,
-    shadowColor: Colors.black,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.08,
-    shadowRadius: 3,
+  resultsContainer: {
+    flexShrink: 1,
+    backgroundColor: '#F8F9FB',
+    borderBottomLeftRadius: 20,
+    borderBottomRightRadius: 20,
   },
+
+  resultsCount: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#6B7280',
+    marginBottom: 20,
+  },
+
+  resultCard: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 18,
+    flexDirection: 'row',
+    gap: 14,
+    shadowColor: '#000',
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    elevation: 2,
+  },
+
   resultImage: {
     width: 100,
     height: 100,
-    borderRadius: 10,
-    marginRight: 14,
+    borderRadius: 12,
   },
-  resultInfo: {
-    flex: 1,
-    justifyContent: 'space-between',
+
+  resultImagePlaceholder: {
+    width: 100,
+    height: 100,
+    borderRadius: 12,
+    backgroundColor: '#E5E7EB',
   },
-  resultBadges: {
+
+  badgeRow: {
     flexDirection: 'row',
     gap: 8,
     marginBottom: 6,
   },
-  categoryChip: {
+
+  categoryBadge: {
     backgroundColor: Colors.primary,
     paddingHorizontal: 10,
-    paddingVertical: 3,
+    paddingVertical: 4,
     borderRadius: 10,
   },
-  categoryChipText: {
+
+  verdictBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 10,
+  },
+
+  badgeText: {
     fontSize: 11,
     fontWeight: '600',
+    color: '#fff',
   },
-  verdictChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 10,
-  },
-  verdictChipText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
+
   resultTitle: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '700',
-    lineHeight: 20,
     marginBottom: 4,
   },
+
   resultExcerpt: {
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: 13,
+    color: '#6B7280',
     marginBottom: 6,
   },
-  resultFooter: {
+
+  metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
   },
-  resultReadTime: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    flex: 1,
-  },
-  resultMeta: {
+
+  metaText: {
     fontSize: 12,
+    color: '#6B7280',
   },
 
-  // Empty State
+  // Empty / No Results States
+  emptyContentContainer: {
+    flexGrow: 1,
+    justifyContent: 'center',
+  },
+
   emptyState: {
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 60,
-    paddingHorizontal: 32,
-    gap: 16,
+    paddingHorizontal: 20,
+    paddingVertical: 30,
   },
-  emptyText: {
-    fontSize: 15,
+
+  emptyIconCircle: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    marginBottom: 8,
     textAlign: 'center',
-    lineHeight: 22,
+  },
+
+  emptySubtitle: {
+    fontSize: 14,
+    textAlign: 'center',
+    lineHeight: 21,
+    marginBottom: 24,
+  },
+
+  emptyHints: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 10,
+  },
+
+  hintChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
+  },
+
+  hintText: {
+    fontSize: 13,
+    fontWeight: '500',
   },
 });
 

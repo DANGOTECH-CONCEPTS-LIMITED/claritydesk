@@ -7,11 +7,11 @@ export interface Article {
   id: string;
   title: string;
   category: string;
-  verdict: 'False' | 'Misleading' | 'True' | 'Unverified';
+  verdict?: 'False' | 'Misleading' | 'True' | 'Unverified';
   date: string;
   readTime: string;
-  source: string;
-  imageColor: string;
+  source?: string;
+  imageColor?: string;
   imageUrl?: string;
   excerpt?: string;
 }

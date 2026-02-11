@@ -22,6 +22,7 @@ const DRAWER_WIDTH = 260;
 export interface MenuItem {
   id: string;
   label: string;
+  children?: MenuItem[];
 }
 
 interface MenuDrawerProps {
@@ -29,15 +30,33 @@ interface MenuDrawerProps {
   onClose: () => void;
   activeItem?: string;
   onItemPress: (itemId: string) => void;
-  menuItems?: MenuItem[]; // Optional prop for dynamic menu items, defaults to static MENU_ITEMS
+  menuItems?: MenuItem[];
 }
 
 const MENU_ITEMS: MenuItem[] = [
   { id: 'home', label: 'Home' },
   { id: 'about', label: 'About us' },
-  { id: 'fact-checks', label: 'Fact-checks' },
-  { id: 'explainers', label: 'Explainers' },
-  { id: 'fc-politics', label: 'FC Politics 1' },
+  {
+    id: 'fact-checks',
+    label: 'Fact-checks',
+    children: [
+      { id: 'fc-all', label: 'All Fact-checks' },
+      { id: 'fc-politics', label: 'FC Politics' },
+      { id: 'fc-health', label: 'FC Health' },
+      { id: 'fc-education', label: 'FC Education' },
+      { id: 'fc-other', label: 'FC Other' },
+    ],
+  },
+  {
+    id: 'explainers',
+    label: 'Explainers',
+    children: [
+      { id: 'ex-all', label: 'All Explainers' },
+      { id: 'ex-politics', label: 'EX Politics' },
+      { id: 'ex-health', label: 'EX Health' },
+      { id: 'ex-education', label: 'EX Education' },
+    ],
+  },
   { id: 'data-sojo', label: 'Data | Sojo' },
   { id: 'documents', label: 'Documents' },
   { id: 'elections', label: 'Elections' },
@@ -51,11 +70,12 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
   onClose,
   activeItem = 'home',
   onItemPress,
-  menuItems = MENU_ITEMS, // Use provided menuItems or fallback to static MENU_ITEMS
+  menuItems = MENU_ITEMS,
 }) => {
   const { colors: themeColors } = useTheme();
   const slideAnim = useRef(new Animated.Value(-DRAWER_WIDTH)).current;
   const overlayAnim = useRef(new Animated.Value(0)).current;
+  const [expandedGroups, setExpandedGroups] = React.useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (visible) {
@@ -140,26 +160,69 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
             style={styles.menuList}
             showsVerticalScrollIndicator={false}
           >
-            {menuItems.map(item => { // Use dynamic menuItems array for rendering menu options
+            {menuItems.map(item => {
+              const hasChildren = item.children && item.children.length > 0;
+              const isExpanded = expandedGroups[item.id] ?? false;
               const isActive = activeItem === item.id;
+
               return (
-                <TouchableOpacity
-                  key={item.id}
-                  style={[
-                    styles.menuItem,
-                    isActive && styles.menuItemActive,
-                  ]}
-                  onPress={() => onItemPress(item.id)}
-                  activeOpacity={0.7}
-                >
-                  <Typography
-                    variant="p"
-                    color={isActive ? Colors.white : themeColors.text.primary}
-                    style={styles.menuItemText}
+                <View key={item.id}>
+                  <TouchableOpacity
+                    style={[
+                      styles.menuItem,
+                      isActive && !hasChildren && styles.menuItemActive,
+                    ]}
+                    onPress={() => {
+                      if (hasChildren) {
+                        setExpandedGroups(prev => ({
+                          ...prev,
+                          [item.id]: !prev[item.id],
+                        }));
+                      } else {
+                        onItemPress(item.id);
+                      }
+                    }}
+                    activeOpacity={0.7}
                   >
-                    {item.label}
-                  </Typography>
-                </TouchableOpacity>
+                    <Typography
+                      variant="p"
+                      color={isActive && !hasChildren ? Colors.white : themeColors.text.primary}
+                      style={styles.menuItemText}
+                    >
+                      {item.label}
+                    </Typography>
+                    {hasChildren && (
+                      <Icon
+                        name={isExpanded ? 'chevron-up' : 'chevron-down'}
+                        size={18}
+                        color={themeColors.text.muted}
+                      />
+                    )}
+                  </TouchableOpacity>
+
+                  {hasChildren && isExpanded && item.children!.map(child => {
+                    const isChildActive = activeItem === child.id;
+                    return (
+                      <TouchableOpacity
+                        key={child.id}
+                        style={[
+                          styles.subMenuItem,
+                          isChildActive && styles.menuItemActive,
+                        ]}
+                        onPress={() => onItemPress(child.id)}
+                        activeOpacity={0.7}
+                      >
+                        <Typography
+                          variant="p"
+                          color={isChildActive ? Colors.white : themeColors.text.secondary}
+                          style={styles.subMenuItemText}
+                        >
+                          {child.label}
+                        </Typography>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
               );
             })}
           </ScrollView>
@@ -210,6 +273,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   menuItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     paddingVertical: 14,
     paddingHorizontal: 24,
   },
@@ -219,6 +285,15 @@ const styles = StyleSheet.create({
   menuItemText: {
     fontSize: 16,
     fontWeight: '500',
+  },
+  subMenuItem: {
+    paddingVertical: 12,
+    paddingLeft: 40,
+    paddingRight: 24,
+  },
+  subMenuItemText: {
+    fontSize: 14,
+    fontWeight: '400',
   },
   footer: {
     borderTopWidth: 1,

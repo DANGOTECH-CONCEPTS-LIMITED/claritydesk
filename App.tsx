@@ -96,14 +96,26 @@ function AppContent() {
   const [showNotifications, setShowNotifications] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const [showTip, setShowTip] = useState(true);
+  const [factCheckFilter, setFactCheckFilter] = useState<string | undefined>(undefined);
+  const [explainerFilter, setExplainerFilter] = useState<string | undefined>(undefined);
   const [wordpressMenuItems, setWordpressMenuItems] = useState<WordPressMenuItem[]>([]); // State for WordPress menu items data
   const [selectedWordPressPageId, setSelectedWordPressPageId] = useState<number | undefined>(undefined); // State for selected WordPress page ID
   const [menuItems, setMenuItems] = useState<MenuItem[]>([ // Dynamic menu items state, initialized with static items
     { id: 'home', label: 'Home' },
     { id: 'about', label: 'About us' },
-    { id: 'fact-checks', label: 'Fact-checks' },
-    { id: 'explainers', label: 'Explainers' },
-    { id: 'fc-politics', label: 'FC Politics' },
+    { id: 'fact-checks', label: 'Fact-checks', children: [
+      { id: 'fc-all', label: 'All' },
+      { id: 'fc-politics', label: 'FC Politics' },
+      { id: 'fc-health', label: 'FC Health' },
+      { id: 'fc-education', label: 'FC Education' },
+      { id: 'fc-other', label: 'FC Other' },
+    ]},
+    { id: 'explainers', label: 'Explainers', children: [
+      { id: 'ex-all', label: 'All' },
+      { id: 'ex-politics', label: 'EX Politics' },
+      { id: 'ex-health', label: 'EX Health' },
+      { id: 'ex-education', label: 'EX Education' },
+    ]},
     { id: 'data-sojo', label: 'Data | Sojo' },
     { id: 'documents', label: 'Documents' },
     { id: 'elections', label: 'Elections' },
@@ -162,6 +174,33 @@ function AppContent() {
       setSelectedWordPressPageId(pageId);
       return;
     }
+
+    // Handle fact-check sub-items
+    if (itemId.startsWith('fc-')) {
+      const filterMap: Record<string, string> = {
+        'fc-all': 'All',
+        'fc-politics': 'FC Politics',
+        'fc-health': 'FC Health',
+        'fc-education': 'FC Education',
+        'fc-other': 'FC Other',
+      };
+      setFactCheckFilter(filterMap[itemId] || 'All');
+      setCurrentScreen('factChecks');
+      return;
+    }
+
+    // Handle explainer sub-items
+    if (itemId.startsWith('ex-')) {
+      const filterMap: Record<string, string> = {
+        'ex-all': 'All',
+        'ex-politics': 'EX Politics',
+        'ex-health': 'EX Health',
+        'ex-education': 'EX Education',
+      };
+      setExplainerFilter(filterMap[itemId] || 'All');
+      setCurrentScreen('explainers');
+      return;
+    }
     
     switch (itemId) {
       case 'home':
@@ -172,13 +211,12 @@ function AppContent() {
         setCurrentScreen('about');
         break;
       case 'fact-checks':
+        setFactCheckFilter(undefined);
         setCurrentScreen('factChecks');
         break;
       case 'explainers':
+        setExplainerFilter(undefined);
         setCurrentScreen('explainers');
-        break;
-      case 'fc-politics':
-        setCurrentScreen('fcPolitics');
         break;
       case 'data-sojo':
         setCurrentScreen('dataSojo');
@@ -290,20 +328,20 @@ function AppContent() {
             onBack={handleBackToFactChecks}
           />
         ) : (
-          <FactChecksView onBack={handleBackToHome} />
+          <FactChecksView onBack={handleBackToHome} initialFilter={factCheckFilter} />
         );
       case 'factChecks':
-        return <FactChecksView onBack={handleBackToHome} onArticlePress={handleArticlePress} />;
+        return <FactChecksView onBack={handleBackToHome} onArticlePress={handleArticlePress} initialFilter={factCheckFilter} />;
       case 'about':
         return <AboutView onBack={handleBackToHome} />;
       case 'explainerDetail':
         return selectedExplainerArticle ? (
           <ExplainerDetailView article={selectedExplainerArticle} onBack={handleBackToExplainers} />
         ) : (
-          <ExplainersView onBack={handleBackToHome} onArticlePress={handleExplainerPress} />
+          <ExplainersView onBack={handleBackToHome} onArticlePress={handleExplainerPress} initialFilter={explainerFilter} />
         );
       case 'explainers':
-        return <ExplainersView onBack={handleBackToHome} onArticlePress={handleExplainerPress} />;
+        return <ExplainersView onBack={handleBackToHome} onArticlePress={handleExplainerPress} initialFilter={explainerFilter} />;
       case 'fcPolitics':
         return <FCPoiliticsView onBack={handleBackToHome} />;
       case 'dataSojoDetail':

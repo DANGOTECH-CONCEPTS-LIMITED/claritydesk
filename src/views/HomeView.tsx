@@ -41,7 +41,7 @@ const VerdictBadge: React.FC<{ verdict: Article['verdict'] }> = ({ verdict }) =>
   return (
     <View style={[styles.verdictBadge, { backgroundColor: bgColor }]}>
       <Typography variant="span" color={Colors.white} style={styles.verdictText}>
-        {verdict.toUpperCase()}
+        {verdict?.toUpperCase()}
       </Typography>
     </View>
   );
