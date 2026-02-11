@@ -60,11 +60,9 @@ export const SearchModal: React.FC<SearchModalProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState('All');
   const [articles, setArticles] = useState<Article[]>([]);
-  const [hasInteracted, setHasInteracted] = useState(false);
 
   useEffect(() => {
     if (visible) {
-      setHasInteracted(false);
       setSearchQuery('');
       setActiveFilter('All');
       const service = new HomeService();
@@ -130,7 +128,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
               placeholder="Search fact-checks, topics, people.."
               placeholderTextColor={themeColors.text.muted}
               value={searchQuery}
-              onChangeText={(text) => { setSearchQuery(text); setHasInteracted(true); }}
+              onChangeText={setSearchQuery}
               autoFocus
             />
             {searchQuery.length > 0 && (
@@ -158,7 +156,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                   { backgroundColor: themeColors.background.tertiary },
                   isActive && styles.filterPillActive,
                 ]}
-                onPress={() => { setActiveFilter(filter.key); setHasInteracted(true); }}
+                onPress={() => setActiveFilter(filter.key)}
               >
                 <Typography
                   variant="span"
@@ -182,7 +180,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
           ]}
           showsVerticalScrollIndicator={false}
         >
-          {!hasInteracted && !searchQuery.trim() ? (
+          {articles.length === 0 && !searchQuery.trim() ? (
             /* Empty / Initial State */
             <View style={styles.emptyState}>
               <SearchIcon width={48} height={48} style={{ marginBottom: 16 }} />
