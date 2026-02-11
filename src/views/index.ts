@@ -9,6 +9,7 @@ export { FactChecksView } from './FactChecksView';
 export { FactCheckDetailView } from './FactCheckDetailView';
 export { AboutView } from './AboutView';
 export { ExplainersView } from './ExplainersView';
+export { ExplainerDetailView } from './ExplainerDetailView';
 export { FCPoiliticsView } from './FCPoliticsView';
 export { DataSojoView } from './DataSojoView';
 export { ElectionsView } from './ElectionsView';

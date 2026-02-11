@@ -17,6 +17,7 @@ import {
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
 import { SearchModal } from '../components/SearchModal';
+import { TagPills } from '../components/TagPills';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 
@@ -50,28 +51,28 @@ const TAGS = ['Budget', 'Government Spending', 'Data Analysis'];
 const RELATED_ARTICLES = [
   {
     id: 'r1',
-    title: 'Education Spending by Region: Interactive Data Breakdown',
-    date: 'Jan 28, 2026',
+    category: 'Explainers',
+    title: 'Understanding Inflation: How It Affects Your Daily Life',
     imageUrl:
-      'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1517430816045-df4b7de11d1d?auto=format&fit=crop&w=800&q=80',
   },
   {
     id: 'r2',
-    title: 'Healthcare Infrastructure Investment Analysis 2025',
-    date: 'Jan 20, 2026',
+    category: 'Fact-Checks',
+    title: "Minister's Statement on Healthcare Funding Lacks Context",
     imageUrl:
-      'https://images.unsplash.com/photo-1504868584819-f8e8b4b6d7e3?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1573497491765-dccce02c3021?auto=format&fit=crop&w=800&q=80',
   },
 ];
 
 const ARTICLE_BODY = {
   overview:
-    'This comprehensive analysis examines government budget allocation trends from 2020 to 2026, highlighting shifts in spending priorities across key sectors including education, healthcare, infrastructure, and defense.',
+    'Our analysis of government budget data from 2020 to 2026 reveals significant shifts in spending priorities across various sectors.',
   keyFindings: [
-    'Education spending increased by 23% between 2020 and 2026, with the largest jump occurring in the 2024-2025 fiscal year.',
-    'Healthcare allocations saw a significant boost post-pandemic, rising from 8% to 14% of total government expenditure.',
-    'Infrastructure investment remained steady at approximately 18% of the budget, with a notable shift from road construction to digital infrastructure.',
-    'Defense spending decreased proportionally from 12% to 9%, reflecting a strategic pivot toward social sector investments.',
+    'Healthcare spending increased by 45% over the period',
+    'Education funding grew by 32%',
+    'Infrastructure investment saw a 28% increase',
+    'Defense budget remained relatively stable',
   ],
 };
 
@@ -99,9 +100,6 @@ export const DataSojoDetailView: React.FC<DataSojoDetailViewProps> = ({
     const url = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
     Linking.openURL(url);
   };
-
-  const CARD_GAP = 14;
-  const CARD_WIDTH = (width - HORIZONTAL_PADDING * 2 - CARD_GAP) / 2;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background.primary }]}>
@@ -158,15 +156,16 @@ export const DataSojoDetailView: React.FC<DataSojoDetailViewProps> = ({
 
         {/* Author + Meta */}
         <View style={styles.metaRow}>
-          <View style={styles.authorAvatar}>
-            <Icon name="person" size={16} color={Colors.white} />
-          </View>
-          <View style={styles.metaText}>
-            <Typography variant="p" color={colors.text.primary} style={styles.authorName}>
-              ClarityDesk Team
-            </Typography>
-            <Typography variant="span" color={colors.text.muted} style={styles.metaInfo}>
-              {article.date}  •  {article.readTime}
+          <Typography variant="span" color={colors.text.muted} style={styles.metaItem}>
+            By Lisa Anderson
+          </Typography>
+          <Typography variant="span" color={colors.text.muted} style={styles.metaItem}>
+            {article.date}
+          </Typography>
+          <View style={styles.readTimeChip}>
+            <Icon name="time-outline" size={13} color={colors.text.muted} />
+            <Typography variant="span" color={colors.text.muted} style={styles.metaItem}>
+              {article.readTime}
             </Typography>
           </View>
         </View>
@@ -175,22 +174,14 @@ export const DataSojoDetailView: React.FC<DataSojoDetailViewProps> = ({
         <Image source={{ uri: article.imageUrl }} style={styles.heroImage} />
 
         {/* Tags */}
-        <View style={styles.tagsRow}>
-          {TAGS.map(tag => (
-            <View key={tag} style={[styles.tag, { backgroundColor: colors.background.tertiary }]}>
-              <Typography variant="span" color={colors.text.primary} style={styles.tagText}>
-                {tag}
-              </Typography>
-            </View>
-          ))}
-        </View>
+        <TagPills tags={TAGS} />
 
         {/* Overview Section */}
         <View style={styles.bodySection}>
           <Typography variant="h3" color={colors.text.primary} style={styles.sectionTitle}>
             Overview
           </Typography>
-          <Typography variant="p" color={colors.text.secondary} style={styles.bodyText}>
+          <Typography variant="p" color={colors.text.primary} style={styles.bodyText}>
             {ARTICLE_BODY.overview}
           </Typography>
         </View>
@@ -201,48 +192,32 @@ export const DataSojoDetailView: React.FC<DataSojoDetailViewProps> = ({
             Key Findings
           </Typography>
           {ARTICLE_BODY.keyFindings.map((finding, index) => (
-            <View key={index} style={styles.findingRow}>
-              <View style={styles.bulletCircle}>
-                <Typography variant="span" color={Colors.white} style={styles.bulletNum}>
-                  {index + 1}
-                </Typography>
-              </View>
-              <Typography
-                variant="p"
-                color={colors.text.secondary}
-                style={styles.findingText}
-              >
-                {finding}
-              </Typography>
-            </View>
+            <Typography key={index} variant="p" color={colors.text.primary} style={styles.bodyText}>
+              {finding}
+            </Typography>
           ))}
         </View>
 
         {/* Post Views */}
         <View style={styles.viewsRow}>
-          <Icon name="eye-outline" size={18} color={colors.text.muted} />
-          <Typography variant="span" color={colors.text.muted} style={styles.viewsText}>
-            1,245 views
+          <Icon name="bar-chart-outline" size={18} color={colors.text.muted} />
+          <Typography variant="span" style={styles.viewsText}>
+            Post Views: 789
           </Typography>
         </View>
 
         {/* Social Share */}
-        <View style={styles.socialSection}>
-          <Typography variant="p" color={colors.text.primary} style={styles.shareLabel}>
-            Share this article
-          </Typography>
-          <View style={styles.socialRow}>
-            {SOCIAL_SHARE.map(item => (
-              <TouchableOpacity
-                key={item.id}
-                style={[styles.socialCircle, { backgroundColor: item.bg }]}
-                activeOpacity={0.7}
-                onPress={handleShare}
-              >
-                <Icon name={item.icon} size={20} color={item.color} />
-              </TouchableOpacity>
-            ))}
-          </View>
+        <View style={styles.socialRow}>
+          {SOCIAL_SHARE.map(item => (
+            <TouchableOpacity
+              key={item.id}
+              style={[styles.socialCircle, { backgroundColor: item.bg }]}
+              activeOpacity={0.7}
+              onPress={handleShare}
+            >
+              <Icon name={item.icon} size={20} color={item.color} />
+            </TouchableOpacity>
+          ))}
         </View>
 
         {/* Divider */}
@@ -253,14 +228,13 @@ export const DataSojoDetailView: React.FC<DataSojoDetailViewProps> = ({
           <Typography variant="h3" color={colors.text.primary} style={styles.relatedTitle}>
             Related Articles
           </Typography>
-          <View style={styles.relatedGrid}>
+          <View style={styles.relatedList}>
             {RELATED_ARTICLES.map(item => (
               <TouchableOpacity
                 key={item.id}
                 style={[
                   styles.relatedCard,
                   {
-                    width: CARD_WIDTH,
                     backgroundColor: colors.background.secondary,
                     borderColor: colors.background.tertiary,
                   },
@@ -270,6 +244,11 @@ export const DataSojoDetailView: React.FC<DataSojoDetailViewProps> = ({
               >
                 <Image source={{ uri: item.imageUrl }} style={styles.relatedImage} />
                 <View style={styles.relatedContent}>
+                  <View style={styles.relatedTag}>
+                    <Typography variant="span" color={Colors.white} style={styles.relatedTagText}>
+                      {item.category}
+                    </Typography>
+                  </View>
                   <Typography
                     variant="p"
                     color={colors.text.primary}
@@ -277,9 +256,6 @@ export const DataSojoDetailView: React.FC<DataSojoDetailViewProps> = ({
                     numberOfLines={2}
                   >
                     {item.title}
-                  </Typography>
-                  <Typography variant="span" color={colors.text.muted} style={styles.relatedDate}>
-                    {item.date}
                   </Typography>
                 </View>
               </TouchableOpacity>
@@ -370,7 +346,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primary,
     paddingHorizontal: 14,
     paddingVertical: 5,
-    borderRadius: 12,
+    borderRadius: 5,
   },
   categoryLabel: {
     fontSize: 12,
@@ -390,28 +366,18 @@ const styles = StyleSheet.create({
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     paddingHorizontal: HORIZONTAL_PADDING,
     marginBottom: 16,
+    gap: 14,
   },
-  authorAvatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: Colors.accent,
+  metaItem: {
+    fontSize: 13,
+  },
+  readTimeChip: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 10,
-  },
-  metaText: {
-    flex: 1,
-  },
-  authorName: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  metaInfo: {
-    fontSize: 12,
-    marginTop: 2,
+    gap: 4,
   },
 
   // Hero Image
@@ -423,69 +389,26 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
 
-  // Tags
-  tagsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    paddingHorizontal: HORIZONTAL_PADDING,
-    gap: 8,
-    marginBottom: 24,
-  },
-  tag: {
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 16,
-  },
-  tagText: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
-
   // Body Sections
   bodySection: {
     paddingHorizontal: HORIZONTAL_PADDING,
-    marginBottom: 24,
   },
   sectionTitle: {
     fontSize: 18,
     fontWeight: '700',
-    marginBottom: 10,
   },
   bodyText: {
     fontSize: 14,
     lineHeight: 22,
   },
 
-  // Key Findings
-  findingRow: {
-    flexDirection: 'row',
-    marginBottom: 14,
-  },
-  bulletCircle: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: Colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-    marginTop: 2,
-  },
-  bulletNum: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  findingText: {
-    flex: 1,
-    fontSize: 14,
-    lineHeight: 22,
-  },
 
   // Views
   viewsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: HORIZONTAL_PADDING,
+    marginTop: 16,
     marginBottom: 20,
     gap: 6,
   },
@@ -494,18 +417,11 @@ const styles = StyleSheet.create({
   },
 
   // Social Share
-  socialSection: {
-    paddingHorizontal: HORIZONTAL_PADDING,
-    marginBottom: 24,
-  },
-  shareLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    marginBottom: 12,
-  },
   socialRow: {
     flexDirection: 'row',
     gap: 12,
+    paddingHorizontal: HORIZONTAL_PADDING,
+    marginBottom: 24,
   },
   socialCircle: {
     width: 44,
@@ -532,30 +448,40 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     marginBottom: 14,
   },
-  relatedGrid: {
-    flexDirection: 'row',
-    gap: 14,
+  relatedList: {
+    gap: 12,
   },
   relatedCard: {
-    borderRadius: 14,
+    flexDirection: 'row',
+    borderRadius: 12,
     overflow: 'hidden',
     borderWidth: 0.5,
   },
   relatedImage: {
-    width: '100%',
-    height: 110,
+    width: 120,
+    height: 100,
   },
   relatedContent: {
-    padding: 10,
+    flex: 1,
+    padding: 12,
+    justifyContent: 'center',
+    gap: 6,
+  },
+  relatedTag: {
+    alignSelf: 'flex-start',
+    backgroundColor: Colors.primary,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 5,
+  },
+  relatedTagText: {
+    fontSize: 11,
+    fontWeight: '600',
   },
   relatedCardTitle: {
-    fontSize: 13,
-    fontWeight: '600',
-    lineHeight: 18,
-    marginBottom: 6,
-  },
-  relatedDate: {
-    fontSize: 11,
+    fontSize: 14,
+    fontWeight: '700',
+    lineHeight: 20,
   },
 
   // WhatsApp FAB

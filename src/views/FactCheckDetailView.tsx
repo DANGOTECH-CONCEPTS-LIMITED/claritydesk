@@ -16,6 +16,7 @@ import {
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
 import { SearchModal } from '../components/SearchModal';
+import { TagPills } from '../components/TagPills';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 import { Article } from '../types/home.types';
@@ -312,15 +313,7 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articl
         )}
 
         {/* Tags */}
-        <View style={styles.tagsRow}>
-          {detail.tags.map(tag => (
-            <View key={tag} style={styles.tagPill}>
-              <Typography variant="span" color={themeColors.text.primary} style={styles.tagText}>
-                {tag}
-              </Typography>
-            </View>
-          ))}
-        </View>
+        <TagPills tags={detail.tags} />
 
         {/* Verdict Card */}
         <View style={[dynamicStyles.verdictCard, { borderLeftColor: verdictBorderColor }]}>
@@ -540,26 +533,6 @@ const styles = StyleSheet.create({
   heroImage: {
     width: '100%',
     height: 240,
-  },
-
-  // Tags
-  tagsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-    paddingHorizontal: HORIZONTAL_PADDING,
-    paddingVertical: 16,
-  },
-  tagPill: {
-    borderWidth: 1,
-    borderColor: Colors.background.tertiary,
-    borderRadius: 20,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-  },
-  tagText: {
-    fontSize: 13,
-    fontWeight: '500',
   },
 
   // Verdict Card

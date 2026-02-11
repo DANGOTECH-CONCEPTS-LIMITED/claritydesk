@@ -111,6 +111,14 @@ android {
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
         }
     }
+
+    applicationVariants.all { variant ->
+        variant.outputs.each { output ->
+            if (variant.buildType.name == "release") {
+                output.outputFileName = "clarity-desk.apk"
+            }
+        }
+    }
 }
 
 dependencies {

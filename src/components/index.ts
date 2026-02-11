@@ -16,4 +16,6 @@ export { SearchBar } from './SearchBar';
 export { SearchModal } from './SearchModal';
 export type { TabName } from './BottomNavbar';
 export type { Notification } from './NotificationDrawer';
+export { TipOfTheDayModal } from './TipOfTheDayModal';
+export { TagPills } from './TagPills';
 export type { MenuItem } from './MenuDrawer';

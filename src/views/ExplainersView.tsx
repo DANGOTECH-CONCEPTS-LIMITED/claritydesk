@@ -24,6 +24,7 @@ const { width } = Dimensions.get('window');
 
 interface ExplainersViewProps {
 	onBack: () => void;
+	onArticlePress?: (article: ExplainerArticle) => void;
 }
 
 type ExplainerArticle = {
@@ -82,7 +83,7 @@ const CARD_GAP = 12;
 const HORIZONTAL_PADDING = 16;
 const CARD_WIDTH = (width - HORIZONTAL_PADDING * 2 - CARD_GAP) / 2;
 
-export const ExplainersView: React.FC<ExplainersViewProps> = ({ onBack }) => {
+export const ExplainersView: React.FC<ExplainersViewProps> = ({ onBack, onArticlePress }) => {
 	const { colors } = useTheme();
 	const [showSearchModal, setShowSearchModal] = React.useState(false);
 	const [selectedFilter, setSelectedFilter] = React.useState<(typeof FILTERS)[number]>('All');
@@ -215,7 +216,7 @@ export const ExplainersView: React.FC<ExplainersViewProps> = ({ onBack }) => {
 								key={article.id}
 								activeOpacity={0.85}
 								style={dynamicStyles.articleCard}
-								onPress={() => {}}
+								onPress={() => onArticlePress?.(article)}
 							>
 								<Image source={{ uri: article.imageUrl }} style={styles.articleImage} />
 								<View style={styles.articleContent}>

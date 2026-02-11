@@ -6,11 +6,11 @@ import React from 'react';
 import {
   View,
   StyleSheet,
+  ScrollView,
   TouchableOpacity,
   Image,
   Dimensions,
   Linking,
-  TextInput,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
@@ -83,14 +83,9 @@ export const DataSojoView: React.FC<DataSojoViewProps> = ({ onBack, onArticlePre
   const { colors } = useTheme();
   const [showSearchModal, setShowSearchModal] = React.useState(false);
   const [selectedFilter, setSelectedFilter] = React.useState<string>('All');
-  const [searchQuery, setSearchQuery] = React.useState('');
 
   const filteredArticles = ARTICLES.filter(a => {
-    const matchesCategory = selectedFilter === 'All' || a.category === selectedFilter;
-    const matchesSearch = searchQuery.trim() === '' || 
-      a.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      a.category.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCategory && matchesSearch;
+    return selectedFilter === 'All' || a.category === selectedFilter;
   });
 
   const articleCountLabel = `${filteredArticles.length} article${filteredArticles.length !== 1 ? 's' : ''}`;
@@ -102,11 +97,10 @@ export const DataSojoView: React.FC<DataSojoViewProps> = ({ onBack, onArticlePre
     Linking.openURL(url);
   };
 
-  // Dynamic styles based on theme
   const dynamicStyles = StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: '#001F3F', // Deep navy background
+      backgroundColor: colors.background.primary,
     },
     searchContainer: {
       flexDirection: 'row',
@@ -116,12 +110,6 @@ export const DataSojoView: React.FC<DataSojoViewProps> = ({ onBack, onArticlePre
       paddingVertical: 12,
       borderRadius: 8,
     },
-    searchInput: {
-      flex: 1,
-      marginLeft: 10,
-      fontSize: 15,
-      color: colors.text.primary,
-    },
     card: {
       width: CARD_WIDTH,
       backgroundColor: colors.background.secondary,
@@ -129,6 +117,11 @@ export const DataSojoView: React.FC<DataSojoViewProps> = ({ onBack, onArticlePre
       overflow: 'hidden',
       borderWidth: 0.5,
       borderColor: colors.background.tertiary,
+      elevation: 2,
+      shadowColor: colors.black,
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.08,
+      shadowRadius: 4,
     },
     fab: {
       position: 'absolute',
@@ -150,99 +143,98 @@ export const DataSojoView: React.FC<DataSojoViewProps> = ({ onBack, onArticlePre
 
   return (
     <View style={dynamicStyles.container}>
-      {/* Stacked Content - No Scrolling */}
-      <View style={styles.stackedContent}>
-        {/* Back + Search - Fixed Section */}
-        <View style={styles.fixedSection}>
-          {/* Back */}
-          <View style={styles.header}>
-            <TouchableOpacity onPress={onBack} activeOpacity={0.7} style={styles.backRow}>
-              <Icon name="arrow-back" size={22} color={Colors.white} />
-              <Typography variant="p" color={Colors.white} style={styles.backText}>
-                Back
-              </Typography>
-            </TouchableOpacity>
-          </View>
+      {/* Search Bar - Fixed */}
+      <View style={styles.searchSection}>
+        <TouchableOpacity
+          style={dynamicStyles.searchContainer}
+          onPress={() => setShowSearchModal(true)}
+          activeOpacity={0.7}
+        >
+          <Icon name="search-outline" size={20} color={colors.text.muted} />
+          <Typography variant="p" color={colors.text.muted} style={styles.searchPlaceholder}>
+            Search articles...
+          </Typography>
+        </TouchableOpacity>
+      </View>
 
-          {/* Search Bar */}
-          <View style={styles.searchSection}>
-            <View style={dynamicStyles.searchContainer}>
-              <Icon name="search-outline" size={20} color={colors.text.muted} />
-              <TextInput
-                style={dynamicStyles.searchInput}
-                placeholder="Search articles..."
-                placeholderTextColor={colors.text.muted}
-                value={searchQuery}
-                onChangeText={setSearchQuery}
-              />
-              {searchQuery.length > 0 && (
-                <TouchableOpacity onPress={() => setSearchQuery('')} activeOpacity={0.7}>
-                  <Icon name="close-circle" size={18} color={colors.text.muted} />
-                </TouchableOpacity>
-              )}
-            </View>
-          </View>
-        </View>
+      {/* Back - Fixed */}
+      <TouchableOpacity onPress={onBack} activeOpacity={0.7} style={[styles.backRow, { backgroundColor: colors.background.primary }]}>
+        <Icon name="arrow-back" size={22} color={colors.text.primary} />
+        <Typography variant="p" color={colors.text.primary} style={styles.backText}>
+          Back
+        </Typography>
+      </TouchableOpacity>
 
-        {/* Title Section */}
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.contentContainer}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Title */}
         <View style={styles.titleSection}>
-          <Typography variant="h2" color={Colors.white} style={styles.title}>
+          <Typography variant="h2" color={colors.text.primary} style={styles.title}>
             Data | Sojo
           </Typography>
-          <Typography variant="span" color="rgba(255,255,255,0.7)" style={styles.subtitle}>
+          <Typography variant="span" color={colors.text.muted} style={styles.subtitle}>
             {articleCountLabel}
           </Typography>
         </View>
 
-        <View style={styles.divider} />
+        <View style={[styles.divider, { backgroundColor: colors.background.tertiary }]} />
 
         {/* Filters */}
-        <View style={styles.filtersSection}>
-          <FilterChips
-            filters={[...FILTERS]}
-            activeFilter={selectedFilter}
-            onFilterPress={setSelectedFilter}
-          />
-        </View>
+        <FilterChips
+          filters={[...FILTERS]}
+          activeFilter={selectedFilter}
+          onFilterPress={setSelectedFilter}
+        />
 
-        <View style={styles.divider} />
+        <View style={[styles.divider, { backgroundColor: colors.background.tertiary }]} />
 
-        {/* Article Cards - Stacked */}
+        {/* Article Cards */}
         <View style={styles.cardsContainer}>
-          {filteredArticles.map(article => (
-            <TouchableOpacity
-              key={article.id}
-              style={dynamicStyles.card}
-              activeOpacity={0.85}
-              onPress={() => onArticlePress?.(article)}
-            >
-              <Image source={{ uri: article.imageUrl }} style={styles.cardImage} />
-              <View style={styles.cardContent}>
-                <View style={styles.categoryTag}>
-                  <Typography variant="span" color={Colors.white} style={styles.categoryText}>
-                    {article.category}
+          {filteredArticles.length === 0 ? (
+            <View style={styles.emptyState}>
+              <Typography variant="p" color={colors.text.muted}>
+                No articles found. Try a different filter.
+              </Typography>
+            </View>
+          ) : (
+            filteredArticles.map(article => (
+              <TouchableOpacity
+                key={article.id}
+                style={dynamicStyles.card}
+                activeOpacity={0.85}
+                onPress={() => onArticlePress?.(article)}
+              >
+                <Image source={{ uri: article.imageUrl }} style={styles.cardImage} />
+                <View style={styles.cardContent}>
+                  <View style={styles.categoryTag}>
+                    <Typography variant="span" color={Colors.white} style={styles.categoryText}>
+                      {article.category}
+                    </Typography>
+                  </View>
+                  <Typography
+                    variant="p"
+                    color={colors.text.primary}
+                    style={styles.cardTitle}
+                    numberOfLines={3}
+                  >
+                    {article.title}
+                  </Typography>
+                  <Typography variant="span" color={colors.text.muted} style={styles.cardMeta}>
+                    {article.date}  •  {article.readTime}
                   </Typography>
                 </View>
-                <Typography
-                  variant="p"
-                  color={Colors.white}
-                  style={styles.cardTitle}
-                  numberOfLines={3}
-                >
-                  {article.title}
-                </Typography>
-                <Typography variant="span" color="rgba(255,255,255,0.7)" style={styles.cardMeta}>
-                  {article.date}  •  {article.readTime}
-                </Typography>
-              </View>
-            </TouchableOpacity>
-          ))}
+              </TouchableOpacity>
+            ))
+          )}
         </View>
-      </View>
+      </ScrollView>
 
       {/* WhatsApp FAB */}
       <TouchableOpacity style={dynamicStyles.fab} onPress={openWhatsApp} activeOpacity={0.8}>
-        <Icon name="logo-whatsapp" size={28} color={colors.white} />
+        <Icon name="logo-whatsapp" size={28} color={Colors.white} />
       </TouchableOpacity>
 
       {/* Search Modal */}
@@ -255,84 +247,67 @@ export const DataSojoView: React.FC<DataSojoViewProps> = ({ onBack, onArticlePre
 };
 
 const styles = StyleSheet.create({
-  stackedContent: {
+  scrollView: {
     flex: 1,
   },
-  fixedSection: {
-    backgroundColor: '#001F3F',
-    paddingTop: 50,
-    paddingBottom: 16,
+  contentContainer: {
+    paddingBottom: 80,
+  },
+  searchSection: {
+    backgroundColor: Colors.primary,
+    paddingHorizontal: HORIZONTAL_PADDING,
+    paddingTop: 14,
+    paddingBottom: 20,
   },
   searchPlaceholder: {
     flex: 1,
     marginLeft: 10,
     fontSize: 15,
   },
-  searchSection: {
-    backgroundColor: '#001F3F',
-    paddingHorizontal: HORIZONTAL_PADDING,
-    paddingTop: 12,
-    paddingBottom: 8,
-  },
-
-  // Header
-  header: {
-    paddingHorizontal: HORIZONTAL_PADDING,
-    paddingTop: 16,
-    paddingBottom: 8,
-  },
   backRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    paddingHorizontal: HORIZONTAL_PADDING,
+    paddingTop: 16,
+    paddingBottom: 8,
+    gap: 4,
   },
   backText: {
     fontSize: 15,
     fontWeight: '500',
-    color: Colors.white,
   },
-
-  // Title
   titleSection: {
     paddingHorizontal: HORIZONTAL_PADDING,
-    marginBottom: 12,
+    marginBottom: 16,
   },
   title: {
     fontSize: 26,
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
   subtitle: {
     fontSize: 14,
     marginTop: 4,
-    color: 'rgba(255,255,255,0.7)',
   },
-
-  // Divider
   divider: {
     height: 1,
-    backgroundColor: 'rgba(255,255,255,0.2)',
     marginHorizontal: HORIZONTAL_PADDING,
     marginBottom: 16,
   },
-
-  // Filters
-  filtersSection: {
-    backgroundColor: '#001F3F',
-    paddingHorizontal: HORIZONTAL_PADDING,
-    marginBottom: 16,
-  },
-
-  // Cards
   cardsContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     paddingHorizontal: HORIZONTAL_PADDING,
     gap: CARD_GAP,
-    paddingBottom: 80,
+  },
+  emptyState: {
+    paddingHorizontal: 20,
+    paddingVertical: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   cardImage: {
     width: '100%',
-    height: 120,
+    height: 130,
   },
   cardContent: {
     padding: 10,
@@ -357,6 +332,5 @@ const styles = StyleSheet.create({
   cardMeta: {
     fontSize: 11,
     marginTop: 2,
-    color: 'rgba(255,255,255,0.7)',
   },
 });

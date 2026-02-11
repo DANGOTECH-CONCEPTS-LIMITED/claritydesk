@@ -22,6 +22,7 @@ import { FactCheckDetailView } from './src/views/FactCheckDetailView';
 import { SplashScreen } from './src/views/SplashScreen';
 import { AboutView } from './src/views/AboutView';
 import { ExplainersView } from './src/views/ExplainersView';
+import { ExplainerDetailView } from './src/views/ExplainerDetailView';
 import { FCPoiliticsView } from './src/views/FCPoliticsView';
 import { DataSojoView } from './src/views/DataSojoView';
 import { ElectionsView } from './src/views/ElectionsView';
@@ -39,6 +40,7 @@ import { BottomNavbar, TabName } from './src/components/BottomNavbar';
 import { NotificationDrawer } from './src/components/NotificationDrawer';
 import { MenuDrawer } from './src/components/MenuDrawer';
 import { TopNavbar } from './src/components/TopNavbar';
+import { TipOfTheDayModal } from './src/components/TipOfTheDayModal';
 import type { MenuItem } from './src/components';
 
 const GLOBAL_FONT_FAMILY = 'Inter';
@@ -67,6 +69,7 @@ type Screen =
   | 'factCheckDetail'
   | 'about'
   | 'explainers'
+  | 'explainerDetail'
   | 'fcPolitics'
   | 'dataSojo'
   | 'dataSojoDetail'
@@ -89,8 +92,10 @@ function AppContent() {
   const [selectedDocument, setSelectedDocument] = useState<any>(null);
   const [selectedDataSojoArticle, setSelectedDataSojoArticle] = useState<any>(null);
   const [selectedBlogPost, setSelectedBlogPost] = useState<any>(null);
+  const [selectedExplainerArticle, setSelectedExplainerArticle] = useState<any>(null);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
+  const [showTip, setShowTip] = useState(true);
   const [wordpressMenuItems, setWordpressMenuItems] = useState<WordPressMenuItem[]>([]); // State for WordPress menu items data
   const [selectedWordPressPageId, setSelectedWordPressPageId] = useState<number | undefined>(undefined); // State for selected WordPress page ID
   const [menuItems, setMenuItems] = useState<MenuItem[]>([ // Dynamic menu items state, initialized with static items
@@ -236,6 +241,16 @@ function AppContent() {
     setCurrentScreen('blogDetail');
   };
 
+  const handleExplainerPress = (article: any) => {
+    setSelectedExplainerArticle(article);
+    setCurrentScreen('explainerDetail');
+  };
+
+  const handleBackToExplainers = () => {
+    setSelectedExplainerArticle(null);
+    setCurrentScreen('explainers');
+  };
+
   const handleBackToBlog = () => {
     setSelectedBlogPost(null);
     setCurrentScreen('blog');
@@ -281,8 +296,14 @@ function AppContent() {
         return <FactChecksView onBack={handleBackToHome} onArticlePress={handleArticlePress} />;
       case 'about':
         return <AboutView onBack={handleBackToHome} />;
+      case 'explainerDetail':
+        return selectedExplainerArticle ? (
+          <ExplainerDetailView article={selectedExplainerArticle} onBack={handleBackToExplainers} />
+        ) : (
+          <ExplainersView onBack={handleBackToHome} onArticlePress={handleExplainerPress} />
+        );
       case 'explainers':
-        return <ExplainersView onBack={handleBackToHome} />;
+        return <ExplainersView onBack={handleBackToHome} onArticlePress={handleExplainerPress} />;
       case 'fcPolitics':
         return <FCPoiliticsView onBack={handleBackToHome} />;
       case 'dataSojoDetail':
@@ -369,6 +390,12 @@ function AppContent() {
             activeItem={currentScreen === 'factChecks' ? 'fact-checks' : currentScreen}
             onItemPress={handleMenuItemPress}
             menuItems={menuItems} // Pass dynamic menu items including WordPress pages
+          />
+
+          {/* Tip of the Day */}
+          <TipOfTheDayModal
+            visible={showTip}
+            onClose={() => setShowTip(false)}
           />
         </SafeAreaView>
       )}
