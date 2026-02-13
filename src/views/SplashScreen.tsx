@@ -56,11 +56,12 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#44ADB5',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   logoSection: {
-    flex: 1,
     alignItems: 'center',
-    justifyContent: 'flex-end',
+    justifyContent: 'center',
     paddingBottom: 40,
   },
   brandName: {
@@ -70,7 +71,7 @@ const styles = StyleSheet.create({
   },
   bottomSection: {
     paddingHorizontal: 32,
-    paddingBottom: 48,
+    alignItems: 'center',
   },
   tagline: {
     fontSize: 24,
