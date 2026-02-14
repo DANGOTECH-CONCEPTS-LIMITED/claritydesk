@@ -182,12 +182,6 @@ export const BlogDetailView: React.FC<BlogDetailViewProps> = ({ post, onBack }) 
   return (
     <View style={[styles.container, { backgroundColor: colors.background.primary }]}>
       {/* Search Bar - Fixed */}
-      <View style={styles.searchSection}>
-        <SearchBar
-          onPress={() => setShowSearchModal(true)}
-          placeholder="Search articles..."
-        />
-      </View>
 
       {/* Back + Action Icons - Fixed */}
       <View style={[styles.headerRow, { backgroundColor: colors.background.primary }]}>

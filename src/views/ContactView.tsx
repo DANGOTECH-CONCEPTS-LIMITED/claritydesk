@@ -130,15 +130,7 @@ export const ContactView: React.FC<ContactViewProps> = ({ onBack: _onBack }) => 
   });
 
   return (
-    <View style={dynamicStyles.container}>
-      {/* Search Bar - Fixed */}
-      <View style={styles.searchSection}>
-        <SearchBar
-          onPress={() => setShowSearchModal(true)}
-          placeholder="Search articles..."
-        />
-      </View>
-
+    <View style={dynamicStyles.container}>    
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}

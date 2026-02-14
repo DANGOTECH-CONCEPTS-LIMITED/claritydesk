@@ -133,12 +133,6 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({ onBack: _onBack })
   return (
     <View style={dynamicStyles.container}>
       {/* Search Bar - Fixed */}
-      <View style={styles.searchSection}>
-        <SearchBar
-          onPress={() => setShowSearchModal(true)}
-          placeholder="Search articles..."
-        />
-      </View>
 
       <ScrollView
         style={styles.scrollView}
@@ -468,6 +462,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     lineHeight: 32,
     marginBottom: 8,
+    marginTop: 10,
   },
   heroSubtitle: {
     fontSize: 14,

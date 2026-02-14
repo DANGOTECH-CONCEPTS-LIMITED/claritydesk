@@ -15,8 +15,7 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
-import { SearchBar } from '../components/SearchBar';
-import { SearchModal } from '../components/SearchModal';
+
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 
@@ -113,8 +112,7 @@ const ToggleRow: React.FC<{
 // --- Main Component ---
 
 export const SettingsView: React.FC<SettingsViewProps> = ({ onNavigate }) => {
-	const [showSearchModal, setShowSearchModal] = useState(false);
-	const [searchQuery, setSearchQuery] = useState('');
+
 
 	// Notification toggles
 	const [pushNotifications, setPushNotifications] = useState(true);
@@ -148,24 +146,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onNavigate }) => {
 		}
 	};
 
-	const handleSearch = (query: string) => {
-		Alert.alert('Search', `Searching for: ${query}`);
-	};
+
 
 	const cardBg = { backgroundColor: themeColors.background.primary };
 	const dividerColor = { backgroundColor: darkMode ? themeColors.background.tertiary : '#F0F0F0' };
 
 	return (
 		<View style={[styles.container, { backgroundColor: themeColors.background.secondary }]}>
-			{/* Search Section - Fixed */}
-			<View style={styles.searchSection}>
-				<SearchBar
-					onPress={() => setShowSearchModal(true)}
-					placeholder="Search articles..."
-				/>
-			</View>
-
-			<ScrollView
+				<ScrollView
 				style={styles.scrollView}
 				contentContainerStyle={styles.content}
 				showsVerticalScrollIndicator={false}
@@ -390,12 +378,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onNavigate }) => {
 				<Icon name="logo-whatsapp" size={28} color={Colors.white} />
 			</TouchableOpacity>
 
-			{/* Search Modal */}
-			<SearchModal
-				visible={showSearchModal}
-				onClose={() => setShowSearchModal(false)}
-				onSearch={handleSearch}
-			/>
 		</View>
 	);
 };
@@ -555,3 +537,4 @@ const styles = StyleSheet.create({
 });
 
 export default SettingsView;
+
