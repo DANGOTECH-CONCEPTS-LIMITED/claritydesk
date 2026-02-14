@@ -8,7 +8,6 @@ import {
 	StyleSheet,
 	ScrollView,
 	TouchableOpacity,
-	TextInput,
 	Switch,
 	Alert,
 	Linking,
