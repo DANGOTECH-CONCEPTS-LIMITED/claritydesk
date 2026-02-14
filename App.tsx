@@ -84,7 +84,6 @@ type Screen =
   | 'contact'
   | 'settings'
   | 'wordpressPage'; // Added for WordPress page navigation
-
 function AppContent() {
   const { darkMode, colors } = useTheme();
   const { isOffline } = useNetworkStatus();
