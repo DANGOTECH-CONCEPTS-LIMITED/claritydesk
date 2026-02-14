@@ -18,4 +18,5 @@ export type { TabName } from './BottomNavbar';
 export type { Notification } from './NotificationDrawer';
 export { TipOfTheDayModal } from './TipOfTheDayModal';
 export { TagPills } from './TagPills';
+export { OfflineModal } from './OfflineModal';
 export type { MenuItem } from './MenuDrawer';

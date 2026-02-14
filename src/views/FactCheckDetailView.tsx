@@ -136,7 +136,8 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articl
 
   useEffect(() => {
     const load = async () => {
-      const articles = await homeServiceRef.current.fetchArticles();
+      // Use cached version to support offline viewing
+      const articles = await homeServiceRef.current.fetchArticlesWithCache(true);
       setAllArticles(articles);
       const found = articles.find(a => a.id === articleId);
       if (found) {
@@ -364,13 +365,13 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articl
         </View>
 
         {/* Social Share Icons */}
-        <View style={styles.socialRow}>
+        {/* <View style={styles.socialRow}>
           {SOCIAL_ICONS.map(s => (
             <TouchableOpacity key={s.id} style={[styles.socialCircle, { backgroundColor: s.color }]} activeOpacity={0.7}>
               <Icon name={s.icon} size={20} color={Colors.white} />
             </TouchableOpacity>
           ))}
-        </View>
+        </View> */}
 
         <View style={styles.thinDivider} />
 

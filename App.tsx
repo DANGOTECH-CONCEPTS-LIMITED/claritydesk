@@ -41,6 +41,8 @@ import { NotificationDrawer } from './src/components/NotificationDrawer';
 import { MenuDrawer } from './src/components/MenuDrawer';
 import { TopNavbar } from './src/components/TopNavbar';
 import { TipOfTheDayModal } from './src/components/TipOfTheDayModal';
+import { OfflineModal } from './src/components/OfflineModal';
+import { useNetworkStatus } from './src/hooks/useNetworkStatus';
 import type { MenuItem } from './src/components';
 
 const GLOBAL_FONT_FAMILY = 'Inter';
@@ -85,6 +87,7 @@ type Screen =
 
 function AppContent() {
   const { darkMode, colors } = useTheme();
+  const { isOffline } = useNetworkStatus();
   const [showSplash, setShowSplash] = useState(true);
   const [currentScreen, setCurrentScreen] = useState<Screen>('home');
   const [selectedArticleId, setSelectedArticleId] = useState<string | null>(null);
@@ -436,7 +439,10 @@ function AppContent() {
             menuItems={menuItems} // Pass dynamic menu items including WordPress pages
           />
 
-          {/* Tip of the Day */}
+          {/* Offline Indicator */}
+          <OfflineModal visible={isOffline} />
+
+          {/* Tip of the Day - Rendered last to ensure it's on top */}
           <TipOfTheDayModal
             visible={showTip}
             onClose={() => setShowTip(false)}

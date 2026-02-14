@@ -5,147 +5,72 @@
 
 import { BaseService } from './BaseService';
 import { Article } from '../types/home.types';
+import { fetchAllGraphQLPosts } from './GraphQLService';
+import { transformGraphQLPostsToArticles } from '../utils/graphqlUtils';
+import { saveToCache, getFromCache, CACHE_KEYS } from './CacheService';
 
 export class HomeService extends BaseService {
   /**
-   * Fetch fact-check articles from API
-   * Currently returns mock data
+   * Fetch fact-check articles with offline-first support
+   * @param useCache - Whether to try cache first when offline
+   */
+  async fetchArticlesWithCache(useCache: boolean = true): Promise<Article[]> {
+    try {
+      console.log('🔄 Fetching articles from GraphQL API...');
+      
+      // Fetch from GraphQL API
+      const posts = await fetchAllGraphQLPosts();
+      const articles = transformGraphQLPostsToArticles(posts);
+      
+      if (articles.length > 0) {
+        console.log('✅ SUCCESS: Using REAL API data');
+        console.log(`📊 Fetched ${articles.length} articles from GraphQL`);
+        console.log('📰 First article:', articles[0].title);
+        
+        // Cache the fresh data
+        if (useCache) {
+          await saveToCache(CACHE_KEYS.ARTICLES, articles);
+        }
+        
+        return articles;
+      }
+      
+      // Fallback to cache or mock data if no posts returned
+      console.log('⚠️ WARNING: No posts returned from API');
+      return await this.getFallbackArticles(useCache);
+    } catch (error) {
+      console.error('❌ ERROR: GraphQL API failed:', error);
+      
+      // Try to load from cache when API fails
+      return await this.getFallbackArticles(useCache);
+    }
+  }
+
+  /**
+   * Get fallback articles (from cache only, no dummy data)
+   */
+  private async getFallbackArticles(useCache: boolean): Promise<Article[]> {
+    if (useCache) {
+      console.log('📦 Attempting to load from cache...');
+      const cached = await getFromCache<Article[]>(CACHE_KEYS.ARTICLES);
+      
+      if (cached && cached.length > 0) {
+        console.log(`✅ Using CACHED data (${cached.length} articles)`);
+        return cached;
+      }
+    }
+    
+    console.log('⚠️ No data available (API failed, no cache found)');
+    return [];
+  }
+
+  /**
+   * Fetch fact-check articles from GraphQL API
+   * Falls back to cache if API fails, returns empty array if no cache
+   * @deprecated Use fetchArticlesWithCache for offline-first support
    */
   async fetchArticles(): Promise<Article[]> {
-    await new Promise<void>(resolve => setTimeout(resolve, 500));
-
-    return [
-      {
-        id: '1',
-        title: "President's Claim About Economic Growth Rate Proven Inaccurate",
-        category: 'FC Politics',
-        verdict: 'False',
-        date: 'Feb 5, 2026',
-        readTime: '5 min read',
-        excerpt: 'Recent statement about 15% GDP growth contradicts official statistics...',
-        source: 'Government Press Release',
-        imageColor: '#5A7D9A',
-        imageUrl:
-          'https://images.unsplash.com/photo-1590602847861-f357a9332bbc?auto=format&fit=crop&w=800&q=80',
-      },
-      {
-        id: '2',
-        title: "Minister's Statement on Healthcare Funding Lacks Context",
-        category: 'FC Health',
-        verdict: 'Misleading',
-        date: 'Feb 3, 2026',
-        readTime: '6 min read',
-        excerpt: 'While technically accurate, the statement omits key details...',
-        source: 'Ministry of Health',
-        imageColor: '#8B9DAF',
-        imageUrl:
-          'https://images.unsplash.com/photo-1573497491765-dccce02c3021?auto=format&fit=crop&w=800&q=80',
-      },
-      {
-        id: '3',
-        title: 'Viral Social Media Post About New Tax Policy is Accurate',
-        category: 'FC Politics',
-        verdict: 'True',
-        date: 'Feb 1, 2026',
-        readTime: '4 min read',
-        excerpt: 'The claims made in the viral post align with official documents...',
-        source: 'Social Media',
-        imageColor: '#5A7D9A',
-        imageUrl:
-          'https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=800&q=80',
-      },
-      {
-        id: '4',
-        title: 'Opposition Leader Claims on Unemployment Rate Need Verification',
-        category: 'FC Politics',
-        verdict: 'Misleading',
-        date: 'Jan 30, 2026',
-        readTime: '5 min read',
-        excerpt: 'The figures cited are outdated and do not reflect current data...',
-        source: 'Campaign Speech',
-        imageColor: '#8B9DAF',
-        imageUrl:
-          'https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?auto=format&fit=crop&w=800&q=80',
-      },
-      {
-        id: '5',
-        title: 'Education Budget Allocation Claims Disputed by Experts',
-        category: 'FC Education',
-        verdict: 'Misleading',
-        date: 'Jan 28, 2026',
-        readTime: '7 min read',
-        excerpt: 'While the total figure is correct, the per-student breakdown is wrong...',
-        source: 'Budget Committee',
-        imageColor: '#5A7D9A',
-        imageUrl:
-          'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=800&q=80',
-      },
-      {
-        id: '6',
-        title: 'Claims About Foreign Aid Spending are Misleading',
-        category: 'FC Other',
-        verdict: 'False',
-        date: 'Jan 25, 2026',
-        readTime: '5 min read',
-        excerpt: 'The viral claim misrepresents official foreign aid allocation data...',
-        source: 'NGO Report',
-        imageColor: '#8B9DAF',
-        imageUrl:
-          'https://images.unsplash.com/photo-1532619675605-1ede6c2ed2b0?auto=format&fit=crop&w=800&q=80',
-      },
-      {
-        id: '7',
-        title: 'Hospital Equipment Shortage Claims Verified by Health Officials',
-        category: 'FC Health',
-        verdict: 'True',
-        date: 'Jan 22, 2026',
-        readTime: '4 min read',
-        excerpt: 'Reports about equipment shortages in regional hospitals confirmed...',
-        source: 'Health Ministry Report',
-        imageColor: '#5A7D9A',
-        imageUrl:
-          'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=800&q=80',
-      },
-      {
-        id: '8',
-        title: 'School Enrollment Statistics Misrepresented in Viral Post',
-        category: 'FC Education',
-        verdict: 'False',
-        date: 'Jan 20, 2026',
-        readTime: '6 min read',
-        excerpt: 'The post uses outdated 2019 figures rather than current enrollment data...',
-        source: 'Social Media',
-        imageColor: '#8B9DAF',
-        imageUrl:
-          'https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=800&q=80',
-      },
-      {
-        id: '9',
-        title: 'Vaccination Campaign Coverage Numbers Exaggerated',
-        category: 'FC Health',
-        verdict: 'Misleading',
-        date: 'Jan 18, 2026',
-        readTime: '5 min read',
-        excerpt: 'Official figures show lower coverage than the claimed 90% rate...',
-        source: 'Public Health Agency',
-        imageColor: '#5A7D9A',
-        imageUrl:
-          'https://images.unsplash.com/photo-1584036561566-baf8f5f1b144?auto=format&fit=crop&w=800&q=80',
-      },
-      {
-        id: '10',
-        title: 'Climate Change Report Findings Taken Out of Context',
-        category: 'FC Other',
-        verdict: 'Misleading',
-        date: 'Jan 15, 2026',
-        readTime: '8 min read',
-        excerpt: 'The quoted statistic is accurate but the conclusion drawn is unsupported...',
-        source: 'Environmental Agency',
-        imageColor: '#8B9DAF',
-        imageUrl:
-          'https://images.unsplash.com/photo-1611273426858-450d8e3c9fce?auto=format&fit=crop&w=800&q=80',
-      },
-    ];
+    return this.fetchArticlesWithCache(false); // Backward compatibility - no caching
   }
 
   /**

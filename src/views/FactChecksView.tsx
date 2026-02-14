@@ -113,7 +113,8 @@ export const FactChecksView: React.FC<FactChecksViewProps> = ({ onBack, onArticl
 
   useEffect(() => {
     const load = async () => {
-      const result = await homeServiceRef.current.fetchArticles();
+      // Use cached version to support offline viewing
+      const result = await homeServiceRef.current.fetchArticlesWithCache(true);
       setArticles(result);
     };
     load();

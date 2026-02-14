@@ -20,7 +20,8 @@ export function useHome(): { data: HomeData; actions: HomeActions } {
     const loadArticles = async () => {
       setLoading(true);
       try {
-        const result = await homeServiceRef.current.fetchArticles();
+        // Use cached version to support offline viewing
+        const result = await homeServiceRef.current.fetchArticlesWithCache(true);
         setArticles(result);
       } finally {
         setLoading(false);

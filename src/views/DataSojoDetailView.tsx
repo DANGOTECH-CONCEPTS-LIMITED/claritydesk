@@ -202,7 +202,7 @@ export const DataSojoDetailView: React.FC<DataSojoDetailViewProps> = ({
         </View>
 
         {/* Social Share */}
-        <View style={styles.socialRow}>
+        {/* <View style={styles.socialRow}>
           {SOCIAL_SHARE.map(item => (
             <TouchableOpacity
               key={item.id}
@@ -213,7 +213,7 @@ export const DataSojoDetailView: React.FC<DataSojoDetailViewProps> = ({
               <Icon name={item.icon} size={20} color={item.color} />
             </TouchableOpacity>
           ))}
-        </View>
+        </View> */}
 
         {/* Divider */}
         <View style={[styles.divider, { backgroundColor: colors.background.tertiary }]} />
