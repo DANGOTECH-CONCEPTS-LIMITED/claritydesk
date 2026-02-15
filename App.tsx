@@ -104,7 +104,7 @@ function AppContent() {
   const [selectedWordPressPageId, setSelectedWordPressPageId] = useState<number | undefined>(undefined); // State for selected WordPress page ID
   const [menuItems, setMenuItems] = useState<MenuItem[]>([ // Dynamic menu items state, initialized with static items
     { id: 'home', label: 'Home' },
-    { id: 'about', label: 'About us' },
+    { id: 'about', label: 'About Us' },
     { id: 'fact-checks', label: 'Fact-checks', children: [
       { id: 'fc-all', label: 'All' },
       { id: 'fc-politics', label: 'FC Politics' },
@@ -123,7 +123,7 @@ function AppContent() {
     { id: 'elections', label: 'Elections' },
     { id: 'blog', label: 'Blog' },
     { id: 'policies', label: 'Policies' },
-    { id: 'contact', label: 'Contact us' },
+    { id: 'contact', label: 'Contact Us' },
   ]);
 
 // Fetch WordPress pages on mount and update menu items

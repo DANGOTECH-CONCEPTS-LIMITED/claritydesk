@@ -49,7 +49,7 @@ const MENU_ICONS: Record<string, string> = {
 
 const MENU_ITEMS: MenuItem[] = [
   { id: 'home', label: 'Home' },
-  { id: 'about', label: 'About us' },
+  { id: 'about', label: 'About Us' },
   {
     id: 'fact-checks',
     label: 'Fact-checks',
@@ -76,7 +76,7 @@ const MENU_ITEMS: MenuItem[] = [
   { id: 'elections', label: 'Elections' },
   { id: 'blog', label: 'Blog' },
   { id: 'policies', label: 'Policies' },
-  { id: 'contact', label: 'Contact us' },
+  { id: 'contact', label: 'Contact Us' },
 ];
 
 export const MenuDrawer: React.FC<MenuDrawerProps> = ({
