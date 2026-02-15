@@ -15,6 +15,7 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
+import { Footer } from '../components/Footer';
 
 interface ContentItem {
 	id: string;
@@ -111,6 +112,7 @@ export const ContentsView: React.FC<ContentsViewProps> = ({ onBack, onSectionPre
 						ClarityDesk 2025
 					</Typography>
 				</View>
+				<Footer />
 			</ScrollView>
 
 			{/* Back Button - Absolute Positioned */}

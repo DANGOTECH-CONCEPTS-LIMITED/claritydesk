@@ -230,6 +230,7 @@ export const ContactView: React.FC<ContactViewProps> = ({ onBack: _onBack }) => 
             ))}
           </View>
         </View>
+        <Footer />
       </ScrollView>
 
       {/* WhatsApp FAB */}
@@ -243,7 +244,6 @@ export const ContactView: React.FC<ContactViewProps> = ({ onBack: _onBack }) => 
         onClose={() => setShowSearchModal(false)}
       />
 
-      <Footer />
     </View>
   );
 };

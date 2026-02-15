@@ -16,10 +16,10 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
-import { SearchBar } from '../components/SearchBar';
 import { SearchModal } from '../components/SearchModal';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
+import { Footer } from '../components/Footer';
 
 const { width } = Dimensions.get('window');
 const HORIZONTAL_PADDING = 16;
@@ -347,6 +347,7 @@ export const BlogDetailView: React.FC<BlogDetailViewProps> = ({ post, onBack }) 
             ))}
           </View>
         </View>
+        <Footer />
       </ScrollView>
 
       {/* WhatsApp FAB */}

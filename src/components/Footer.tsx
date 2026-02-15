@@ -18,6 +18,7 @@ const styles = StyleSheet.create({
     padding: 12,
     borderTopWidth: 1,
     alignItems: 'center',
+    marginTop: 20,
   },
   text: {
     fontSize: 12,

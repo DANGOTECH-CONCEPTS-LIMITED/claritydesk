@@ -326,6 +326,7 @@ export const AboutView: React.FC<AboutViewProps> = ({ onBack: _onBack }) => {
             ))}
           </View>
         </View>
+        <Footer />
       </ScrollView>
 
       <TouchableOpacity
@@ -341,7 +342,6 @@ export const AboutView: React.FC<AboutViewProps> = ({ onBack: _onBack }) => {
         onClose={() => setShowSearchModal(false)}
       />
 
-      <Footer />
     </View>
   );
 };

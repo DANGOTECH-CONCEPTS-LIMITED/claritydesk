@@ -421,6 +421,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </TouchableOpacity>
           ))}
         </View>
+
+        <Footer />
       </ScrollView>
 
       {/* WhatsApp FAB */}
@@ -434,8 +436,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
         onClose={() => setShowSearchModal(false)}
         onArticlePress={onArticlePress || actions.handleArticlePress}
       />
-
-      <Footer />
     </View>
   );
 };

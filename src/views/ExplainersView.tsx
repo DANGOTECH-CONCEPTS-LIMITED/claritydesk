@@ -240,6 +240,7 @@ export const ExplainersView: React.FC<ExplainersViewProps> = ({ onBack, onArticl
 						))
 					)}
 				</View>
+				<Footer />
 			</ScrollView>
 
 			<TouchableOpacity style={dynamicStyles.fab} onPress={openWhatsApp} activeOpacity={0.85}>
@@ -252,8 +253,6 @@ export const ExplainersView: React.FC<ExplainersViewProps> = ({ onBack, onArticl
 				onClose={() => setShowSearchModal(false)}
 				source="explainers"
 			/>
-
-			<Footer />
 		</View>
 	);
 };

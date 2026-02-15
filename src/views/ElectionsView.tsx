@@ -15,7 +15,6 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
-import { SearchBar } from '../components/SearchBar';
 import { SearchModal } from '../components/SearchModal';
 import { Footer } from '../components/Footer';
 import { Colors, DarkColors } from '../utils/colors';
@@ -420,6 +419,7 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({ onBack: _onBack })
             </View>
           </View>
         )}
+        <Footer />
       </ScrollView>
 
       {/* WhatsApp FAB */}
@@ -432,8 +432,6 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({ onBack: _onBack })
         visible={showSearchModal}
         onClose={() => setShowSearchModal(false)}
       />
-
-      <Footer />
     </View>
   );
 };

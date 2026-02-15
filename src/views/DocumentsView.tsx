@@ -390,6 +390,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({ onDocumentPress })
             )}
           </View>
         </View>
+        <Footer />
       </ScrollView>
 
       {/* WhatsApp FAB */}
@@ -403,8 +404,6 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({ onDocumentPress })
         onClose={() => setShowSearchModal(false)}
         source="documents"
       />
-
-      <Footer />
     </View>
   );
 };

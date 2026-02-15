@@ -19,6 +19,7 @@ import { SearchBar } from '../components/SearchBar';
 import { SearchModal } from '../components/SearchModal';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
+import { Footer } from '../components/Footer';  
 
 type DocumentCategory =
   | 'Press Releases'
@@ -435,6 +436,7 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
             </Typography>
           </TouchableOpacity>
         </View>
+        <Footer />
       </ScrollView>
 
       {/* WhatsApp FAB */}

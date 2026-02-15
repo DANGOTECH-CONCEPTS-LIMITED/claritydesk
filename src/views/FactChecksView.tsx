@@ -202,6 +202,7 @@ export const FactChecksView: React.FC<FactChecksViewProps> = ({ onBack, onArticl
             />
           ))}
         </View>
+        <Footer />
       </ScrollView>
 
       {/* WhatsApp FAB */}
@@ -220,8 +221,6 @@ export const FactChecksView: React.FC<FactChecksViewProps> = ({ onBack, onArticl
         onArticlePress={onArticlePress}
         source="factChecks"
       />
-
-      <Footer />
     </View>
   );
 };

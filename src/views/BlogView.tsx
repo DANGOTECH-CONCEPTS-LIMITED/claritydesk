@@ -181,6 +181,7 @@ export const BlogView: React.FC<BlogViewProps> = ({ onBack: _onBack, onPostPress
             </TouchableOpacity>
           ))}
         </View>
+        <Footer />
       </ScrollView>
 
       {/* WhatsApp FAB */}
@@ -194,8 +195,6 @@ export const BlogView: React.FC<BlogViewProps> = ({ onBack: _onBack, onPostPress
         onClose={() => setShowSearchModal(false)}
         source="blog"
       />
-
-      <Footer />
     </View>
   );
 };

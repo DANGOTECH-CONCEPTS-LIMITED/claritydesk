@@ -20,6 +20,7 @@ import { SearchModal } from '../components/SearchModal';
 import { TagPills } from '../components/TagPills';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
+import { Footer } from '../components/Footer';
 
 const HORIZONTAL_PADDING = 16;
 
@@ -329,6 +330,7 @@ export const ExplainerDetailView: React.FC<ExplainerDetailViewProps> = ({ articl
             </View>
           ))}
         </View>
+        <Footer />
       </ScrollView>
 
       {/* WhatsApp FAB */}

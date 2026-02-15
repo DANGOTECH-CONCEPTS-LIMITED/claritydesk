@@ -12,6 +12,7 @@ import { Footer } from '../components/Footer';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 
+
 interface FCPoiliticsViewProps {
   onBack: () => void;
 }
@@ -66,6 +67,7 @@ export const FCPoiliticsView: React.FC<FCPoiliticsViewProps> = ({ onBack }) => {
             Fact-checks related to political claims and statements.
           </Typography>
         </View>
+        <Footer />
       </ScrollView>
 
       {/* Search Modal */}
@@ -74,7 +76,6 @@ export const FCPoiliticsView: React.FC<FCPoiliticsViewProps> = ({ onBack }) => {
         onClose={() => setShowSearchModal(false)}
       />
 
-      <Footer />
     </View>
   );
 };

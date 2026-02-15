@@ -22,6 +22,7 @@ import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 import { Article } from '../types/home.types';
 import { HomeService } from '../services/HomeService';
+import { Footer } from '../components/Footer';  
 
 const HORIZONTAL_PADDING = 16;
 
@@ -406,6 +407,7 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articl
             </View>
           ))}
         </View>
+        <Footer />
       </ScrollView>
 
       {/* WhatsApp FAB */}
