@@ -115,7 +115,7 @@ android {
     applicationVariants.all { variant ->
         variant.outputs.each { output ->
             if (variant.buildType.name == "release") {
-                output.outputFileName = "ClarityDesk.apk"
+                output.outputFileName = "TheClarityDesk.apk"
             }
         }
     }

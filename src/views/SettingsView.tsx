@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
+import { Footer } from '../components/Footer';
 
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
@@ -377,6 +378,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onNavigate }) => {
 				<Icon name="logo-whatsapp" size={28} color={Colors.white} />
 			</TouchableOpacity>
 
+			<Footer />
 		</View>
 	);
 };

@@ -17,6 +17,7 @@ import { Typography } from '../components/Typography';
 import { FilterChips } from '../components/FilterChips';
 import { SearchBar } from '../components/SearchBar';
 import { SearchModal } from '../components/SearchModal';
+import { Footer } from '../components/Footer';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 
@@ -230,6 +231,8 @@ export const DataSojoView: React.FC<DataSojoViewProps> = ({ onBack, onArticlePre
         onClose={() => setShowSearchModal(false)}
         source="dataSojo"
       />
+
+      <Footer />
     </View>
   );
 };

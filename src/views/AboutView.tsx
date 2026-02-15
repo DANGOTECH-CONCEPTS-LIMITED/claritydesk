@@ -15,6 +15,7 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { Typography } from '../components/Typography';
 import { SearchModal } from '../components/SearchModal';
+import { Footer } from '../components/Footer';
 import { useTheme } from '../utils/ThemeContext';
 
 const HORIZONTAL_PADDING = 16;
@@ -339,6 +340,8 @@ export const AboutView: React.FC<AboutViewProps> = ({ onBack: _onBack }) => {
         visible={showSearchModal}
         onClose={() => setShowSearchModal(false)}
       />
+
+      <Footer />
     </View>
   );
 };

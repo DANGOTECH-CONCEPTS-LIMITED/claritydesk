@@ -8,6 +8,7 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
 import { SearchBar } from '../components/SearchBar';
 import { SearchModal } from '../components/SearchModal';
+import { Footer } from '../components/Footer';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 
@@ -72,6 +73,8 @@ export const FCPoiliticsView: React.FC<FCPoiliticsViewProps> = ({ onBack }) => {
         visible={showSearchModal}
         onClose={() => setShowSearchModal(false)}
       />
+
+      <Footer />
     </View>
   );
 };

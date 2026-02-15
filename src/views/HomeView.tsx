@@ -20,6 +20,7 @@ import { SearchBar } from '../components/SearchBar';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 import { SearchModal } from '../components/SearchModal';
+import { Footer } from '../components/Footer';
 import { Article } from '../types/home.types';
 
 const { width } = Dimensions.get('window');
@@ -433,6 +434,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
         onClose={() => setShowSearchModal(false)}
         onArticlePress={onArticlePress || actions.handleArticlePress}
       />
+
+      <Footer />
     </View>
   );
 };

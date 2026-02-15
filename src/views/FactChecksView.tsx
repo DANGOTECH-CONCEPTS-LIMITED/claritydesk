@@ -17,6 +17,7 @@ import { Typography } from '../components/Typography';
 import { FilterChips } from '../components/FilterChips';
 import { SearchBar } from '../components/SearchBar';
 import { SearchModal } from '../components/SearchModal';
+import { Footer } from '../components/Footer';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 import { Article } from '../types/home.types';
@@ -219,6 +220,8 @@ export const FactChecksView: React.FC<FactChecksViewProps> = ({ onBack, onArticl
         onArticlePress={onArticlePress}
         source="factChecks"
       />
+
+      <Footer />
     </View>
   );
 };
