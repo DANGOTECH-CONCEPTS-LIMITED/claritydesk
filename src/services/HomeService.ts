@@ -25,7 +25,7 @@ export class HomeService extends BaseService {
       if (articles.length > 0) {
         console.log('✅ SUCCESS: Using REAL API data');
         console.log(`📊 Fetched ${articles.length} articles from GraphQL`);
-        console.log('📰 First article:', articles[0].title);
+        console.log('📰 Articles:', articles);
         
         // Cache the fresh data
         if (useCache) {

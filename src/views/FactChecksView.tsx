@@ -3,7 +3,7 @@
  * Displays all fact-check articles in a 2-column grid with category filters
  */
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   View,
   StyleSheet,
@@ -33,8 +33,6 @@ interface FactChecksViewProps {
   onArticlePress?: (articleId: string) => void;
   initialFilter?: string;
 }
-
-const CATEGORIES = ['All', 'FC Politics', 'FC Health', 'FC Education', 'FC Other'];
 
 const VerdictBadge: React.FC<{ verdict: Article['verdict'] }> = ({ verdict }) => {
   const bgColor =
@@ -121,6 +119,17 @@ export const FactChecksView: React.FC<FactChecksViewProps> = ({ onBack, onArticl
     load();
   }, []);
 
+  // Dynamically generate categories from articles
+  const categories = useMemo(() => {
+    const uniqueCategories = new Set<string>();
+    articles.forEach(article => {
+      if (article.category) {
+        uniqueCategories.add(article.category);
+      }
+    });
+    return ['All', ...Array.from(uniqueCategories).sort()];
+  }, [articles]);
+
   const filteredArticles =
     activeCategory === 'All'
       ? articles
@@ -167,7 +176,7 @@ export const FactChecksView: React.FC<FactChecksViewProps> = ({ onBack, onArticl
         {/* Title */}
         <View style={styles.titleSection}>
           <Typography variant="h3" color={themeColors.text.primary} style={styles.title}>
-            FACT-CHECKS
+            {activeCategory === 'All' ? 'ALL ARTICLES' : activeCategory.toUpperCase()}
           </Typography>
           <Typography variant="span" color={themeColors.text.muted} style={styles.articleCount}>
             {filteredArticles.length} articles
@@ -180,7 +189,7 @@ export const FactChecksView: React.FC<FactChecksViewProps> = ({ onBack, onArticl
         {/* Category Filters */}
         <View style={styles.filtersSection}>
           <FilterChips
-            filters={CATEGORIES}
+            filters={categories}
             activeFilter={activeCategory}
             onFilterPress={setActiveCategory}
           />

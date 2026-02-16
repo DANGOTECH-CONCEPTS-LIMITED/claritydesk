@@ -99,6 +99,7 @@ const SOCIAL_ICONS = [
 interface FactCheckDetailViewProps {
   articleId: string;
   onBack: () => void;
+  onArticlePress?: (articleId: string) => void;
 }
 
 const VerdictBadge: React.FC<{ verdict: Article['verdict']; large?: boolean; colors?: typeof Colors }> = ({
@@ -128,12 +129,13 @@ const VerdictBadge: React.FC<{ verdict: Article['verdict']; large?: boolean; col
   );
 };
 
-export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articleId, onBack }) => {
+export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articleId, onBack, onArticlePress }) => {
   const { colors: themeColors } = useTheme();
   const [article, setArticle] = useState<Article | null>(null);
   const [allArticles, setAllArticles] = useState<Article[]>([]);
   const [showSearchModal, setShowSearchModal] = useState(false);
   const homeServiceRef = useRef(new HomeService());
+  const scrollViewRef = useRef<ScrollView>(null);
 
   useEffect(() => {
     const load = async () => {
@@ -146,6 +148,11 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articl
       }
     };
     load();
+  }, [articleId]);
+
+  // Scroll to top when article changes
+  useEffect(() => {
+    scrollViewRef.current?.scrollTo({ y: 0, animated: true });
   }, [articleId]);
 
   const detail = ARTICLE_DETAILS[articleId] || ARTICLE_DETAILS['2'];
@@ -169,7 +176,9 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articl
   };
 
   // Get related articles (same category, different id)
-  const relatedArticles = allArticles.filter(a => a.id !== articleId).slice(0, 2);
+  const relatedArticles = allArticles
+    .filter(a => a.id !== articleId && a.category === article?.category)
+    .slice(0, 2);
 
   const verdictBorderColor =
     article?.verdict === 'False'
@@ -258,6 +267,7 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articl
       </View>
 
       <ScrollView
+        ref={scrollViewRef}
         style={styles.scrollView}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
@@ -268,7 +278,7 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articl
         <View style={styles.articleHeader}>
           <View style={styles.categoryTag}>
             <Typography variant="span" color={Colors.white} style={styles.categoryText}>
-              Fact-Checks
+              {article.category}
             </Typography>
           </View>
 
@@ -383,7 +393,12 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articl
           </Typography>
 
           {relatedArticles.map(ra => (
-            <View key={ra.id} style={dynamicStyles.relatedCard}>
+            <TouchableOpacity 
+              key={ra.id} 
+              style={dynamicStyles.relatedCard}
+              onPress={() => onArticlePress?.(ra.id)}
+              activeOpacity={0.8}
+            >
               {ra.imageUrl ? (
                 <Image source={{ uri: ra.imageUrl }} style={styles.relatedImage} />
               ) : (
@@ -392,7 +407,7 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articl
               <View style={styles.relatedContent}>
                 <View style={styles.relatedTag}>
                   <Typography variant="span" color={Colors.white} style={styles.relatedTagText}>
-                    Fact-Checks
+                    {ra.category}
                   </Typography>
                 </View>
                 <Typography
@@ -404,7 +419,7 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articl
                   {ra.title}
                 </Typography>
               </View>
-            </View>
+            </TouchableOpacity>
           ))}
         </View>
         <Footer />
@@ -433,7 +448,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    paddingBottom: 80,
+    paddingBottom: 0,
   },
 
   // Search

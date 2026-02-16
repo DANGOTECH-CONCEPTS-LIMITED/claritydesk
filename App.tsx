@@ -89,7 +89,9 @@ function AppContent() {
   const { isOffline } = useNetworkStatus();
   const [showSplash, setShowSplash] = useState(true);
   const [currentScreen, setCurrentScreen] = useState<Screen>('home');
+  const [previousScreen, setPreviousScreen] = useState<Screen>('home'); // Track previous screen for back navigation
   const [selectedArticleId, setSelectedArticleId] = useState<string | null>(null);
+  const [articleHistory, setArticleHistory] = useState<string[]>([]); // Track article navigation history
   const [activeTab, setActiveTab] = useState<TabName>('home');
   const [selectedDocument, setSelectedDocument] = useState<any>(null);
   const [selectedDataSojoArticle, setSelectedDataSojoArticle] = useState<any>(null);
@@ -253,13 +255,32 @@ function AppContent() {
   };
 
   const handleArticlePress = (articleId: string) => {
+    // Only update previousScreen if we're not already on detail view
+    if (currentScreen !== 'factCheckDetail') {
+      setPreviousScreen(currentScreen);
+      setArticleHistory([]); // Reset article history when coming from a list view
+    } else {
+      // Add current article to history when navigating from one article to another
+      if (selectedArticleId) {
+        setArticleHistory(prev => [...prev, selectedArticleId]);
+      }
+    }
     setSelectedArticleId(articleId);
     setCurrentScreen('factCheckDetail');
   };
 
   const handleBackToFactChecks = () => {
-    setSelectedArticleId(null);
-    setCurrentScreen('factChecks');
+    // If there's article history, go back to previous article
+    if (articleHistory.length > 0) {
+      const previousArticleId = articleHistory[articleHistory.length - 1];
+      setArticleHistory(prev => prev.slice(0, -1)); // Remove last article from history
+      setSelectedArticleId(previousArticleId);
+      // Stay on factCheckDetail screen
+    } else {
+      // No article history, go back to list view
+      setSelectedArticleId(null);
+      setCurrentScreen(previousScreen); // Go back to previous screen
+    }
   };
 
   const handleBackToHome = () => {
@@ -333,6 +354,7 @@ function AppContent() {
           <FactCheckDetailView
             articleId={selectedArticleId}
             onBack={handleBackToFactChecks}
+            onArticlePress={handleArticlePress}
           />
         ) : (
           <FactChecksView onBack={handleBackToHome} initialFilter={factCheckFilter} />
@@ -397,9 +419,6 @@ function AppContent() {
         return <HomeView 
           onViewAll={handleViewAllFactChecks} 
           onArticlePress={handleArticlePress}
-          onViewAllExplainers={() => setCurrentScreen('explainers')}
-          onViewDataSojo={handleViewAllDataSojo}
-          onDataSojoPress={handleDataSojoPress}
         />;
     }
   };

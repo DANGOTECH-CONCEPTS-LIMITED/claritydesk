@@ -1,6 +1,6 @@
 /**
  * Home View Component
- * Multi-section feed: Fact-Checks, Explainers, Data | Sojo
+ * Dynamic feed displaying categorized articles from backend
  */
 
 import React from 'react';
@@ -10,7 +10,6 @@ import {
   ScrollView,
   TouchableOpacity,
   Image,
-  Dimensions,
   Linking,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
@@ -23,10 +22,7 @@ import { SearchModal } from '../components/SearchModal';
 import { Footer } from '../components/Footer';
 import { Article } from '../types/home.types';
 
-const { width } = Dimensions.get('window');
 const HORIZONTAL_PADDING = 16;
-const GRID_GAP = 14;
-const GRID_CARD_WIDTH = (width - HORIZONTAL_PADDING * 2 - GRID_GAP) / 2;
 
 // --- Shared sub-components ---
 
@@ -184,95 +180,33 @@ const ArticleListItem: React.FC<{
   </TouchableOpacity>
 );
 
-// --- Mock data for Explainers and Data | Sojo sections ---
-
-type ExplainerItem = {
-  id: string;
-  title: string;
-  date: string;
-  readTime: string;
-  imageUrl: string;
-  excerpt?: string;
-};
-
-const EXPLAINER_ARTICLES: ExplainerItem[] = [
-  {
-    id: 'ex1',
-    title: 'Understanding Inflation: How It Affects Your Daily Life',
-    date: 'Feb 4, 2026',
-    readTime: '8 min read',
-    imageUrl:
-      'https://images.unsplash.com/photo-1520607162513-77705c0f0d4a?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 'ex2',
-    title: 'How to Verify Information During Election Season',
-    date: 'Jan 31, 2026',
-    readTime: '7 min read',
-    excerpt: 'Essential tips for identifying misinformation...',
-    imageUrl:
-      'https://images.unsplash.com/photo-1517430816045-df4b7de11d1d?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 'ex3',
-    title: "Understanding Electoral Systems: A Beginner's Guide",
-    date: 'Jan 29, 2026',
-    readTime: '9 min read',
-    excerpt: 'Learn about different voting systems and how they work...',
-    imageUrl:
-      'https://images.unsplash.com/photo-1573497491765-dccce02c3021?auto=format&fit=crop&w=800&q=80',
-  },
-];
-
-type DataSojoItem = {
-  id: string;
-  title: string;
-  date: string;
-  readTime: string;
-  imageUrl: string;
-};
-
-const DATA_SOJO_ARTICLES: DataSojoItem[] = [
-  {
-    id: 'ds1',
-    title: 'Analyzing Government Budget Allocations 2026',
-    date: 'Feb 2, 2026',
-    readTime: '10 min read',
-    imageUrl:
-      'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 'ds2',
-    title: 'Education Spending by Region: A Data Analysis',
-    date: 'Jan 28, 2026',
-    readTime: '8 min read',
-    imageUrl:
-      'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=800&q=80',
-  },
-];
-
 // --- Main Component ---
 
 interface HomeViewProps {
   onViewAll?: () => void;
   onArticlePress?: (articleId: string) => void;
-  onViewAllExplainers?: () => void;
-  onViewDataSojo?: () => void;
-  onDataSojoPress?: (article: any) => void;
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
   onViewAll,
   onArticlePress,
-  onViewAllExplainers,
-  onViewDataSojo,
-  onDataSojoPress,
 }) => {
   const { data, actions } = useHome();
   const { darkMode, colors: themeColors } = useTheme();
   const [showSearchModal, setShowSearchModal] = React.useState(false);
 
-  const factCheckList = data.articles.slice(1, 3);
+  // Group articles by category
+  const articlesByCategory = React.useMemo(() => {
+    const grouped: { [key: string]: Article[] } = {};
+    data.articles.forEach(article => {
+      const category = article.category || 'Uncategorized';
+      if (!grouped[category]) {
+        grouped[category] = [];
+      }
+      grouped[category].push(article);
+    });
+    return grouped;
+  }, [data.articles]);
 
   const openWhatsApp = () => {
     const phone = '256726313565';
@@ -299,128 +233,40 @@ export const HomeView: React.FC<HomeViewProps> = ({
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {/* ===== FACT-CHECKS SECTION ===== */}
-        <SectionHeader
-          title="FACT-CHECKS"
-          onViewAll={onViewAll || actions.handleViewAll}
-          titleColor={themeColors.text.primary}
-        />
-
-        {data.featuredArticle && (
-          <FeaturedCard
-            article={data.featuredArticle}
-            categoryLabel="Fact-Checks"
-            onPress={onArticlePress || actions.handleArticlePress}
-            cardStyle={cardBg}
-            titleColor={themeColors.text.primary}
-          />
-        )}
-
-        {factCheckList.map(article => (
-          <ArticleListItem
-            key={article.id}
-            article={article}
-            categoryLabel="Fact-Checks"
-            onPress={onArticlePress || actions.handleArticlePress}
-            cardStyle={cardBg}
-            titleColor={themeColors.text.primary}
-            mutedColor={themeColors.text.muted}
-          />
-        ))}
-
-        {/* ===== EXPLAINERS SECTION ===== */}
-        <View style={styles.explainersSection}>
-          <SectionHeader
-            title="EXPLAINERS"
-            onViewAll={onViewAllExplainers || (() => {})}
-            light
-          />
-
-          <FeaturedCard
-            article={{
-              id: EXPLAINER_ARTICLES[0].id,
-              title: EXPLAINER_ARTICLES[0].title,
-              category: 'Explainers',
-              verdict: 'Unverified',
-              date: EXPLAINER_ARTICLES[0].date,
-              readTime: EXPLAINER_ARTICLES[0].readTime,
-              source: '',
-              imageColor: '#5A7D9A',
-              imageUrl: EXPLAINER_ARTICLES[0].imageUrl,
-            }}
-            categoryLabel="Explainers"
-            categoryColor={Colors.accent}
-            onPress={() => {}}
-            cardStyle={cardBg}
-            titleColor={themeColors.text.primary}
-          />
-
-          {EXPLAINER_ARTICLES.slice(1).map(item => (
-            <ArticleListItem
-              key={item.id}
-              article={{
-                id: item.id,
-                title: item.title,
-                category: 'Explainers',
-                verdict: 'Unverified',
-                date: item.date,
-                readTime: item.readTime,
-                source: '',
-                imageColor: '#5A7D9A',
-                imageUrl: item.imageUrl,
-                excerpt: item.excerpt,
-              }}
-              categoryLabel="Explainers"
-              categoryColor={Colors.accent}
-              onPress={() => {}}
-              cardStyle={cardBg}
+        {/* ===== ARTICLES BY CATEGORY ===== */}
+        {Object.entries(articlesByCategory).map(([category, articles], index) => (
+          <View key={category} style={index > 0 ? styles.categorySection : undefined}>
+            <SectionHeader
+              title={category.toUpperCase()}
+              onViewAll={onViewAll || actions.handleViewAll}
               titleColor={themeColors.text.primary}
-              mutedColor={themeColors.text.muted}
             />
-          ))}
-        </View>
 
-        {/* ===== DATA | SOJO SECTION ===== */}
-        <SectionHeader
-          title="DATA | SOJO"
-          onViewAll={onViewDataSojo || (() => {})}
-          titleColor={themeColors.text.primary}
-        />
+            {/* Featured article (first in category) */}
+            {articles.length > 0 && (
+              <FeaturedCard
+                article={articles[0]}
+                categoryLabel={category}
+                onPress={onArticlePress || actions.handleArticlePress}
+                cardStyle={cardBg}
+                titleColor={themeColors.text.primary}
+              />
+            )}
 
-        <View style={styles.gridContainer}>
-          {DATA_SOJO_ARTICLES.map(item => (
-            <TouchableOpacity
-              key={item.id}
-              style={[styles.gridCard, cardBg, { borderColor }]}
-              activeOpacity={0.85}
-              onPress={onDataSojoPress ? () => onDataSojoPress(item) : undefined}
-            >
-              <Image source={{ uri: item.imageUrl }} style={styles.gridCardImage} />
-              <View style={styles.gridCardContent}>
-                <CategoryTag label="Data | Sojo" />
-                <Typography
-                  variant="p"
-                  color={themeColors.text.primary}
-                  style={styles.gridCardTitle}
-                  numberOfLines={2}
-                >
-                  {item.title}
-                </Typography>
-                <MetadataRow date={item.date} readTime={item.readTime} mutedColor={themeColors.text.muted} />
-                <TouchableOpacity
-                  style={styles.viewDetailsButton}
-                  onPress={onDataSojoPress ? () => onDataSojoPress(item) : undefined}
-                  activeOpacity={0.7}
-                >
-                  <Typography variant="span" color={Colors.accent} style={styles.viewDetailsText}>
-                    View Details
-                  </Typography>
-                  <Icon name="chevron-forward" size={16} color={Colors.accent} />
-                </TouchableOpacity>
-              </View>
-            </TouchableOpacity>
-          ))}
-        </View>
+            {/* Rest of the articles in list format */}
+            {articles.slice(1).map(article => (
+              <ArticleListItem
+                key={article.id}
+                article={article}
+                categoryLabel={category}
+                onPress={onArticlePress || actions.handleArticlePress}
+                cardStyle={cardBg}
+                titleColor={themeColors.text.primary}
+                mutedColor={themeColors.text.muted}
+              />
+            ))}
+          </View>
+        ))}
 
         <Footer />
       </ScrollView>
@@ -449,7 +295,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    paddingBottom: 80,
+    paddingBottom: 0,
   },
 
   // Search
@@ -460,11 +306,9 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
   },
 
-  // Explainers Section
-  explainersSection: {
-    backgroundColor: '#44ADB5',
-    paddingVertical: 4,
-    marginTop: 10,
+  // Category Section
+  categorySection: {
+    marginTop: 20,
   },
 
   // Section Header
@@ -610,50 +454,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginTop: 4,
-  },
-
-  // Grid (Data | Sojo)
-  gridContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    paddingHorizontal: HORIZONTAL_PADDING,
-    gap: GRID_GAP,
-  },
-  gridCard: {
-    width: GRID_CARD_WIDTH,
-    backgroundColor: Colors.white,
-    borderRadius: 14,
-    overflow: 'hidden',
-    borderWidth: 0.5,
-    borderColor: '#E0E0E0',
-    elevation: 2,
-    shadowColor: Colors.black,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-  },
-  gridCardImage: {
-    width: '100%',
-    height: 120,
-  },
-  gridCardContent: {
-    padding: 12,
-    gap: 8,
-  },
-  gridCardTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    lineHeight: 20,
-  },
-  viewDetailsButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginTop: 8,
-  },
-  viewDetailsText: {
-    fontSize: 12,
-    fontWeight: '600',
   },
 
   // FAB
