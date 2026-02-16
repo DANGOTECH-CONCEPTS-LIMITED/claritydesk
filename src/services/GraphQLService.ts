@@ -100,6 +100,11 @@ const GET_POSTS_QUERY = `
             sourceUrl
           }
         }
+        author {
+        node {
+          name
+        }
+      }
       }
       pageInfo {
         hasNextPage
