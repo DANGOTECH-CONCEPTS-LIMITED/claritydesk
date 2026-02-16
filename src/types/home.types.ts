@@ -21,10 +21,12 @@ export interface HomeData {
   featuredArticle: Article | null;
   searchQuery: string;
   loading: boolean;
+  refreshing: boolean;
 }
 
 export interface HomeActions {
   handleSearch: (query: string) => void;
   handleViewAll: () => void;
   handleArticlePress: (articleId: string) => void;
+  handleRefresh: () => Promise<void>;
 }

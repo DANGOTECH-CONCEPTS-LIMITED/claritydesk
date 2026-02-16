@@ -12,22 +12,40 @@ import { HomeService } from '../services/HomeService';
 export function useHome(): { data: HomeData; actions: HomeActions } {
   const [articles, setArticles] = useState<Article[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true); // True for initial load
+  const [refreshing, setRefreshing] = useState(false); // Separate state for pull-to-refresh
 
   const homeServiceRef = useRef(new HomeService());
 
-  useEffect(() => {
-    const loadArticles = async () => {
+  const loadArticles = async (isRefresh: boolean = false) => {
+    if (isRefresh) {
+      setRefreshing(true);
+    } else {
       setLoading(true);
-      try {
-        // Use cached version to support offline viewing
-        const result = await homeServiceRef.current.fetchArticlesWithCache(true);
-        setArticles(result);
-      } finally {
+    }
+    
+    try {
+      // Use cached version to support offline viewing
+      // This returns cached data immediately if available
+      const result = await homeServiceRef.current.fetchArticlesWithCache(true);
+      setArticles(result);
+    } catch (error) {
+      console.error('Failed to load articles:', error);
+    } finally {
+      if (isRefresh) {
+        setRefreshing(false);
+      } else {
         setLoading(false);
       }
-    };
+    }
+  };
+
+  useEffect(() => {
     loadArticles();
+  }, []);
+
+  const handleRefresh = useCallback(async () => {
+    await loadArticles(true);
   }, []);
 
   const featuredArticle = articles.length > 0 ? articles[0] : null;
@@ -49,12 +67,14 @@ export function useHome(): { data: HomeData; actions: HomeActions } {
     featuredArticle,
     searchQuery,
     loading,
+    refreshing,
   };
 
   const actions: HomeActions = {
     handleSearch,
     handleViewAll,
     handleArticlePress,
+    handleRefresh,
   };
 
   return { data, actions };

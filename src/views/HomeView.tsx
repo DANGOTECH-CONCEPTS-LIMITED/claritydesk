@@ -11,6 +11,7 @@ import {
   TouchableOpacity,
   Image,
   Linking,
+  RefreshControl,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { useHome } from '../hooks/useHome';
@@ -21,6 +22,7 @@ import { useTheme } from '../utils/ThemeContext';
 import { SearchModal } from '../components/SearchModal';
 import { Footer } from '../components/Footer';
 import { Article } from '../types/home.types';
+import { HomeScreenSkeleton } from '../components/SkeletonLoader';
 
 const HORIZONTAL_PADDING = 16;
 
@@ -232,43 +234,58 @@ export const HomeView: React.FC<HomeViewProps> = ({
         style={styles.scrollView}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={data.refreshing}
+            onRefresh={actions.handleRefresh}
+            tintColor={themeColors.text.muted}
+            colors={[Colors.primary]}
+          />
+        }
       >
-        {/* ===== ARTICLES BY CATEGORY ===== */}
-        {Object.entries(articlesByCategory).map(([category, articles], index) => (
-          <View key={category} style={index > 0 ? styles.categorySection : undefined}>
-            <SectionHeader
-              title={category.toUpperCase()}
-              onViewAll={onViewAll || actions.handleViewAll}
-              titleColor={themeColors.text.primary}
-            />
+        {/* Show skeleton loader only on initial load with no cached data */}
+        {data.loading && data.articles.length === 0 ? (
+          <HomeScreenSkeleton />
+        ) : (
+          <>
+            {/* ===== ARTICLES BY CATEGORY ===== */}
+            {Object.entries(articlesByCategory).map(([category, articles], index) => (
+              <View key={category} style={index > 0 ? styles.categorySection : undefined}>
+                <SectionHeader
+                  title={category.toUpperCase()}
+                  onViewAll={onViewAll || actions.handleViewAll}
+                  titleColor={themeColors.text.primary}
+                />
 
-            {/* Featured article (first in category) */}
-            {articles.length > 0 && (
-              <FeaturedCard
-                article={articles[0]}
-                categoryLabel={category}
-                onPress={onArticlePress || actions.handleArticlePress}
-                cardStyle={cardBg}
-                titleColor={themeColors.text.primary}
-              />
-            )}
+                {/* Featured article (first in category) */}
+                {articles.length > 0 && (
+                  <FeaturedCard
+                    article={articles[0]}
+                    categoryLabel={category}
+                    onPress={onArticlePress || actions.handleArticlePress}
+                    cardStyle={cardBg}
+                    titleColor={themeColors.text.primary}
+                  />
+                )}
 
-            {/* Rest of the articles in list format */}
-            {articles.slice(1).map(article => (
-              <ArticleListItem
-                key={article.id}
-                article={article}
-                categoryLabel={category}
-                onPress={onArticlePress || actions.handleArticlePress}
-                cardStyle={cardBg}
-                titleColor={themeColors.text.primary}
-                mutedColor={themeColors.text.muted}
-              />
+                {/* Rest of the articles in list format */}
+                {articles.slice(1).map(article => (
+                  <ArticleListItem
+                    key={article.id}
+                    article={article}
+                    categoryLabel={category}
+                    onPress={onArticlePress || actions.handleArticlePress}
+                    cardStyle={cardBg}
+                    titleColor={themeColors.text.primary}
+                    mutedColor={themeColors.text.muted}
+                  />
+                ))}
+              </View>
             ))}
-          </View>
-        ))}
 
-        <Footer />
+            <Footer />
+          </>
+        )}
       </ScrollView>
 
       {/* WhatsApp FAB */}

@@ -22,7 +22,8 @@ import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 import { Article } from '../types/home.types';
 import { HomeService } from '../services/HomeService';
-import { Footer } from '../components/Footer';  
+import { Footer } from '../components/Footer';
+import { ArticleDetailSkeleton } from '../components/SkeletonLoader';
 
 const HORIZONTAL_PADDING = 16;
 
@@ -134,17 +135,23 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articl
   const [article, setArticle] = useState<Article | null>(null);
   const [allArticles, setAllArticles] = useState<Article[]>([]);
   const [showSearchModal, setShowSearchModal] = useState(false);
+  const [loading, setLoading] = useState(true);
   const homeServiceRef = useRef(new HomeService());
   const scrollViewRef = useRef<ScrollView>(null);
 
   useEffect(() => {
     const load = async () => {
-      // Use cached version to support offline viewing
-      const articles = await homeServiceRef.current.fetchArticlesWithCache(true);
-      setAllArticles(articles);
-      const found = articles.find(a => a.id === articleId);
-      if (found) {
-        setArticle(found);
+      setLoading(true);
+      try {
+        // Use cached version to support offline viewing
+        const articles = await homeServiceRef.current.fetchArticlesWithCache(true);
+        setAllArticles(articles);
+        const found = articles.find(a => a.id === articleId);
+        if (found) {
+          setArticle(found);
+        }
+      } finally {
+        setLoading(false);
       }
     };
     load();
@@ -230,14 +237,6 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articl
     },
   });
 
-  if (!article) {
-    return (
-      <View style={[dynamicStyles.container, styles.loadingContainer]}>
-        <Typography variant="p" color={themeColors.text.muted}>Loading...</Typography>
-      </View>
-    );
-  }
-
   return (
     <View style={dynamicStyles.container}>
       {/* Search Bar - Fixed */}
@@ -272,23 +271,27 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articl
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.thinDivider} />
+        {loading && !article ? (
+          <ArticleDetailSkeleton />
+        ) : article ? (
+          <>
+            <View style={styles.thinDivider} />
 
-        {/* Category Tag */}
-        <View style={styles.articleHeader}>
-          <View style={styles.categoryTag}>
-            <Typography variant="span" color={Colors.white} style={styles.categoryText}>
-              {article.category}
-            </Typography>
-          </View>
+            {/* Category Tag */}
+            <View style={styles.articleHeader}>
+              <View style={styles.categoryTag}>
+                <Typography variant="span" color={Colors.white} style={styles.categoryText}>
+                  {article.category}
+                </Typography>
+              </View>
 
-          {/* Title */}
-          <Typography variant="h2" color={themeColors.text.primary} style={styles.articleTitle}>
-            {article.title}
-          </Typography>
+              {/* Title */}
+              <Typography variant="h2" color={themeColors.text.primary} style={styles.articleTitle}>
+                {article.title}
+              </Typography>
 
-          {/* Author & Meta */}
-          <View style={styles.metaRow}>
+              {/* Author & Meta */}
+              <View style={styles.metaRow}>
             <Typography variant="span" color={themeColors.text.muted} style={styles.metaText}>
               By {detail.author}
             </Typography>
@@ -423,6 +426,8 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articl
           ))}
         </View>
         <Footer />
+          </>
+        ) : null}
       </ScrollView>
 
       {/* WhatsApp FAB */}

@@ -22,6 +22,7 @@ import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 import { Article } from '../types/home.types';
 import { HomeService } from '../services/HomeService';
+import { FactChecksGridSkeleton } from '../components/SkeletonLoader';
 
 const { width } = Dimensions.get('window');
 const CARD_GAP = 12;
@@ -102,6 +103,7 @@ export const FactChecksView: React.FC<FactChecksViewProps> = ({ onBack, onArticl
   const [articles, setArticles] = useState<Article[]>([]);
   const [activeCategory, setActiveCategory] = useState(initialFilter || 'All');
   const [showSearchModal, setShowSearchModal] = useState(false);
+  const [loading, setLoading] = useState(true);
   const homeServiceRef = useRef(new HomeService());
 
   useEffect(() => {
@@ -112,9 +114,14 @@ export const FactChecksView: React.FC<FactChecksViewProps> = ({ onBack, onArticl
 
   useEffect(() => {
     const load = async () => {
-      // Use cached version to support offline viewing
-      const result = await homeServiceRef.current.fetchArticlesWithCache(true);
-      setArticles(result);
+      setLoading(true);
+      try {
+        // Use cached version to support offline viewing
+        const result = await homeServiceRef.current.fetchArticlesWithCache(true);
+        setArticles(result);
+      } finally {
+        setLoading(false);
+      }
     };
     load();
   }, []);
@@ -199,18 +206,22 @@ export const FactChecksView: React.FC<FactChecksViewProps> = ({ onBack, onArticl
         <View style={[styles.divider, { backgroundColor: themeColors.background.tertiary }]} />
 
         {/* Article Grid */}
-        <View style={styles.grid}>
-          {filteredArticles.map(article => (
-            <ArticleCard
-              key={article.id}
-              article={article}
-              onPress={onArticlePress || (() => {})}
-              cardStyle={cardBg}
-              titleColor={themeColors.text.primary}
-              mutedColor={themeColors.text.muted}
-            />
-          ))}
-        </View>
+        {loading && articles.length === 0 ? (
+          <FactChecksGridSkeleton />
+        ) : (
+          <View style={styles.grid}>
+            {filteredArticles.map(article => (
+              <ArticleCard
+                key={article.id}
+                article={article}
+                onPress={onArticlePress || (() => {})}
+                cardStyle={cardBg}
+                titleColor={themeColors.text.primary}
+                mutedColor={themeColors.text.muted}
+              />
+            ))}
+          </View>
+        )}
         <Footer />
       </ScrollView>
 
