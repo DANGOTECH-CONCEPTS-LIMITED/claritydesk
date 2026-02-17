@@ -23,6 +23,7 @@ import { SearchModal } from '../components/SearchModal';
 import { Footer } from '../components/Footer';
 import { Article } from '../types/home.types';
 import { HomeScreenSkeleton } from '../components/SkeletonLoader';
+import { useBookmarks } from '../hooks/useBookmarks';
 
 const HORIZONTAL_PADDING = 16;
 
@@ -105,7 +106,10 @@ const FeaturedCard: React.FC<{
   onPress: (id: string) => void;
   cardStyle?: object;
   titleColor?: string;
-}> = ({ article, categoryLabel, categoryColor, onPress, cardStyle, titleColor }) => (
+  bookmarked?: boolean;
+  onBookmark?: () => void;
+  mutedColor?: string;
+}> = ({ article, categoryLabel, categoryColor, onPress, cardStyle, titleColor, bookmarked, onBookmark, mutedColor }) => (
   <TouchableOpacity
     style={[styles.featuredCard, cardStyle]}
     onPress={() => onPress(article.id)}
@@ -126,7 +130,14 @@ const FeaturedCard: React.FC<{
       <Typography variant="p" color={titleColor || Colors.primary} style={styles.featuredTitle}>
         {article.title}
       </Typography>
-      <MetadataRow date={article.date} readTime={article.readTime} />
+      <View style={styles.listItemFooter}>
+        <MetadataRow date={article.date} readTime={article.readTime} />
+        {onBookmark && (
+          <TouchableOpacity onPress={(e) => { e.stopPropagation(); onBookmark(); }} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+            <Icon name={bookmarked ? 'bookmark' : 'bookmark-outline'} size={20} color={bookmarked ? Colors.accent : (mutedColor || Colors.text.muted)} />
+          </TouchableOpacity>
+        )}
+      </View>
     </View>
   </TouchableOpacity>
 );
@@ -140,7 +151,9 @@ const ArticleListItem: React.FC<{
   cardStyle?: object;
   titleColor?: string;
   mutedColor?: string;
-}> = ({ article, categoryLabel, categoryColor, onPress, cardStyle, titleColor, mutedColor }) => (
+  bookmarked?: boolean;
+  onBookmark?: () => void;
+}> = ({ article, categoryLabel, categoryColor, onPress, cardStyle, titleColor, mutedColor, bookmarked, onBookmark }) => (
   <TouchableOpacity
     style={[styles.listItem, cardStyle]}
     onPress={() => onPress(article.id)}
@@ -176,7 +189,9 @@ const ArticleListItem: React.FC<{
       )}
       <View style={styles.listItemFooter}>
         <MetadataRow date={article.date} readTime={article.readTime} mutedColor={mutedColor} />
-        <Icon name="bookmark-outline" size={18} color={mutedColor || Colors.text.muted} />
+        <TouchableOpacity onPress={(e) => { e.stopPropagation(); onBookmark?.(); }} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+          <Icon name={bookmarked ? 'bookmark' : 'bookmark-outline'} size={18} color={bookmarked ? Colors.accent : (mutedColor || Colors.text.muted)} />
+        </TouchableOpacity>
       </View>
     </View>
   </TouchableOpacity>
@@ -196,6 +211,19 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const { data, actions } = useHome();
   const { darkMode, colors: themeColors } = useTheme();
   const [showSearchModal, setShowSearchModal] = React.useState(false);
+  const { isBookmarked, toggleBookmark } = useBookmarks();
+
+  const handleToggleBookmark = (article: Article, category: string) => {
+    toggleBookmark({
+      id: article.id,
+      type: 'fact-check',
+      title: article.title,
+      category,
+      date: article.date,
+      imageUrl: article.imageUrl,
+      excerpt: article.excerpt,
+    });
+  };
 
   // Group articles by category
   const articlesByCategory = React.useMemo(() => {
@@ -265,6 +293,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     onPress={onArticlePress || actions.handleArticlePress}
                     cardStyle={cardBg}
                     titleColor={themeColors.text.primary}
+                    bookmarked={isBookmarked(articles[0].id, 'fact-check')}
+                    onBookmark={() => handleToggleBookmark(articles[0], category)}
+                    mutedColor={themeColors.text.muted}
                   />
                 )}
 
@@ -278,6 +309,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     cardStyle={cardBg}
                     titleColor={themeColors.text.primary}
                     mutedColor={themeColors.text.muted}
+                    bookmarked={isBookmarked(article.id, 'fact-check')}
+                    onBookmark={() => handleToggleBookmark(article, category)}
                   />
                 ))}
               </View>

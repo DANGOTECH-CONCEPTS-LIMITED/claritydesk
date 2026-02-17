@@ -12,7 +12,10 @@ const GRAPHQL_ENDPOINT = 'https://claritydesk.dangotechconcepts.com/graphql';
 const executeGraphQL = async <T>(query: string, variables?: any): Promise<T> => {
   try {
     console.log('📡 Sending GraphQL request to:', GRAPHQL_ENDPOINT);
-    
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 10000);
+
     const response = await fetch(GRAPHQL_ENDPOINT, {
       method: 'POST',
       headers: {
@@ -22,7 +25,10 @@ const executeGraphQL = async <T>(query: string, variables?: any): Promise<T> => 
         query,
         variables: variables || {},
       }),
+      signal: controller.signal,
     });
+
+    clearTimeout(timeoutId);
 
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
@@ -36,8 +42,12 @@ const executeGraphQL = async <T>(query: string, variables?: any): Promise<T> => 
     }
 
     return result.data as T;
-  } catch (error) {
-    console.error('❌ GraphQL request failed:', error);
+  } catch (error: any) {
+    if (error?.name === 'AbortError') {
+      console.log('⏱️ GraphQL request timed out (device may be offline)');
+    } else {
+      console.log('❌ GraphQL request failed:', error?.message || error);
+    }
     throw error;
   }
 };
@@ -152,7 +162,7 @@ export const fetchGraphQLPosts = async (after: string | null = null): Promise<Gr
     const data = await executeGraphQL<GraphQLPostsResponse>(GET_POSTS_QUERY, variables);
     return data;
   } catch (error) {
-    console.error('Error fetching GraphQL posts:', error);
+    console.log('Error fetching GraphQL posts:', error);
     throw error;
   }
 };
@@ -168,7 +178,7 @@ export const fetchGraphQLPostByUri = async (uri: string): Promise<any> => {
     const data = await executeGraphQL(GET_POST_BY_URI_QUERY, variables);
     return data;
   } catch (error) {
-    console.error('Error fetching GraphQL post:', error);
+    console.log('Error fetching GraphQL post:', error);
     throw error;
   }
 };
@@ -192,7 +202,7 @@ export const fetchAllGraphQLPosts = async (): Promise<GraphQLPost[]> => {
 
     return allPosts;
   } catch (error) {
-    console.error('Error fetching all GraphQL posts:', error);
+    console.log('Error fetching all GraphQL posts:', error);
     throw error;
   }
 };
