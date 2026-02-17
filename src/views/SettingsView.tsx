@@ -18,6 +18,7 @@ import { Footer } from '../components/Footer';
 
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
+import { useBookmarks } from '../hooks/useBookmarks';
 
 const HORIZONTAL_PADDING = 16;
 
@@ -112,7 +113,7 @@ const ToggleRow: React.FC<{
 // --- Main Component ---
 
 export const SettingsView: React.FC<SettingsViewProps> = ({ onNavigate }) => {
-
+	const { count: bookmarkCount, clearAllBookmarks } = useBookmarks();
 
 	// Notification toggles
 	const [pushNotifications, setPushNotifications] = useState(true);
@@ -176,12 +177,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onNavigate }) => {
 						iconColor={Colors.accent}
 						iconBg={darkMode ? '#1A3A3B' : '#E0F5F6'}
 						title="Saved for Offline"
-						subtitle="0 items"
+						subtitle={`${bookmarkCount} ${bookmarkCount === 1 ? 'item' : 'items'}`}
 						titleColor={themeColors.text.primary}
 						subtitleColor={themeColors.text.muted}
 						chevronColor={themeColors.text.muted}
 						hasChevron
-						onPress={() => Alert.alert('Offline', 'No saved items yet')}
+						onPress={() => handleNavItem('savedForOffline')}
 					/>
 					<View style={[styles.rowDivider, dividerColor]} />
 					<SettingRow
@@ -189,7 +190,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onNavigate }) => {
 						iconColor="#E53935"
 						title="Clear offline cache"
 						titleColor={themeColors.text.primary}
-						onPress={() => Alert.alert('Clear Cache', 'Offline cache cleared')}
+						onPress={() => {
+						if (bookmarkCount === 0) {
+							Alert.alert('Cache Empty', 'No saved items to clear.');
+							return;
+						}
+						Alert.alert('Clear Cache', 'Remove all saved items? This cannot be undone.', [
+							{ text: 'Cancel', style: 'cancel' },
+							{ text: 'Clear All', style: 'destructive', onPress: clearAllBookmarks },
+						]);
+					}}
 					/>
 				</View>
 

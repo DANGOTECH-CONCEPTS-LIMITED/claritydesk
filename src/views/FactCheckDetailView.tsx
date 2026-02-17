@@ -24,6 +24,7 @@ import { Article } from '../types/home.types';
 import { HomeService } from '../services/HomeService';
 import { Footer } from '../components/Footer';
 import { ArticleDetailSkeleton } from '../components/SkeletonLoader';
+import { useBookmarks } from '../hooks/useBookmarks';
 
 const HORIZONTAL_PADDING = 16;
 
@@ -138,6 +139,7 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articl
   const [loading, setLoading] = useState(true);
   const homeServiceRef = useRef(new HomeService());
   const scrollViewRef = useRef<ScrollView>(null);
+  const { isBookmarked, toggleBookmark } = useBookmarks();
 
   useEffect(() => {
     const load = async () => {
@@ -259,8 +261,27 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articl
           <TouchableOpacity onPress={handleShare} activeOpacity={0.7}>
             <Icon name="share-social-outline" size={22} color={themeColors.text.primary} />
           </TouchableOpacity>
-          <TouchableOpacity activeOpacity={0.7}>
-            <Icon name="bookmark-outline" size={22} color={themeColors.text.primary} />
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={() => {
+              if (article) {
+                toggleBookmark({
+                  id: article.id,
+                  type: 'fact-check',
+                  title: article.title,
+                  category: article.category,
+                  date: article.date,
+                  imageUrl: article.imageUrl,
+                  excerpt: article.excerpt,
+                });
+              }
+            }}
+          >
+            <Icon
+              name={article && isBookmarked(article.id, 'fact-check') ? 'bookmark' : 'bookmark-outline'}
+              size={22}
+              color={article && isBookmarked(article.id, 'fact-check') ? Colors.accent : themeColors.text.primary}
+            />
           </TouchableOpacity>
         </View>
       </View>

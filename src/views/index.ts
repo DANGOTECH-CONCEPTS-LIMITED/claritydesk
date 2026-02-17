@@ -22,3 +22,4 @@ export { DocumentsView } from './DocumentsView';
 export { DocumentDetailView } from './DocumentDetailView';
 export { DataSojoDetailView } from './DataSojoDetailView';
 export { WordPressPageView } from './WordPressPageView';
+export { SavedForOfflineView } from './SavedForOfflineView';

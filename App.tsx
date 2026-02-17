@@ -35,6 +35,7 @@ import { DocumentsView } from './src/views/DocumentsView';
 import { DocumentDetailView } from './src/views/DocumentDetailView';
 import { DataSojoDetailView } from './src/views/DataSojoDetailView';
 import { WordPressPageView } from './src/views/WordPressPageView';
+import { SavedForOfflineView } from './src/views/SavedForOfflineView';
 import { fetchWordPressPages, fetchWordPressPage, fetchWordPressMenus, fetchWordPressMenu, type WordPressPage, type WordPressMenu, type WordPressMenuItem } from './src/services';
 import { BottomNavbar, TabName } from './src/components/BottomNavbar';
 import { NotificationDrawer } from './src/components/NotificationDrawer';
@@ -83,7 +84,8 @@ type Screen =
   | 'policies'
   | 'contact'
   | 'settings'
-  | 'wordpressPage'; // Added for WordPress page navigation
+  | 'wordpressPage'
+  | 'savedForOffline';
 function AppContent() {
   const { darkMode, colors } = useTheme();
   const { isOffline } = useNetworkStatus();
@@ -408,12 +410,42 @@ function AppContent() {
           if (screen === 'contact') { setCurrentScreen('contact'); }
           else if (screen === 'about') { setCurrentScreen('about'); }
           else if (screen === 'policies') { setCurrentScreen('policies'); }
+          else if (screen === 'savedForOffline') { setCurrentScreen('savedForOffline'); }
           else { Alert.alert('Navigation', `Navigating to ${screen}`); }
         }} />;
-      case 'wordpressPage': // Render WordPress page view
-        return <WordPressPageView 
+      case 'savedForOffline':
+        return <SavedForOfflineView
+          onBack={() => setCurrentScreen('settings')}
+          onArticlePress={(item) => {
+            setPreviousScreen('savedForOffline');
+            switch (item.type) {
+              case 'fact-check':
+                setSelectedArticleId(item.id);
+                setCurrentScreen('factCheckDetail');
+                break;
+              case 'blog':
+                setSelectedBlogPost({ id: item.id, title: item.title, excerpt: item.excerpt || '', date: item.date, imageUrl: item.imageUrl || '' });
+                setCurrentScreen('blogDetail');
+                break;
+              case 'explainer':
+                setSelectedExplainerArticle({ id: item.id, title: item.title, excerpt: item.excerpt || '', date: item.date, imageUrl: item.imageUrl || '', category: item.category || '' });
+                setCurrentScreen('explainerDetail');
+                break;
+              case 'data-sojo':
+                setSelectedDataSojoArticle({ id: item.id, title: item.title, excerpt: item.excerpt || '', date: item.date, imageUrl: item.imageUrl || '' });
+                setCurrentScreen('dataSojoDetail');
+                break;
+              case 'document':
+                setSelectedDocument({ id: item.id, title: item.title, date: item.date });
+                setCurrentScreen('documentDetail');
+                break;
+            }
+          }}
+        />;
+      case 'wordpressPage':
+        return <WordPressPageView
           pageId={selectedWordPressPageId}
-          onBack={() => setCurrentScreen('home')} 
+          onBack={() => setCurrentScreen('home')}
         />;
       default:
         return <HomeView 
