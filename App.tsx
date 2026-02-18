@@ -106,7 +106,7 @@ function AppContent() {
   const [explainerFilter, setExplainerFilter] = useState<string | undefined>(undefined);
   const [wordpressMenuItems, setWordpressMenuItems] = useState<WordPressMenuItem[]>([]); // State for WordPress menu items data
   const [selectedWordPressPageId, setSelectedWordPressPageId] = useState<number | undefined>(undefined); // State for selected WordPress page ID
-  const [menuItems, setMenuItems] = useState<MenuItem[]>([ // Dynamic menu items state, initialized with static items
+  const menuItems: MenuItem[] = [
     { id: 'home', label: 'Home' },
     { id: 'about', label: 'About Us' },
     { id: 'fact-checks', label: 'Fact-checks', children: [
@@ -128,7 +128,7 @@ function AppContent() {
     { id: 'blog', label: 'Blog' },
     { id: 'policies', label: 'Policies' },
     { id: 'contact', label: 'Contact Us' },
-  ]);
+  ];
 
 // Fetch WordPress pages on mount and update menu items
   React.useEffect(() => {
@@ -140,21 +140,7 @@ function AppContent() {
         console.log('Fetched pages:', pages.length);
         console.log('Pages data:', pages); // Add this line to log the full pages data
         
-        // Add WordPress pages to menu items
-        const wpMenuItems = pages
-          .filter(page => page.title && page.title.rendered) // Filter valid pages with titles
-          .filter(page => {
-            const title = page.title.rendered.trim().toLowerCase();
-            // Exclude pages that match existing grouped categories (FC/EX)
-            return !title.startsWith('fc ') && !title.startsWith('ex ');
-          })
-          .map(page => ({
-            id: `wp-${page.id}`, // Prefix ID for WordPress pages
-            label: page.title.rendered,
-          }));
-        
-        setMenuItems(prev => [...prev, ...wpMenuItems]); // Append WordPress pages to existing menu items
-        console.log('Added menu items:', wpMenuItems);
+        console.log('Fetched WordPress pages (not added to menu):', pages.length);
       } catch (error) {
         console.error('Failed to fetch WordPress pages:', error);
         Alert.alert('Error', 'Failed to load WordPress pages. Check the API URL and network connection.');
