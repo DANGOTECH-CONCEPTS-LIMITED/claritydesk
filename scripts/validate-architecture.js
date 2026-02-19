@@ -30,21 +30,19 @@ const colors = {
 function logError(file, message) {
   errors.push({ file, message });
   totalChecks++;
-  console.log(`${colors.red}❌ ERROR${colors.reset}: ${file}`);
-  console.log(`   ${message}\n`);
+ 
 }
 
 function logWarning(file, message) {
   warnings.push({ file, message });
   totalChecks++;
-  console.log(`${colors.yellow}⚠️  WARNING${colors.reset}: ${file}`);
-  console.log(`   ${message}\n`);
+
 }
 
 function logSuccess(message) {
   successes.push({ message });
   totalChecks++;
-  console.log(`${colors.green}✅${colors.reset} ${message}`);
+ 
 }
 
 function calculateScore() {
@@ -281,30 +279,25 @@ function validateTypes(filePath) {
 
 // Main validation function
 function validateArchitecture() {
-  console.log(`${colors.cyan}🔍 Validating Architecture...${colors.reset}\n`);
-  
+ 
   // Validate hooks
   const hookFiles = getFiles(path.join(srcDir, 'hooks'));
-  console.log(`${colors.blue}Checking ${hookFiles.length} hook file(s)...${colors.reset}`);
   hookFiles.forEach(validateHook);
   
   // Validate views
   const viewFiles = getFiles(path.join(srcDir, 'views'));
-  console.log(`${colors.blue}Checking ${viewFiles.length} view file(s)...${colors.reset}`);
   viewFiles.forEach(validateView);
   
   // Validate services
   const serviceFiles = getFiles(path.join(srcDir, 'services'));
-  console.log(`${colors.blue}Checking ${serviceFiles.length} service file(s)...${colors.reset}`);
   serviceFiles.forEach(validateService);
   
   // Validate types
   const typeFiles = getFiles(path.join(srcDir, 'types'));
-  console.log(`${colors.blue}Checking ${typeFiles.length} type file(s)...${colors.reset}`);
+  typeFiles.forEach(validateTypes);
   typeFiles.forEach(validateTypes);
   
   // Check directory structure
-  console.log(`${colors.blue}Checking directory structure...${colors.reset}`);
   const requiredDirs = ['hooks', 'views', 'services', 'types', 'components'];
   requiredDirs.forEach(dir => {
     const dirPath = path.join(srcDir, dir);
@@ -319,37 +312,12 @@ function validateArchitecture() {
   const score = calculateScore();
   const rating = getRating(score);
   
-  // Summary
-  console.log(`\n${colors.cyan}📊 Validation Summary${colors.reset}\n`);
-  
-  // Score display
-  console.log(`${'='.repeat(50)}`);
-  console.log(`${rating.color}${rating.label}${colors.reset}`);
-  console.log(`${colors.cyan}Architecture Score: ${score}%${colors.reset}`);
-  console.log(`${'='.repeat(50)}\n`);
-  
-  // Breakdown
-  console.log(`${colors.green}✅ Passed Checks: ${successes.length}${colors.reset}`);
-  
-  if (warnings.length > 0) {
-    console.log(`${colors.yellow}⚠️  Warnings: ${warnings.length}${colors.reset}`);
-  }
-  
-  if (errors.length > 0) {
-    console.log(`${colors.red}❌ Errors: ${errors.length}${colors.reset}`);
-  }
-  
-  console.log(`${colors.blue}📋 Total Checks: ${totalChecks}${colors.reset}\n`);
-  
   // Exit with appropriate code
   if (errors.length > 0) {
-    console.log(`${colors.red}Please fix the errors above before proceeding.${colors.reset}\n`);
     process.exit(1);
   } else if (warnings.length > 0) {
-    console.log(`${colors.yellow}⚠️  Please review the warnings above to improve your score.${colors.reset}\n`);
     process.exit(0);
   } else {
-    console.log(`${colors.green}🎉 All architecture checks passed!${colors.reset}\n`);
     process.exit(0);
   }
 }

@@ -81,10 +81,16 @@ const SectionHeader: React.FC<{
   </View>
 );
 
-const MetadataRow: React.FC<{ date: string; readTime: string; mutedColor?: string }> = ({ date, readTime, mutedColor }) => {
+const MetadataRow: React.FC<{ date: string; readTime: string; mutedColor?: string; source?: string }> = ({ date, readTime, mutedColor, source }) => {
   const color = mutedColor || Colors.text.muted;
   return (
     <View style={styles.metadataRow}>
+      <View style={styles.readTimeRow}>
+        <Icon name="person-outline" size={12} color={color} />
+        <Typography variant="span" color={color} style={styles.metadataText}>
+          {source}
+        </Typography>
+      </View>
       <Typography variant="span" color={color} style={styles.metadataText}>
         {date}
       </Typography>
@@ -131,7 +137,7 @@ const FeaturedCard: React.FC<{
         {article.title}
       </Typography>
       <View style={styles.listItemFooter}>
-        <MetadataRow date={article.date} readTime={article.readTime} />
+        <MetadataRow date={article.date} readTime={article.readTime} source={article.source} />
         {onBookmark && (
           <TouchableOpacity onPress={(e) => { e.stopPropagation(); onBookmark(); }} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
             <Icon name={bookmarked ? 'bookmark' : 'bookmark-outline'} size={20} color={bookmarked ? Colors.accent : (mutedColor || Colors.text.muted)} />
@@ -188,7 +194,7 @@ const ArticleListItem: React.FC<{
         </Typography>
       )}
       <View style={styles.listItemFooter}>
-        <MetadataRow date={article.date} readTime={article.readTime} mutedColor={mutedColor} />
+        <MetadataRow date={article.date} readTime={article.readTime} mutedColor={mutedColor} source={article.source} />
         <TouchableOpacity onPress={(e) => { e.stopPropagation(); onBookmark?.(); }} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
           <Icon name={bookmarked ? 'bookmark' : 'bookmark-outline'} size={18} color={bookmarked ? Colors.accent : (mutedColor || Colors.text.muted)} />
         </TouchableOpacity>
@@ -213,15 +219,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [showSearchModal, setShowSearchModal] = React.useState(false);
   const { isBookmarked, toggleBookmark } = useBookmarks();
 
+  console.log('HomeView rendered with articles:', data.articles);
   const handleToggleBookmark = (article: Article, category: string) => {
     toggleBookmark({
       id: article.id,
-      type: 'fact-check',
+      type: article.category,
       title: article.title,
       category,
       date: article.date,
       imageUrl: article.imageUrl,
       excerpt: article.excerpt,
+      source: article.source,
     });
   };
 
@@ -418,7 +426,7 @@ const styles = StyleSheet.create({
   metadataRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 16,
+    gap: 8,
   },
   readTimeRow: {
     flexDirection: 'row',

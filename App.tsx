@@ -134,15 +134,12 @@ function AppContent() {
   React.useEffect(() => {
     const loadWordPressPages = async () => {
       const apiUrl = 'https://claritydesk.dangotechconcepts.com'; // Your WordPress site URL
-      console.log('Fetching WordPress pages from:', apiUrl);
+    
       try {
         const pages = await fetchWordPressPages(apiUrl);
-        console.log('Fetched pages:', pages.length);
-        console.log('Pages data:', pages); // Add this line to log the full pages data
         
-        console.log('Fetched WordPress pages (not added to menu):', pages.length);
       } catch (error) {
-        console.error('Failed to fetch WordPress pages:', error);
+       
         Alert.alert('Error', 'Failed to load WordPress pages. Check the API URL and network connection.');
       }
     };

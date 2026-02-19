@@ -11,6 +11,7 @@ import {
   TouchableOpacity,
   Dimensions,
   Linking,
+  Image,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
@@ -74,8 +75,16 @@ const ArticleCard: React.FC<{
     onPress={() => onPress(article.id)}
     activeOpacity={0.8}
   >
-    {/* Placeholder Image */}
-    <View style={[styles.cardImage, { backgroundColor: article.imageColor }]} />
+    {/* Article Image */}
+    {article.imageUrl ? (
+      <Image
+        source={{ uri: article.imageUrl }}
+        style={styles.cardImage}
+        resizeMode="cover"
+      />
+    ) : (
+      <View style={[styles.cardImage, { backgroundColor: article.imageColor || Colors.text.muted }]} />
+    )}
 
     {/* Card Content */}
     <View style={styles.cardContent}>
@@ -93,6 +102,11 @@ const ArticleCard: React.FC<{
       </Typography>
       <Typography variant="span" color={mutedColor || Colors.text.muted} style={styles.cardMeta}>
         {article.date}  •  {article.readTime}
+      </Typography>
+      <Typography variant="span" color={mutedColor || Colors.text.muted} >
+        <Icon name="person-outline" size={12} color={mutedColor || Colors.text.muted} />
+        {'  '}
+        {article.source}
       </Typography>
     </View>
   </TouchableOpacity>

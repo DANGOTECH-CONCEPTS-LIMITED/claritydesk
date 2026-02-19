@@ -15,8 +15,6 @@ const featureName = process.argv[2];
 
 if (!featureName) {
   console.error('❌ Error: Feature name is required');
-  console.log('Usage: npm run generate:controller <feature-name>');
-  console.log('Example: npm run generate:controller auth');
   process.exit(1);
 }
 
@@ -404,11 +402,3 @@ updateIndexFile(servicesDir, `${FeatureName}Service`, `${FeatureName}Service`);
 updateIndexFile(hooksDir, `use${FeatureName}`, `use${FeatureName}`);
 updateIndexFile(viewsDir, `${FeatureName}View`, `${FeatureName}View`);
 
-console.log(`\n🎉 Successfully generated ${createdCount} files for "${FeatureName}" feature!`);
-console.log(`\n📝 Next steps:`);
-console.log(`   1. Review and update the generated files`);
-console.log(`   2. Add your form fields to ${FeatureName}FormData`);
-console.log(`   3. Implement validation logic`);
-console.log(`   4. Update service methods with actual API calls`);
-console.log(`   5. Customize the view component as needed`);
-console.log(`\n📚 See docs/controller-template.md for detailed examples\n`);

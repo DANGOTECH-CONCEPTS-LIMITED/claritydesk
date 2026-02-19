@@ -90,7 +90,7 @@ export const fetchWordPressMenus = async (apiUrl: string): Promise<WordPressMenu
 
     for (const endpoint of endpoints) {
       try {
-        console.log('Trying endpoint:', endpoint);
+       
         const response = await fetch(endpoint);
 
         if (response.ok) {
@@ -104,11 +104,11 @@ export const fetchWordPressMenus = async (apiUrl: string): Promise<WordPressMenu
             continue; // Try next endpoint
           }
 
-          console.log('Success with endpoint:', endpoint);
+       
           return menus;
         }
       } catch (endpointError) {
-        console.log('Endpoint failed:', endpoint, endpointError);
+
         continue; // Try next endpoint
       }
     }

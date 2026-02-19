@@ -12,13 +12,14 @@ export type BookmarkType = 'fact-check' | 'blog' | 'explainer' | 'data-sojo' | '
 
 export interface BookmarkedItem {
   id: string;
-  type: BookmarkType;
+  type: string;
   title: string;
   category?: string;
   date: string;
   imageUrl?: string;
   excerpt?: string;
   savedAt: number;
+  source?: string;
 }
 
 let listeners: Array<() => void> = [];

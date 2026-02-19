@@ -22,28 +22,25 @@ export class HomeService extends BaseService {
       const isOffline = !netState.isConnected || netState.isInternetReachable === false;
 
       if (isOffline) {
-        console.log('📴 Device is offline, loading from cache...');
+       
         const cached = await getFromCache<Article[]>(CACHE_KEYS.ARTICLES);
         if (cached && cached.length > 0) {
-          console.log(`✅ Using CACHED data offline (${cached.length} articles)`);
+         
           return cached;
         }
-        console.log('⚠️ No cached data available while offline');
+        
         return [];
       }
     }
 
     try {
-      console.log('🔄 Fetching articles from GraphQL API...');
-
+     
       // Fetch from GraphQL API
       const posts = await fetchAllGraphQLPosts();
       const articles = transformGraphQLPostsToArticles(posts);
 
       if (articles.length > 0) {
-        console.log('✅ SUCCESS: Using REAL API data');
-        console.log(`📊 Fetched ${articles.length} articles from GraphQL`);
-        console.log('📰 Articles:', articles);
+       
 
         // Cache the fresh data
         if (useCache) {
@@ -54,10 +51,10 @@ export class HomeService extends BaseService {
       }
 
       // Fallback to cache or mock data if no posts returned
-      console.log('⚠️ WARNING: No posts returned from API');
+    
       return await this.getFallbackArticles(useCache);
     } catch (error) {
-      console.log('❌ GraphQL API failed:', error);
+  
 
       // Try to load from cache when API fails
       return await this.getFallbackArticles(useCache);
@@ -69,16 +66,15 @@ export class HomeService extends BaseService {
    */
   private async getFallbackArticles(useCache: boolean): Promise<Article[]> {
     if (useCache) {
-      console.log('📦 Attempting to load from cache...');
+      
       const cached = await getFromCache<Article[]>(CACHE_KEYS.ARTICLES);
       
       if (cached && cached.length > 0) {
-        console.log(`✅ Using CACHED data (${cached.length} articles)`);
+      
         return cached;
       }
     }
     
-    console.log('⚠️ No data available (API failed, no cache found)');
     return [];
   }
 

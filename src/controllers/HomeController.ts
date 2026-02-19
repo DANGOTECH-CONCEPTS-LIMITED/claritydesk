@@ -27,7 +27,7 @@ export class HomeController extends BaseController {
   async init(): Promise<void> {
     // Perform any initialization logic here
     // e.g., load initial data, setup listeners, etc.
-    console.log('HomeController initialized');
+   
   }
 
   /**

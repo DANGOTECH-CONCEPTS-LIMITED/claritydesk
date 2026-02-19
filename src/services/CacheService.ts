@@ -29,7 +29,7 @@ export const saveToCache = async <T>(key: string, data: T): Promise<void> => {
       timestamp: Date.now(),
     };
     await AsyncStorage.setItem(key, JSON.stringify(cacheData));
-    console.log(`💾 Cached data for key: ${key}`);
+   
   } catch (error) {
     console.error('Error saving to cache:', error);
   }
@@ -42,14 +42,12 @@ export const getFromCache = async <T>(key: string): Promise<T | null> => {
   try {
     const cached = await AsyncStorage.getItem(key);
     if (!cached) {
-      console.log(`📭 No cache found for key: ${key}`);
+   
       return null;
     }
 
     const cacheData: CacheData<T> = JSON.parse(cached);
     const age = Date.now() - cacheData.timestamp;
-    
-    console.log(`📦 Cache found for key: ${key} (age: ${Math.round(age / 1000 / 60)} minutes)`);
     
     return cacheData.data;
   } catch (error) {
@@ -81,7 +79,7 @@ export const isCacheValid = async (key: string, maxAge: number = CACHE_DURATION)
 export const clearCache = async (key: string): Promise<void> => {
   try {
     await AsyncStorage.removeItem(key);
-    console.log(`🗑️ Cleared cache for key: ${key}`);
+   
   } catch (error) {
     console.error('Error clearing cache:', error);
   }
@@ -94,7 +92,7 @@ export const clearAllCaches = async (): Promise<void> => {
   try {
     const keys = Object.values(CACHE_KEYS);
     await AsyncStorage.multiRemove(keys);
-    console.log('🗑️ Cleared all caches');
+
   } catch (error) {
     console.error('Error clearing all caches:', error);
   }
@@ -123,7 +121,7 @@ export const getCacheAge = async (key: string): Promise<number | null> => {
 export const updateLastSync = async (): Promise<void> => {
   try {
     await AsyncStorage.setItem(CACHE_KEYS.LAST_SYNC, Date.now().toString());
-    console.log('🔄 Updated last sync timestamp');
+  
   } catch (error) {
     console.error('Error updating last sync:', error);
   }

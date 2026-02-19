@@ -62,7 +62,7 @@ const calculateReadTime = (content: string | undefined, excerpt: string | undefi
   const text = content || excerpt || '';
   const words = text.split(/\s+/).length;
   const minutes = Math.max(1, Math.ceil(words / 200)); // Average reading speed: 200 words/min
-  return `${minutes} min read`;
+  return `${minutes} min`;
 };
 
 /**

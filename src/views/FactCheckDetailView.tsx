@@ -314,7 +314,7 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articl
               {/* Author & Meta */}
               <View style={styles.metaRow}>
             <Typography variant="span" color={themeColors.text.muted} style={styles.metaText}>
-              By {detail.author}
+              By {article.source}
             </Typography>
             <Typography variant="span" color={themeColors.text.muted} style={styles.metaText}>
               {article.date}
@@ -336,10 +336,10 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articl
         )}
 
         {/* Tags */}
-        <TagPills tags={detail.tags} />
+        {/* <TagPills tags={detail.tags} /> */}
 
         {/* Verdict Card */}
-        <View style={[dynamicStyles.verdictCard, { borderLeftColor: verdictBorderColor }]}>
+        {/* <View style={[dynamicStyles.verdictCard, { borderLeftColor: verdictBorderColor }]}>
           <View style={styles.verdictCardHeader}>
             <VerdictBadge verdict={article.verdict || 'Unverified'} large />
             <Typography variant="p" color={themeColors.text.primary} style={styles.verdictLabel}>
@@ -349,20 +349,20 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articl
           <Typography variant="p" color={themeColors.text.muted} style={styles.verdictSummary}>
             {detail.verdictSummary}
           </Typography>
-        </View>
+        </View> */}
 
         {/* The Statement */}
         <View style={styles.bodySection}>
-          <Typography variant="h3" color={themeColors.text.primary} style={styles.sectionHeading}>
+          {/* <Typography variant="h3" color={themeColors.text.primary} style={styles.sectionHeading}>
             The Statement
-          </Typography>
+          </Typography> */}
           <Typography variant="p" color={themeColors.text.primary} style={styles.bodyText}>
-            {detail.statement}
+            {article.excerpt}
           </Typography>
         </View>
 
         {/* What's Missing */}
-        {detail.whatsMissing.length > 0 && (
+        {/* {detail.whatsMissing.length > 0 && (
           <View style={styles.bodySection}>
             <Typography variant="h3" color={themeColors.text.primary} style={styles.sectionHeading}>
               What's Missing
@@ -376,10 +376,10 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articl
               </Typography>
             ))}
           </View>
-        )}
+        )} */}
 
         {/* Final Verdict */}
-        <View style={styles.bodySection}>
+        {/* <View style={styles.bodySection}>
           <Typography variant="h3" color={themeColors.text.primary} style={styles.sectionHeading}>
             Verdict
           </Typography>
@@ -389,15 +389,15 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articl
             </Typography>
             {' '}{detail.verdictExplanation}
           </Typography>
-        </View>
+        </View> */}
 
         {/* Post Views */}
-        <View style={styles.postViewsRow}>
+        {/* <View style={styles.postViewsRow}>
           <Icon name="bar-chart-outline" size={18} color={themeColors.text.muted} />
           <Typography variant="span" color={themeColors.text.muted} style={styles.postViewsText}>
             Post Views: {detail.postViews.toLocaleString()}
           </Typography>
-        </View>
+        </View> */}
 
         {/* Social Share Icons */}
         {/* <View style={styles.socialRow}>

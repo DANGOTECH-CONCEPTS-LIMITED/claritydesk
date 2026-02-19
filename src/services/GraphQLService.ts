@@ -11,7 +11,7 @@ const GRAPHQL_ENDPOINT = 'https://claritydesk.dangotechconcepts.com/graphql';
  */
 const executeGraphQL = async <T>(query: string, variables?: any): Promise<T> => {
   try {
-    console.log('📡 Sending GraphQL request to:', GRAPHQL_ENDPOINT);
+ 
 
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 10000);
@@ -35,7 +35,7 @@ const executeGraphQL = async <T>(query: string, variables?: any): Promise<T> => 
     }
 
     const result = await response.json();
-    console.log('✅ GraphQL response received');
+   
 
     if (result.errors) {
       throw new Error(`GraphQL errors: ${JSON.stringify(result.errors)}`);
@@ -43,11 +43,7 @@ const executeGraphQL = async <T>(query: string, variables?: any): Promise<T> => 
 
     return result.data as T;
   } catch (error: any) {
-    if (error?.name === 'AbortError') {
-      console.log('⏱️ GraphQL request timed out (device may be offline)');
-    } else {
-      console.log('❌ GraphQL request failed:', error?.message || error);
-    }
+    
     throw error;
   }
 };
@@ -162,7 +158,7 @@ export const fetchGraphQLPosts = async (after: string | null = null): Promise<Gr
     const data = await executeGraphQL<GraphQLPostsResponse>(GET_POSTS_QUERY, variables);
     return data;
   } catch (error) {
-    console.log('Error fetching GraphQL posts:', error);
+   
     throw error;
   }
 };
@@ -178,7 +174,7 @@ export const fetchGraphQLPostByUri = async (uri: string): Promise<any> => {
     const data = await executeGraphQL(GET_POST_BY_URI_QUERY, variables);
     return data;
   } catch (error) {
-    console.log('Error fetching GraphQL post:', error);
+   
     throw error;
   }
 };
@@ -202,7 +198,7 @@ export const fetchAllGraphQLPosts = async (): Promise<GraphQLPost[]> => {
 
     return allPosts;
   } catch (error) {
-    console.log('Error fetching all GraphQL posts:', error);
+   
     throw error;
   }
 };
