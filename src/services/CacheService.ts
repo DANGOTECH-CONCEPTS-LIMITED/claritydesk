@@ -11,6 +11,7 @@ const CACHE_KEYS = {
   DATA_SOJO: 'cache_data_sojo',
   SOCIAL_LINKS: 'cache_social_links',
   CONTACT_DATA: 'cache_contact_data',
+  MENU_ITEMS: 'cache_menu_items',
   LAST_SYNC: 'cache_last_sync',
 } as const;
 

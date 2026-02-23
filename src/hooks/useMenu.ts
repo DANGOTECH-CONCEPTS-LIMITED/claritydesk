@@ -5,6 +5,7 @@
 
 import { useState, useEffect } from 'react';
 import { fetchAllMenuItems } from '../services/GraphQLService';
+import { saveToCache, getFromCache, CACHE_KEYS } from '../services/CacheService';
 import type { GraphQLMenuItem, MenuItem } from '../types';
 
 interface UseMenuResult {
@@ -124,20 +125,39 @@ export function useMenu(): UseMenuResult {
     setError(null);
 
     try {
+      // Try to load from cache first (offline-first approach)
+      const cachedMenu = await getFromCache<MenuItem[]>(CACHE_KEYS.MENU_ITEMS);
+      
+      if (cachedMenu) {
+        console.log('Loaded menu from cache');
+        setMenuItems(cachedMenu);
+      }
+
+      // Try to fetch fresh menu data from API
       const menuItemsNodes = await fetchAllMenuItems();
 
       if (menuItemsNodes && menuItemsNodes.length > 0) {
         const transformedMenu = transformMenuItems(menuItemsNodes);
         setMenuItems(transformedMenu);
-      } else {
-        // Use default menu if no items returned
+        // Cache the fresh menu data
+        await saveToCache(CACHE_KEYS.MENU_ITEMS, transformedMenu);
+        console.log('Cached fresh menu data');
+      } else if (!cachedMenu) {
+        // Use default menu only if no cache and no API data
         setMenuItems(DEFAULT_MENU);
       }
     } catch (err) {
       console.error('Failed to fetch menu:', err);
       setError('Failed to load menu');
-      // Keep default menu on error
-      setMenuItems(DEFAULT_MENU);
+      // Use cached menu if available, otherwise default menu
+      const cachedMenu = await getFromCache<MenuItem[]>(CACHE_KEYS.MENU_ITEMS);
+      if (cachedMenu) {
+        console.log('Using cached menu after error');
+        setMenuItems(cachedMenu);
+      } else {
+        console.log('Using default menu');
+        setMenuItems(DEFAULT_MENU);
+      }
     } finally {
       setLoading(false);
     }
