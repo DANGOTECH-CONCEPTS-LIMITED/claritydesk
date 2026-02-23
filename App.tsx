@@ -20,7 +20,6 @@ import { HomeView } from './src/views/HomeView';
 import { FactChecksView } from './src/views/FactChecksView';
 import { FactCheckDetailView } from './src/views/FactCheckDetailView';
 import { SplashScreen } from './src/views/SplashScreen';
-import { AboutView } from './src/views/AboutView';
 import { ExplainersView } from './src/views/ExplainersView';
 import { ExplainerDetailView } from './src/views/ExplainerDetailView';
 import { FCPoiliticsView } from './src/views/FCPoliticsView';
@@ -28,15 +27,16 @@ import { DataSojoView } from './src/views/DataSojoView';
 import { ElectionsView } from './src/views/ElectionsView';
 import { BlogView } from './src/views/BlogView';
 import { BlogDetailView } from './src/views/BlogDetailView';
-import { PoliciesView } from './src/views/PoliciesView';
-import { ContactView } from './src/views/ContactView';
 import { SettingsView } from './src/views/SettingsView';
+import { AboutViewNew } from './src/views/AboutViewNew';
+import { TeamView } from './src/views/TeamView';
+import { ContactViewNew } from './src/views/ContactViewNew';
+import { PoliciesViewNew } from './src/views/PoliciesViewNew';
 import { DocumentsView } from './src/views/DocumentsView';
 import { DocumentDetailView } from './src/views/DocumentDetailView';
 import { DataSojoDetailView } from './src/views/DataSojoDetailView';
 import { WordPressPageView } from './src/views/WordPressPageView';
 import { SavedForOfflineView } from './src/views/SavedForOfflineView';
-import { fetchWordPressPages, fetchWordPressPage, fetchWordPressMenus, fetchWordPressMenu, type WordPressPage, type WordPressMenu, type WordPressMenuItem } from './src/services';
 import { BottomNavbar, TabName } from './src/components/BottomNavbar';
 import { NotificationDrawer } from './src/components/NotificationDrawer';
 import { MenuDrawer } from './src/components/MenuDrawer';
@@ -44,7 +44,9 @@ import { TopNavbar } from './src/components/TopNavbar';
 import { TipOfTheDayModal } from './src/components/TipOfTheDayModal';
 import { OfflineModal } from './src/components/OfflineModal';
 import { useNetworkStatus } from './src/hooks/useNetworkStatus';
-import type { MenuItem } from './src/components';
+import { useTipOfTheDay } from './src/hooks/useTipOfTheDay';
+import { useMenu } from './src/hooks/useMenu';
+import type { MenuItem } from './src/types';
 
 const GLOBAL_FONT_FAMILY = 'Inter';
 
@@ -71,6 +73,9 @@ type Screen =
   | 'factChecks'
   | 'factCheckDetail'
   | 'about'
+  | 'team'
+  | 'contact'
+  | 'policies'
   | 'explainers'
   | 'explainerDetail'
   | 'fcPolitics'
@@ -81,14 +86,14 @@ type Screen =
   | 'elections'
   | 'blog'
   | 'blogDetail'
-  | 'policies'
-  | 'contact'
   | 'settings'
   | 'wordpressPage'
   | 'savedForOffline';
 function AppContent() {
   const { darkMode, colors } = useTheme();
   const { isOffline } = useNetworkStatus();
+  const { tip, loading: tipLoading } = useTipOfTheDay();
+  const { menuItems } = useMenu();
   const [showSplash, setShowSplash] = useState(true);
   const [currentScreen, setCurrentScreen] = useState<Screen>('home');
   const [previousScreen, setPreviousScreen] = useState<Screen>('home'); // Track previous screen for back navigation
@@ -104,48 +109,9 @@ function AppContent() {
   const [showTip, setShowTip] = useState(true);
   const [factCheckFilter, setFactCheckFilter] = useState<string | undefined>(undefined);
   const [explainerFilter, setExplainerFilter] = useState<string | undefined>(undefined);
-  const [wordpressMenuItems, setWordpressMenuItems] = useState<WordPressMenuItem[]>([]); // State for WordPress menu items data
-  const [selectedWordPressPageId, setSelectedWordPressPageId] = useState<number | undefined>(undefined); // State for selected WordPress page ID
-  const menuItems: MenuItem[] = [
-    { id: 'home', label: 'Home' },
-    { id: 'about', label: 'About Us' },
-    { id: 'fact-checks', label: 'Fact-checks', children: [
-      { id: 'fc-all', label: 'All' },
-      { id: 'fc-politics', label: 'FC Politics' },
-      { id: 'fc-health', label: 'FC Health' },
-      { id: 'fc-education', label: 'FC Education' },
-      { id: 'fc-other', label: 'FC Other' },
-    ]},
-    { id: 'explainers', label: 'Explainers', children: [
-      { id: 'ex-all', label: 'All' },
-      { id: 'ex-politics', label: 'EX Politics' },
-      { id: 'ex-health', label: 'EX Health' },
-      { id: 'ex-education', label: 'EX Education' },
-    ]},
-    { id: 'data-sojo', label: 'Data | Sojo' },
-    { id: 'documents', label: 'Documents' },
-    { id: 'elections', label: 'Elections' },
-    { id: 'blog', label: 'Blog' },
-    { id: 'policies', label: 'Policies' },
-    { id: 'contact', label: 'Contact Us' },
-  ];
-
-// Fetch WordPress pages on mount and update menu items
-  React.useEffect(() => {
-    const loadWordPressPages = async () => {
-      const apiUrl = 'https://claritydesk.dangotechconcepts.com'; // Your WordPress site URL
-    
-      try {
-        const pages = await fetchWordPressPages(apiUrl);
-        
-      } catch (error) {
-       
-        Alert.alert('Error', 'Failed to load WordPress pages. Check the API URL and network connection.');
-      }
-    };
-
-    loadWordPressPages();
-  }, []);
+  const [selectedWordPressPageId, setSelectedWordPressPageId] = useState<number | undefined>(undefined);
+  const [selectedWordPressPagePath, setSelectedWordPressPagePath] = useState<string | undefined>(undefined);
+  const [activeMenuPath, setActiveMenuPath] = useState<string>('/');
 
   const handleGetStarted = () => {
     setShowSplash(false);
@@ -159,16 +125,67 @@ function AppContent() {
     setShowNotifications(true);
   };
 
-  const handleMenuItemPress = (itemId: string) => {
+  const handleMenuItemPress = (itemId: string, path?: string) => {
     setShowMenu(false);
     
-    if (itemId.startsWith('wp-')) { // Handle WordPress page navigation
-      const pageId = parseInt(itemId.replace('wp-', ''));
-      setCurrentScreen('wordpressPage');
-      setSelectedWordPressPageId(pageId);
+    // Map paths to internal screens
+    const pathToScreenMap: Record<string, Screen> = {
+      '/': 'home',
+      '/about/about-us/': 'about',
+      '/about/team/': 'team',
+      '/contact/': 'contact',
+      '/policies/': 'policies',
+      '/fact-checks/': 'factChecks',
+      '/politics/': 'factChecks',
+      '/health/': 'factChecks',
+      '/education/': 'factChecks',
+      '/explainers/': 'explainers',
+      '/data-sojo/': 'dataSojo',
+      '/documents/': 'documents',
+      '/elections/': 'elections',
+      '/blog/': 'blog',
+    };
+
+    // Check if path maps to an internal screen
+    if (path && pathToScreenMap[path]) {
+      const targetScreen = pathToScreenMap[path];
+      setActiveMenuPath(path);
+      
+      // Handle fact-check categories
+      if (path === '/politics/') {
+        setFactCheckFilter('FC Politics');
+        setCurrentScreen('factChecks');
+      } else if (path === '/health/') {
+        setFactCheckFilter('FC Health');
+        setCurrentScreen('factChecks');
+      } else if (path === '/education/') {
+        setFactCheckFilter('FC Education');
+        setCurrentScreen('factChecks');
+      } else if (targetScreen === 'home') {
+        setCurrentScreen('home');
+        setActiveTab('home');
+      } else if (targetScreen === 'factChecks') {
+        setFactCheckFilter(undefined);
+        setCurrentScreen('factChecks');
+      } else if (targetScreen === 'explainers') {
+        setExplainerFilter(undefined);
+        setCurrentScreen('explainers');
+      } else {
+        setCurrentScreen(targetScreen);
+      }
       return;
     }
 
+    // All other paths navigate to WordPress page
+    if (path && path !== '#') {
+      setActiveMenuPath(path);
+      setCurrentScreen('wordpressPage');
+      setSelectedWordPressPagePath(path);
+      setSelectedWordPressPageId(undefined);
+      return;
+    }
+
+    // Legacy handling for old-style IDs without paths
     // Handle fact-check sub-items
     if (itemId.startsWith('fc-')) {
       const filterMap: Record<string, string> = {
@@ -196,46 +213,47 @@ function AppContent() {
       return;
     }
     
+    // Legacy switch for old-style IDs
     switch (itemId) {
       case 'home':
+        setActiveMenuPath('/');
         setCurrentScreen('home');
         setActiveTab('home');
         break;
-      case 'about':
-        setCurrentScreen('about');
-        break;
       case 'fact-checks':
         setFactCheckFilter(undefined);
+        setActiveMenuPath('/fact-checks/');
         setCurrentScreen('factChecks');
         break;
       case 'explainers':
         setExplainerFilter(undefined);
+        setActiveMenuPath('/explainers/');
         setCurrentScreen('explainers');
         break;
       case 'data-sojo':
+        setActiveMenuPath('/data-sojo/');
         setCurrentScreen('dataSojo');
         break;
       case 'documents':
+        setActiveMenuPath('/documents/');
         setCurrentScreen('documents');
         break;
       case 'elections':
+        setActiveMenuPath('/elections/');
         setCurrentScreen('elections');
         break;
       case 'blog':
+        setActiveMenuPath('/blog/');
         setCurrentScreen('blog');
         break;
-      case 'policies':
-        setCurrentScreen('policies');
-        break;
-      case 'contact':
-        setCurrentScreen('contact');
-        break;
       default:
-        Alert.alert('Navigation', `Navigating to ${itemId}`);
+        // No action for items without paths
+        break;
     }
   };
 
   const handleViewAllFactChecks = () => {
+    setActiveMenuPath('/fact-checks/');
     setCurrentScreen('factChecks');
   };
 
@@ -270,6 +288,7 @@ function AppContent() {
 
   const handleBackToHome = () => {
     setSelectedArticleId(null);
+    setActiveMenuPath('/');
     setCurrentScreen('home');
   };
 
@@ -320,10 +339,13 @@ function AppContent() {
   const handleTabPress = (tab: TabName) => {
     setActiveTab(tab);
     if (tab === 'home') {
+      setActiveMenuPath('/');
       setCurrentScreen('home');
     } else if (tab === 'documents') {
+      setActiveMenuPath('/documents/');
       setCurrentScreen('documents');
     } else if (tab === 'elections') {
+      setActiveMenuPath('/elections/');
       setCurrentScreen('elections');
     } else if (tab === 'settings') {
       setCurrentScreen('settings');
@@ -346,8 +368,6 @@ function AppContent() {
         );
       case 'factChecks':
         return <FactChecksView onBack={handleBackToHome} onArticlePress={handleArticlePress} initialFilter={factCheckFilter} />;
-      case 'about':
-        return <AboutView onBack={handleBackToHome} />;
       case 'explainerDetail':
         return selectedExplainerArticle ? (
           <ExplainerDetailView article={selectedExplainerArticle} onBack={handleBackToExplainers} />
@@ -384,15 +404,28 @@ function AppContent() {
         );
       case 'blog':
         return <BlogView onBack={handleBackToHome} onPostPress={handleBlogPostPress} />;
-      case 'policies':
-        return <PoliciesView onBack={handleBackToHome} />;
+      case 'about':
+        return <AboutViewNew onBack={handleBackToHome} onNavigateToContact={() => setCurrentScreen('contact')} />;
+      case 'team':
+        return <TeamView onBack={handleBackToHome} />;
       case 'contact':
-        return <ContactView onBack={handleBackToHome} />;
+        return <ContactViewNew onBack={handleBackToHome} />;
+      case 'policies':
+        return <PoliciesViewNew onBack={handleBackToHome} />;
       case 'settings':
         return <SettingsView onNavigate={(screen) => {
-          if (screen === 'contact') { setCurrentScreen('contact'); }
-          else if (screen === 'about') { setCurrentScreen('about'); }
-          else if (screen === 'policies') { setCurrentScreen('policies'); }
+          if (screen === 'contact') {
+            setCurrentScreen('contact');
+            setActiveMenuPath('/contact/');
+          }
+          else if (screen === 'about') {
+            setCurrentScreen('about');
+            setActiveMenuPath('/about/about-us/');
+          }
+          else if (screen === 'policies') {
+            setCurrentScreen('policies');
+            setActiveMenuPath('/policies/');
+          }
           else if (screen === 'savedForOffline') { setCurrentScreen('savedForOffline'); }
           else { Alert.alert('Navigation', `Navigating to ${screen}`); }
         }} />;
@@ -428,7 +461,11 @@ function AppContent() {
       case 'wordpressPage':
         return <WordPressPageView
           pageId={selectedWordPressPageId}
-          onBack={() => setCurrentScreen('home')}
+          pagePath={selectedWordPressPagePath}
+          onBack={() => {
+            setActiveMenuPath('/');
+            setCurrentScreen('home');
+          }}
         />;
       default:
         return <HomeView 
@@ -467,7 +504,7 @@ function AppContent() {
           <MenuDrawer
             visible={showMenu}
             onClose={() => setShowMenu(false)}
-            activeItem={currentScreen === 'factChecks' ? 'fact-checks' : currentScreen}
+            activePath={activeMenuPath}
             onItemPress={handleMenuItemPress}
             menuItems={menuItems} // Pass dynamic menu items including WordPress pages
           />
@@ -479,6 +516,8 @@ function AppContent() {
           <TipOfTheDayModal
             visible={showTip}
             onClose={() => setShowTip(false)}
+            tip={tip}
+            loading={tipLoading}
           />
         </SafeAreaView>
       )}

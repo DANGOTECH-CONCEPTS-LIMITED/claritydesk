@@ -22,30 +22,17 @@ const DRAWER_WIDTH = 260;
 export interface MenuItem {
   id: string;
   label: string;
+  path?: string;
   children?: MenuItem[];
 }
 
 interface MenuDrawerProps {
   visible: boolean;
   onClose: () => void;
-  activeItem?: string;
-  onItemPress: (itemId: string) => void;
+  activePath?: string;
+  onItemPress: (itemId: string, path?: string) => void;
   menuItems?: MenuItem[];
 }
-
-const MENU_ICONS: Record<string, string> = {
-  home: 'home-outline',
-  about: 'information-circle-outline',
-  'fact-checks': 'checkmark-done-outline',
-  explainers: 'book-outline',
-  'fc-politics': 'checkbox-outline',
-  'data-sojo': 'server-outline',
-  documents: 'document-text-outline',
-  elections: 'calendar-outline',
-  blog: 'newspaper-outline',
-  policies: 'shield-outline',
-  contact: 'mail-outline',
-};
 
 const MENU_ITEMS: MenuItem[] = [
   { id: 'home', label: 'Home' },
@@ -82,7 +69,7 @@ const MENU_ITEMS: MenuItem[] = [
 export const MenuDrawer: React.FC<MenuDrawerProps> = ({
   visible,
   onClose,
-  activeItem = 'home',
+  activePath = '/',
   onItemPress,
   menuItems = MENU_ITEMS,
 }) => {
@@ -180,7 +167,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
             {menuItems.map((item, index) => {
               const hasChildren = item.children && item.children.length > 0;
               const isExpanded = expandedGroups[item.id] ?? false;
-              const isActive = activeItem === item.id;
+              const isActive = activePath === item.path;
 
               return (
                 <View key={item.id}>
@@ -196,17 +183,12 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                           [item.id]: !prev[item.id],
                         }));
                       } else {
-                        onItemPress(item.id);
+                        onItemPress(item.id, item.path);
                       }
                     }}
                     activeOpacity={0.7}
                   >
                     <View style={styles.menuItemRow}>
-                      <Icon
-                        name={MENU_ICONS[item.id] || 'ellipse-outline'}
-                        size={22}
-                        color={isActive && !hasChildren ? Colors.white : themeColors.text.primary}
-                      />
                       <Typography
                         variant="p"
                         color={isActive && !hasChildren ? Colors.white : themeColors.text.primary}
@@ -225,7 +207,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                   </TouchableOpacity>
 
                   {hasChildren && isExpanded && item.children!.map(child => {
-                    const isChildActive = activeItem === child.id;
+                    const isChildActive = activePath === child.path;
                     return (
                       <TouchableOpacity
                         key={child.id}
@@ -233,7 +215,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                           styles.subMenuItem,
                           isChildActive && styles.menuItemActive,
                         ]}
-                        onPress={() => onItemPress(child.id)}
+                        onPress={() => onItemPress(child.id, child.path)}
                         activeOpacity={0.7}
                       >
                         <Typography

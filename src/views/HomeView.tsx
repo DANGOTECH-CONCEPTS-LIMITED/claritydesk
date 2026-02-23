@@ -23,9 +23,20 @@ import { SearchModal } from '../components/SearchModal';
 import { Footer } from '../components/Footer';
 import { Article } from '../types/home.types';
 import { HomeScreenSkeleton } from '../components/SkeletonLoader';
-import { useBookmarks } from '../hooks/useBookmarks';
+import { useBookmarks, BookmarkType } from '../hooks/useBookmarks';
 
 const HORIZONTAL_PADDING = 16;
+
+// Map article category to bookmark type
+const getBookmarkType = (category: string): BookmarkType => {
+  const lowerCategory = category.toLowerCase();
+  if (lowerCategory.includes('fact') || lowerCategory.includes('fc')) return 'fact-check';
+  if (lowerCategory.includes('blog')) return 'blog';
+  if (lowerCategory.includes('explainer') || lowerCategory.includes('ex')) return 'explainer';
+  if (lowerCategory.includes('data') || lowerCategory.includes('sojo')) return 'data-sojo';
+  if (lowerCategory.includes('document')) return 'document';
+  return 'fact-check'; // default fallback
+};
 
 // --- Shared sub-components ---
 
@@ -221,9 +232,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   console.log('HomeView rendered with articles:', data.articles);
   const handleToggleBookmark = (article: Article, category: string) => {
+    const bookmarkType = getBookmarkType(category);
     toggleBookmark({
       id: article.id,
-      type: article.category,
+      type: bookmarkType,
       title: article.title,
       category,
       date: article.date,
@@ -301,7 +313,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     onPress={onArticlePress || actions.handleArticlePress}
                     cardStyle={cardBg}
                     titleColor={themeColors.text.primary}
-                    bookmarked={isBookmarked(articles[0].id, 'fact-check')}
+                    bookmarked={isBookmarked(articles[0].id, getBookmarkType(category))}
                     onBookmark={() => handleToggleBookmark(articles[0], category)}
                     mutedColor={themeColors.text.muted}
                   />
@@ -317,7 +329,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     cardStyle={cardBg}
                     titleColor={themeColors.text.primary}
                     mutedColor={themeColors.text.muted}
-                    bookmarked={isBookmarked(article.id, 'fact-check')}
+                    bookmarked={isBookmarked(article.id, getBookmarkType(category))}
                     onBookmark={() => handleToggleBookmark(article, category)}
                   />
                 ))}

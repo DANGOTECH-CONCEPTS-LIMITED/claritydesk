@@ -5,6 +5,7 @@
 
 import { useState } from 'react';
 import { WordPressPage, fetchWordPressPage } from '../services';
+import { fetchPageByUri } from '../services/GraphQLService';
 
 interface WordPressPageData {
   page: WordPressPage | null;
@@ -14,6 +15,7 @@ interface WordPressPageData {
 
 interface WordPressPageActions {
   loadPage: (apiUrl: string, pageId: number) => Promise<void>;
+  loadPageByPath: (path: string) => Promise<void>;
   clearError: () => void;
   onBack: () => void;
 }
@@ -21,6 +23,24 @@ interface WordPressPageActions {
 interface UseWordPressPageProps {
   onBack: () => void;
 }
+
+/**
+ * Transform GraphQL page to WordPressPage format
+ */
+const transformGraphQLPage = (graphqlPage: any): WordPressPage | null => {
+  if (!graphqlPage) return null;
+  
+  return {
+    id: parseInt(graphqlPage.id.replace('cG9zdDo', ''), 10) || 0,
+    title: {
+      rendered: graphqlPage.title || 'Untitled',
+    },
+    content: {
+      rendered: graphqlPage.content || '',
+    },
+    slug: graphqlPage.slug || '',
+  };
+};
 
 export const useWordPressPage = ({ onBack }: UseWordPressPageProps) => {
   const [page, setPage] = useState<WordPressPage | null>(null);
@@ -43,6 +63,32 @@ export const useWordPressPage = ({ onBack }: UseWordPressPageProps) => {
     }
   };
 
+  const loadPageByPath = async (path: string) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await fetchPageByUri(path);
+      
+      if (response && response.pageBy) {
+        const transformedPage = transformGraphQLPage(response.pageBy);
+        setPage(transformedPage);
+        
+        if (!transformedPage) {
+          setError('Page not found');
+        }
+      } else {
+        setError('Page not found');
+        setPage(null);
+      }
+    } catch (err) {
+      console.error('Failed to load page by path:', err);
+      setError('Failed to load page');
+      setPage(null);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const clearError = () => {
     setError(null);
   };
@@ -55,6 +101,7 @@ export const useWordPressPage = ({ onBack }: UseWordPressPageProps) => {
 
   const actions: WordPressPageActions = {
     loadPage,
+    loadPageByPath,
     clearError,
     onBack,
   };

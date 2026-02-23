@@ -9,6 +9,8 @@ const CACHE_KEYS = {
   ARTICLES: 'cache_articles',
   EXPLAINERS: 'cache_explainers',
   DATA_SOJO: 'cache_data_sojo',
+  SOCIAL_LINKS: 'cache_social_links',
+  CONTACT_DATA: 'cache_contact_data',
   LAST_SYNC: 'cache_last_sync',
 } as const;
 

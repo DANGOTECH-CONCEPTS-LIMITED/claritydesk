@@ -10,34 +10,44 @@ import {
   StyleSheet,
   TouchableOpacity,
   TouchableWithoutFeedback,
+  ActivityIndicator,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from './Typography';
 import { Colors } from '../utils/colors';
+import type { DailyTip } from '../types';
 
 interface TipOfTheDayModalProps {
   visible: boolean;
   onClose: () => void;
-  tip?: string;
+  tip: DailyTip | null;
+  loading?: boolean;
 }
 
-const DEFAULT_TIPS = [
-  'Look for multiple credible sources to confirm important information.',
-  'Check the date of an article before sharing — old news can be misleading.',
-  'Be cautious of headlines that seem too shocking or sensational.',
-  'Verify images by doing a reverse image search before believing them.',
-  'Look for the original source of a claim, not just who shared it.',
-  'Be skeptical of information that confirms your existing beliefs.',
-  'Check if other reputable news outlets are reporting the same story.',
-];
+/**
+ * Strip HTML tags from content
+ */
+const stripHtml = (html: string): string => {
+  return html
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\\/g, '')
+    .trim();
+};
 
 export const TipOfTheDayModal: React.FC<TipOfTheDayModalProps> = ({
   visible,
   onClose,
   tip,
+  loading = false,
 }) => {
-  const dayIndex = new Date().getDate() % DEFAULT_TIPS.length;
-  const displayTip = tip || DEFAULT_TIPS[dayIndex];
+  const displayTitle = tip?.title || 'Tip of the Day';
+  const displayContent = tip?.content ? stripHtml(tip.content) : '';
 
   return (
     <Modal
@@ -66,20 +76,27 @@ export const TipOfTheDayModal: React.FC<TipOfTheDayModalProps> = ({
                   <Icon name="bulb-outline" size={24} color={Colors.white} />
                 </View>
                 <Typography variant="h3" color={Colors.white} style={styles.title}>
-                  Tip of the Day
+                  {displayTitle}
                 </Typography>
               </View>
 
               {/* Tip Message */}
-              <Typography variant="p" color={Colors.white} style={styles.message}>
-                {displayTip}
-              </Typography>
+              {loading ? (
+                <View style={styles.loadingContainer}>
+                  <ActivityIndicator size="large" color={Colors.white} />
+                </View>
+              ) : (
+                <Typography variant="p" color={Colors.white} style={styles.message}>
+                  {displayContent}
+                </Typography>
+              )}
 
               {/* Got it Button */}
               <TouchableOpacity
                 style={styles.button}
                 onPress={onClose}
                 activeOpacity={0.7}
+                disabled={loading}
               >
                 <Typography variant="p" color={Colors.accent} style={styles.buttonText}>
                   Got it
@@ -144,6 +161,12 @@ const styles = StyleSheet.create({
   message: {
     fontSize: 16,
     lineHeight: 24,
+    marginBottom: 24,
+  },
+  loadingContainer: {
+    paddingVertical: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: 24,
   },
   button: {

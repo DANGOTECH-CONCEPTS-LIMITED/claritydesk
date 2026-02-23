@@ -147,6 +147,172 @@ const GET_POST_BY_URI_QUERY = `
   }
 `;
 
+const GET_TIP_OF_THE_DAY_QUERY = `
+  query TipOfTheDay {
+    dailyTips(
+      first: 1
+      where: {
+        orderby: {
+          field: DATE
+          order: DESC
+        }
+      }
+    ) {
+      nodes {
+        id
+        title
+        date
+        content
+        uri
+        slug
+      }
+    }
+  }
+`;
+
+const GET_PRIMARY_MENU_QUERY = `
+  query GetPrimaryMenu($first: Int!, $after: String) {
+    menuItems(
+      first: $first
+      after: $after
+      where: { location: PRIMARY }
+    ) {
+      nodes {
+        id
+        label
+        url
+        path
+        parentId
+        order
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+`;
+
+const GET_PAGE_BY_URI_QUERY = `
+  query GetPageByUri($uri: String!) {
+    pageBy(uri: $uri) {
+      id
+      title
+      content
+      slug
+      uri
+    }
+  }
+`;
+
+// Query to get team members (custom post type)
+const GET_TEAM_MEMBERS_QUERY = `
+  query GetTeamMembers {
+    teamMembers(first: 100, where: { orderby: { field: MENU_ORDER, order: ASC } }) {
+      nodes {
+        id
+        title
+        excerpt
+        content
+        featuredImage {
+          node {
+            sourceUrl
+            altText
+          }
+        }
+        customFields {
+          position
+          email
+          phone
+          twitter
+          linkedin
+          facebook
+        }
+      }
+    }
+  }
+`;
+
+// Query to get social media links
+const GET_SOCIAL_LINKS_QUERY = `
+  query GetSocialLinks {
+    socialLinks(first: 100) {
+      nodes {
+        id
+        title
+        customFields {
+          platform
+          url
+          icon
+          color
+        }
+      }
+    }
+  }
+`;
+
+// Query to get About page with sections
+const GET_ABOUT_PAGE_QUERY = `
+  query GetAboutPage {
+    pageBy(uri: "/about/about-us/") {
+      id
+      title
+      content
+      customFields {
+        mission
+        vision
+        description
+        foundedYear
+        teamSize
+      }
+    }
+  }
+`;
+
+// Query to get Contact page with form fields
+const GET_CONTACT_PAGE_QUERY = `
+  query GetContactPage {
+    pageBy(uri: "/contact/") {
+      id
+      title
+      content
+      customFields {
+        email
+        phone
+        address
+        whatsappNumber
+        socialLinks {
+          platform
+          url
+          icon
+          color
+        }
+      }
+    }
+  }
+`;
+
+// Query to get Policies
+const GET_POLICIES_QUERY = `
+  query GetPolicies {
+    policies(first: 100) {
+      nodes {
+        id
+        title
+        excerpt
+        content
+        date
+        customFields {
+          status
+          category
+          policyType
+          effectiveDate
+        }
+      }
+    }
+  }
+`;
+
 /**
  * Fetch posts from GraphQL API
  * @param after - Cursor for pagination
@@ -212,4 +378,146 @@ export const fetchAllGraphQLPosts = async (): Promise<GraphQLPost[]> => {
  */
 export const executeCustomQuery = async <T = any>(query: string, variables?: any): Promise<T> => {
   return executeGraphQL<T>(query, variables);
+};
+
+/**
+ * Fetch the tip of the day
+ * @returns Promise with the latest daily tip
+ */
+export const fetchTipOfTheDay = async (): Promise<any> => {
+  try {
+    const data = await executeGraphQL(GET_TIP_OF_THE_DAY_QUERY);
+    return data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+/**
+ * Fetch the primary menu with pagination
+ * @param after - Cursor for pagination
+ * @returns Promise with the menu items
+ */
+export const fetchPrimaryMenu = async (after: string | null = null): Promise<any> => {
+  try {
+    const variables = { first: 100, after };
+    const data = await executeGraphQL(GET_PRIMARY_MENU_QUERY, variables);
+    return data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+/**
+ * Fetch all menu items with pagination
+ * @returns Promise with all menu items
+ */
+export const fetchAllMenuItems = async (): Promise<any[]> => {
+  let allItems: any[] = [];
+  let hasNextPage = true;
+  let endCursor: string | null = null;
+
+  try {
+    while (hasNextPage) {
+      const response = await fetchPrimaryMenu(endCursor);
+      
+      if (response.menuItems?.nodes) {
+        allItems = [...allItems, ...response.menuItems.nodes];
+        hasNextPage = response.menuItems.pageInfo?.hasNextPage || false;
+        endCursor = response.menuItems.pageInfo?.endCursor || null;
+      } else {
+        hasNextPage = false;
+      }
+    }
+
+    return allItems;
+  } catch (error) {
+    console.error('Failed to fetch all menu items:', error);
+    throw error;
+  }
+};
+
+/**
+ * Fetch a page by URI/path
+ * @param uri - Page URI (e.g., "/about/about-us/")
+ * @returns Promise with page data
+ */
+export const fetchPageByUri = async (uri: string): Promise<any> => {
+  try {
+    const variables = { uri };
+    const data = await executeGraphQL(GET_PAGE_BY_URI_QUERY, variables);
+    return data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+/**
+ * Fetch team members
+ * @returns Promise with team members data
+ */
+export const fetchTeamMembers = async (): Promise<any> => {
+  try {
+    const data = await executeGraphQL(GET_TEAM_MEMBERS_QUERY);
+    return data;
+  } catch (error) {
+    console.error('Failed to fetch team members:', error);
+    throw error;
+  }
+};
+
+/**
+ * Fetch social media links
+ * @returns Promise with social links data
+ */
+export const fetchSocialLinks = async (): Promise<any> => {
+  try {
+    const data = await executeGraphQL(GET_SOCIAL_LINKS_QUERY);
+    return data;
+  } catch (error) {
+    console.error('Failed to fetch social links:', error);
+    throw error;
+  }
+};
+
+/**
+ * Fetch About page with custom fields
+ * @returns Promise with about page data
+ */
+export const fetchAboutPage = async (): Promise<any> => {
+  try {
+    const data = await executeGraphQL(GET_ABOUT_PAGE_QUERY);
+    return data;
+  } catch (error) {
+    console.error('Failed to fetch about page:', error);
+    throw error;
+  }
+};
+
+/**
+ * Fetch Contact page with custom fields
+ * @returns Promise with contact page data
+ */
+export const fetchContactPage = async (): Promise<any> => {
+  try {
+    const data = await executeGraphQL(GET_CONTACT_PAGE_QUERY);
+    return data;
+  } catch (error) {
+    console.error('Failed to fetch contact page:', error);
+    throw error;
+  }
+};
+
+/**
+ * Fetch policies
+ * @returns Promise with policies data
+ */
+export const fetchPolicies = async (): Promise<any> => {
+  try {
+    const data = await executeGraphQL(GET_POLICIES_QUERY);
+    return data;
+  } catch (error) {
+    console.error('Failed to fetch policies:', error);
+    throw error;
+  }
 };
