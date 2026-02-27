@@ -11,86 +11,47 @@ import {
   Image,
   Dimensions,
   Linking,
+  RefreshControl,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
-import { FilterChips } from '../components/FilterChips';
 import { SearchBar } from '../components/SearchBar';
 import { SearchModal } from '../components/SearchModal';
 import { Footer } from '../components/Footer';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
+import { useDataSojo } from '../hooks/useDataSojo';
+import { Article } from '../types/home.types';
 
 const { width } = Dimensions.get('window');
 const HORIZONTAL_PADDING = 16;
 const CARD_GAP = 14;
 const CARD_WIDTH = (width - HORIZONTAL_PADDING * 2 - CARD_GAP) / 2;
 
-const FILTERS = ['All', 'Data Stories', 'Solution Stories'] as const;
-
-interface DataSojoArticle {
-  id: string;
-  title: string;
-  category: 'Data Stories' | 'Solution Stories';
-  date: string;
-  readTime: string;
-  imageUrl: string;
-}
-
-const ARTICLES: DataSojoArticle[] = [
-  {
-    id: 'ds1',
-    title: 'Analyzing Government Budget Allocations 2026',
-    category: 'Data Stories',
-    date: 'Feb 1, 2026',
-    readTime: '10 min read',
-    imageUrl:
-      'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 'ds2',
-    title: 'Education Spending by Region: Interactive Data Breakdown',
-    category: 'Solution Stories',
-    date: 'Jan 28, 2026',
-    readTime: '6 min read',
-    imageUrl:
-      'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 'ds3',
-    title: 'Healthcare Infrastructure Analysis: A Regional Study',
-    category: 'Data Stories',
-    date: 'Jan 25, 2026',
-    readTime: '8 min read',
-    imageUrl:
-      'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 'ds4',
-    title: 'Urban Development Solutions: Community-Led Initiatives',
-    category: 'Solution Stories',
-    date: 'Jan 20, 2026',
-    readTime: '12 min read',
-    imageUrl:
-      'https://images.unsplash.com/photo-1449824913935-59a10b8d2000?auto=format&fit=crop&w=800&q=80',
-  },
-];
-
 interface DataSojoViewProps {
   onBack: () => void;
-  onArticlePress?: (article: DataSojoArticle) => void;
+  onArticlePress?: (article: Article) => void;
+  filterType?: 'data-stories' | 'solution-stories' | 'all';
 }
 
-export const DataSojoView: React.FC<DataSojoViewProps> = ({ onBack, onArticlePress }) => {
+export const DataSojoView: React.FC<DataSojoViewProps> = ({ onBack, onArticlePress, filterType = 'all' }) => {
   const { colors } = useTheme();
   const [showSearchModal, setShowSearchModal] = React.useState(false);
-  const [selectedFilter, setSelectedFilter] = React.useState<string>('All');
+  const { articles, loading, refreshing, refetch } = useDataSojo(filterType);
 
-  const filteredArticles = ARTICLES.filter(a => {
-    return selectedFilter === 'All' || a.category === selectedFilter;
-  });
-
-  const articleCountLabel = `${filteredArticles.length} article${filteredArticles.length !== 1 ? 's' : ''}`;
+  const articleCountLabel = `${articles.length} article${articles.length !== 1 ? 's' : ''}`;
+  
+  // Determine title based on filter type
+  const getTitle = () => {
+    switch (filterType) {
+      case 'data-stories':
+        return 'Data Stories';
+      case 'solution-stories':
+        return 'Solution Stories';
+      default:
+        return 'Data | Sojo';
+    }
+  };
 
   const openWhatsApp = () => {
     const phone = '256726313565';
@@ -157,11 +118,19 @@ export const DataSojoView: React.FC<DataSojoViewProps> = ({ onBack, onArticlePre
         style={styles.scrollView}
         contentContainerStyle={styles.contentContainer}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={refetch}
+            tintColor={colors.text.muted}
+            colors={[Colors.primary]}
+          />
+        }
       >
         {/* Title */}
         <View style={styles.titleSection}>
           <Typography variant="h2" color={colors.text.primary} style={styles.title}>
-            Data | Sojo
+            {getTitle()}
           </Typography>
           <Typography variant="span" color={colors.text.muted} style={styles.subtitle}>
             {articleCountLabel}
@@ -170,25 +139,22 @@ export const DataSojoView: React.FC<DataSojoViewProps> = ({ onBack, onArticlePre
 
         <View style={[styles.divider, { backgroundColor: colors.background.tertiary }]} />
 
-        {/* Filters */}
-        <FilterChips
-          filters={[...FILTERS]}
-          activeFilter={selectedFilter}
-          onFilterPress={setSelectedFilter}
-        />
-
-        <View style={[styles.divider, { backgroundColor: colors.background.tertiary }]} />
-
         {/* Article Cards */}
         <View style={styles.cardsContainer}>
-          {filteredArticles.length === 0 ? (
+          {loading && articles.length === 0 ? (
             <View style={styles.emptyState}>
               <Typography variant="p" color={colors.text.muted}>
-                No articles found. Try a different filter.
+                Loading articles...
+              </Typography>
+            </View>
+          ) : articles.length === 0 ? (
+            <View style={styles.emptyState}>
+              <Typography variant="p" color={colors.text.muted}>
+                No articles found.
               </Typography>
             </View>
           ) : (
-            filteredArticles.map(article => (
+            articles.map(article => (
               <TouchableOpacity
                 key={article.id}
                 style={dynamicStyles.card}

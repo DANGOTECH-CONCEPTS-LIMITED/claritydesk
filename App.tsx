@@ -94,6 +94,14 @@ function AppContent() {
   const { isOffline } = useNetworkStatus();
   const { tip, loading: tipLoading } = useTipOfTheDay();
   const { menuItems } = useMenu();
+  
+  // Log menu items to see their structure
+  React.useEffect(() => {
+    if (menuItems && menuItems.length > 0) {
+      console.log('>>> MENU ITEMS LOADED:', JSON.stringify(menuItems, null, 2));
+    }
+  }, [menuItems]);
+  
   const [showSplash, setShowSplash] = useState(true);
   const [currentScreen, setCurrentScreen] = useState<Screen>('home');
   const [previousScreen, setPreviousScreen] = useState<Screen>('home'); // Track previous screen for back navigation
@@ -109,6 +117,7 @@ function AppContent() {
   const [showTip, setShowTip] = useState(true);
   const [factCheckFilter, setFactCheckFilter] = useState<string | undefined>(undefined);
   const [explainerFilter, setExplainerFilter] = useState<string | undefined>(undefined);
+  const [dataSojoFilter, setDataSojoFilter] = useState<'data-stories' | 'solution-stories' | 'all'>('all');
   const [selectedWordPressPageId, setSelectedWordPressPageId] = useState<number | undefined>(undefined);
   const [selectedWordPressPagePath, setSelectedWordPressPagePath] = useState<string | undefined>(undefined);
   const [activeMenuPath, setActiveMenuPath] = useState<string>('/');
@@ -128,6 +137,8 @@ function AppContent() {
   const handleMenuItemPress = (itemId: string, path?: string) => {
     setShowMenu(false);
     
+    console.log('>>> MENU ITEM PRESSED:', { itemId, path });
+    
     // Map paths to internal screens
     const pathToScreenMap: Record<string, Screen> = {
       '/': 'home',
@@ -141,6 +152,8 @@ function AppContent() {
       '/education/': 'factChecks',
       '/explainers/': 'explainers',
       '/data-sojo/': 'dataSojo',
+      '/data-stories/': 'dataSojo',
+      '/solution-stories/': 'dataSojo',
       '/documents/': 'documents',
       '/elections/': 'elections',
       '/blog/': 'blog',
@@ -153,14 +166,23 @@ function AppContent() {
       
       // Handle fact-check categories
       if (path === '/politics/') {
-        setFactCheckFilter('FC Politics');
+        setFactCheckFilter('Politics');
         setCurrentScreen('factChecks');
       } else if (path === '/health/') {
-        setFactCheckFilter('FC Health');
+        setFactCheckFilter('Health');
         setCurrentScreen('factChecks');
       } else if (path === '/education/') {
-        setFactCheckFilter('FC Education');
+        setFactCheckFilter('Education');
         setCurrentScreen('factChecks');
+      } else if (path === '/data-stories/') {
+        setDataSojoFilter('data-stories');
+        setCurrentScreen('dataSojo');
+      } else if (path === '/solution-stories/') {
+        setDataSojoFilter('solution-stories');
+        setCurrentScreen('dataSojo');
+      } else if (path === '/data-sojo/') {
+        setDataSojoFilter('all');
+        setCurrentScreen('dataSojo');
       } else if (targetScreen === 'home') {
         setCurrentScreen('home');
         setActiveTab('home');
@@ -190,10 +212,10 @@ function AppContent() {
     if (itemId.startsWith('fc-')) {
       const filterMap: Record<string, string> = {
         'fc-all': 'All',
-        'fc-politics': 'FC Politics',
-        'fc-health': 'FC Health',
-        'fc-education': 'FC Education',
-        'fc-other': 'FC Other',
+        'fc-politics': 'Politics',
+        'fc-health': 'Health',
+        'fc-education': 'Education',
+        'fc-other': 'Other',
       };
       setFactCheckFilter(filterMap[itemId] || 'All');
       setCurrentScreen('factChecks');
@@ -204,9 +226,9 @@ function AppContent() {
     if (itemId.startsWith('ex-')) {
       const filterMap: Record<string, string> = {
         'ex-all': 'All',
-        'ex-politics': 'EX Politics',
-        'ex-health': 'EX Health',
-        'ex-education': 'EX Education',
+        'ex-politics': 'Politics',
+        'ex-health': 'Health',
+        'ex-education': 'Education',
       };
       setExplainerFilter(filterMap[itemId] || 'All');
       setCurrentScreen('explainers');
@@ -232,6 +254,17 @@ function AppContent() {
         break;
       case 'data-sojo':
         setActiveMenuPath('/data-sojo/');
+        setDataSojoFilter('all');
+        setCurrentScreen('dataSojo');
+        break;
+      case 'data-stories':
+        setActiveMenuPath('/data-stories/');
+        setDataSojoFilter('data-stories');
+        setCurrentScreen('dataSojo');
+        break;
+      case 'solution-stories':
+        setActiveMenuPath('/solution-stories/');
+        setDataSojoFilter('solution-stories');
         setCurrentScreen('dataSojo');
         break;
       case 'documents':
@@ -245,6 +278,18 @@ function AppContent() {
       case 'blog':
         setActiveMenuPath('/blog/');
         setCurrentScreen('blog');
+        break;
+      case 'contact':
+        setActiveMenuPath('/contact/');
+        setCurrentScreen('contact');
+        break;
+      case 'policies':
+        setActiveMenuPath('/policies/');
+        setCurrentScreen('policies');
+        break;
+      case 'about':
+        setActiveMenuPath('/about/about-us/');
+        setCurrentScreen('about');
         break;
       default:
         // No action for items without paths
@@ -293,6 +338,8 @@ function AppContent() {
   };
 
   const handleViewAllDataSojo = () => {
+    setDataSojoFilter('all');
+    setActiveMenuPath('/data-sojo/');
     setCurrentScreen('dataSojo');
   };
 
@@ -382,10 +429,10 @@ function AppContent() {
         return selectedDataSojoArticle ? (
           <DataSojoDetailView article={selectedDataSojoArticle} onBack={handleBackToDataSojo} />
         ) : (
-          <DataSojoView onBack={handleBackToHome} />
+          <DataSojoView onBack={handleBackToHome} filterType={dataSojoFilter} />
         );
       case 'dataSojo':
-        return <DataSojoView onBack={handleBackToHome} onArticlePress={handleDataSojoPress} />;
+        return <DataSojoView onBack={handleBackToHome} onArticlePress={handleDataSojoPress} filterType={dataSojoFilter} />;
       case 'documentDetail':
         return selectedDocument ? (
           <DocumentDetailView document={selectedDocument} onBack={handleBackToDocuments} />

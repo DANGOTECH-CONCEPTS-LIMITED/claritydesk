@@ -88,10 +88,10 @@ const DEFAULT_MENU: MenuItem[] = [
     label: 'Fact-checks',
     children: [
       { id: 'fc-all', label: 'All' },
-      { id: 'fc-politics', label: 'FC Politics' },
-      { id: 'fc-health', label: 'FC Health' },
-      { id: 'fc-education', label: 'FC Education' },
-      { id: 'fc-other', label: 'FC Other' },
+      { id: 'fc-politics', label: 'Politics' },
+      { id: 'fc-health', label: 'Health' },
+      { id: 'fc-education', label: 'Education' },
+      { id: 'fc-other', label: 'Other' },
     ],
   },
   {
@@ -99,12 +99,19 @@ const DEFAULT_MENU: MenuItem[] = [
     label: 'Explainers',
     children: [
       { id: 'ex-all', label: 'All' },
-      { id: 'ex-politics', label: 'EX Politics' },
-      { id: 'ex-health', label: 'EX Health' },
-      { id: 'ex-education', label: 'EX Education' },
+      { id: 'ex-politics', label: 'Politics' },
+      { id: 'ex-health', label: 'Health' },
+      { id: 'ex-education', label: 'Education' },
     ],
   },
-  { id: 'data-sojo', label: 'Data | Sojo' },
+  {
+    id: 'data-sojo',
+    label: 'Data | Sojo',
+    children: [
+      { id: 'data-stories', label: 'Data Stories', path: '/data-stories/' },
+      { id: 'solution-stories', label: 'Solution Stories', path: '/solution-stories/' },
+    ],
+  },
   { id: 'documents', label: 'Documents' },
   { id: 'elections', label: 'Elections' },
   { id: 'blog', label: 'Blog' },
@@ -130,6 +137,17 @@ export function useMenu(): UseMenuResult {
       
       if (cachedMenu) {
         console.log('Loaded menu from cache');
+        // Add children to data-sojo menu item if not already present
+        const dataSojoItem = cachedMenu.find(item => 
+          item.path === '/data-sojo/' || item.label.includes('Data') || item.label.includes('Sojo')
+        );
+        
+        if (dataSojoItem && (!dataSojoItem.children || dataSojoItem.children.length === 0)) {
+          dataSojoItem.children = [
+            { id: 'data-stories', label: 'Data Stories', path: '/data-stories/' },
+            { id: 'solution-stories', label: 'Solution Stories', path: '/solution-stories/' },
+          ];
+        }
         setMenuItems(cachedMenu);
       }
 
@@ -138,6 +156,19 @@ export function useMenu(): UseMenuResult {
 
       if (menuItemsNodes && menuItemsNodes.length > 0) {
         const transformedMenu = transformMenuItems(menuItemsNodes);
+        
+        // Find the data-sojo menu item and add children if it exists
+        const dataSojoItem = transformedMenu.find(item => 
+          item.path === '/data-sojo/' || item.label.includes('Data') || item.label.includes('Sojo')
+        );
+        
+        if (dataSojoItem) {
+          dataSojoItem.children = [
+            { id: 'data-stories', label: 'Data Stories', path: '/data-stories/' },
+            { id: 'solution-stories', label: 'Solution Stories', path: '/solution-stories/' },
+          ];
+        }
+        
         setMenuItems(transformedMenu);
         // Cache the fresh menu data
         await saveToCache(CACHE_KEYS.MENU_ITEMS, transformedMenu);
@@ -153,6 +184,17 @@ export function useMenu(): UseMenuResult {
       const cachedMenu = await getFromCache<MenuItem[]>(CACHE_KEYS.MENU_ITEMS);
       if (cachedMenu) {
         console.log('Using cached menu after error');
+        // Add children to data-sojo menu item if not already present
+        const dataSojoItem = cachedMenu.find(item => 
+          item.path === '/data-sojo/' || item.label.includes('Data') || item.label.includes('Sojo')
+        );
+        
+        if (dataSojoItem && (!dataSojoItem.children || dataSojoItem.children.length === 0)) {
+          dataSojoItem.children = [
+            { id: 'data-stories', label: 'Data Stories', path: '/data-stories/' },
+            { id: 'solution-stories', label: 'Solution Stories', path: '/solution-stories/' },
+          ];
+        }
         setMenuItems(cachedMenu);
       } else {
         console.log('Using default menu');

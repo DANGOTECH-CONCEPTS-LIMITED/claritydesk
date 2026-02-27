@@ -147,6 +147,38 @@ const GET_POST_BY_URI_QUERY = `
   }
 `;
 
+const GET_POSTS_BY_CATEGORY_QUERY = `
+  query GetPostsByCategory($categoryName: String!, $after: String) {
+    posts(first: 50, after: $after, where: { categoryName: $categoryName }) {
+      nodes {
+        title
+        uri
+        excerpt
+        date
+        categories {
+          nodes {
+            name
+          }
+        }
+        featuredImage {
+          node {
+            sourceUrl
+          }
+        }
+        author {
+          node {
+            name
+          }
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+`;
+
 const GET_TIP_OF_THE_DAY_QUERY = `
   query TipOfTheDay {
     dailyTips(
@@ -341,6 +373,51 @@ export const fetchGraphQLPostByUri = async (uri: string): Promise<any> => {
     return data;
   } catch (error) {
    
+    throw error;
+  }
+};
+
+/**
+ * Fetch posts by category name
+ * @param categoryName - Category name (e.g., "Data stories")
+ * @param after - Cursor for pagination
+ * @returns Promise with posts data
+ */
+export const fetchGraphQLPostsByCategory = async (
+  categoryName: string,
+  after: string | null = null
+): Promise<GraphQLPostsResponse> => {
+  try {
+    const variables = { categoryName, after };
+    const data = await executeGraphQL<GraphQLPostsResponse>(GET_POSTS_BY_CATEGORY_QUERY, variables);
+    return data;
+  } catch (error) {
+    console.error('Error fetching posts by category:', error);
+    throw error;
+  }
+};
+
+/**
+ * Fetch all posts for a specific category (with pagination)
+ * @param categoryName - Category name (e.g., "Data stories")
+ * @returns Promise with all posts in that category
+ */
+export const fetchAllPostsByCategory = async (categoryName: string): Promise<GraphQLPost[]> => {
+  let allPosts: GraphQLPost[] = [];
+  let hasNextPage = true;
+  let endCursor: string | null = null;
+
+  try {
+    while (hasNextPage) {
+      const response = await fetchGraphQLPostsByCategory(categoryName, endCursor);
+      allPosts = [...allPosts, ...response.posts.nodes];
+      hasNextPage = response.posts.pageInfo.hasNextPage;
+      endCursor = response.posts.pageInfo.endCursor;
+    }
+
+    return allPosts;
+  } catch (error) {
+    console.error(`Error fetching all posts for category "${categoryName}":`, error);
     throw error;
   }
 };

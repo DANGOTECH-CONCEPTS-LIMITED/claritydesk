@@ -58,7 +58,14 @@ const MENU_ITEMS: MenuItem[] = [
       { id: 'ex-education', label: 'EX Education' },
     ],
   },
-  { id: 'data-sojo', label: 'Data | Sojo' },
+  {
+    id: 'data-sojo',
+    label: 'Data | Sojo',
+    children: [
+      { id: 'data-stories', label: 'Data Stories', path: '/data-stories/' },
+      { id: 'solution-stories', label: 'Solution Stories', path: '/solution-stories/' },
+    ],
+  },
   { id: 'documents', label: 'Documents' },
   { id: 'elections', label: 'Elections' },
   { id: 'blog', label: 'Blog' },
