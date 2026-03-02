@@ -12,7 +12,8 @@ export type BookmarkType = 'fact-check' | 'blog' | 'explainer' | 'data-sojo' | '
 
 export interface BookmarkedItem {
   id: string;
-  type: string;
+  uri?: string;
+  type: BookmarkType;
   title: string;
   category?: string;
   date: string;

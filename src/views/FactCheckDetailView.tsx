@@ -12,7 +12,9 @@ import {
   Image,
   Share,
   Linking,
+  useWindowDimensions,
 } from 'react-native';
+import RenderHtml from 'react-native-render-html';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
 import { SearchBar } from '../components/SearchBar';
@@ -22,6 +24,7 @@ import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 import { Article } from '../types/home.types';
 import { HomeService } from '../services/HomeService';
+import { fetchPostByNodeUri } from '../services/GraphQLService';
 import { Footer } from '../components/Footer';
 import { ArticleDetailSkeleton } from '../components/SkeletonLoader';
 import { useBookmarks } from '../hooks/useBookmarks';
@@ -133,8 +136,10 @@ const VerdictBadge: React.FC<{ verdict: Article['verdict']; large?: boolean; col
 
 export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articleId, onBack, onArticlePress }) => {
   const { colors: themeColors } = useTheme();
+  const { width } = useWindowDimensions();
   const [article, setArticle] = useState<Article | null>(null);
   const [allArticles, setAllArticles] = useState<Article[]>([]);
+  const [fullContent, setFullContent] = useState<string | null>(null);
   const [showSearchModal, setShowSearchModal] = useState(false);
   const [loading, setLoading] = useState(true);
   const homeServiceRef = useRef(new HomeService());
@@ -144,6 +149,7 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articl
   useEffect(() => {
     const load = async () => {
       setLoading(true);
+      setFullContent(null);
       try {
         // Use cached version to support offline viewing
         const articles = await homeServiceRef.current.fetchArticlesWithCache(true);
@@ -151,6 +157,18 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articl
         const found = articles.find(a => a.id === articleId);
         if (found) {
           setArticle(found);
+          // Fetch full post details via nodeByUri when a URI is available
+          if (found.uri) {
+            try {
+              const data = await fetchPostByNodeUri(found.uri);
+              const post = data?.nodeByUri;
+              if (post?.__typename === 'Post' && post.content) {
+                setFullContent(post.content);
+              }
+            } catch {
+              // Silently fall back to cached excerpt
+            }
+          }
         }
       } finally {
         setLoading(false);
@@ -351,14 +369,31 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({ articl
           </Typography>
         </View> */}
 
-        {/* The Statement */}
+        {/* Post Body */}
         <View style={styles.bodySection}>
-          {/* <Typography variant="h3" color={themeColors.text.primary} style={styles.sectionHeading}>
-            The Statement
-          </Typography> */}
-          <Typography variant="p" color={themeColors.text.primary} style={styles.bodyText}>
-            {article.excerpt}
-          </Typography>
+          {fullContent ? (
+            <RenderHtml
+              contentWidth={width - HORIZONTAL_PADDING * 2}
+              source={{ html: fullContent }}
+              tagsStyles={{
+                body: { color: themeColors.text.primary, fontSize: 16, lineHeight: 26 },
+                p: { color: themeColors.text.primary, marginBottom: 12 },
+                h1: { color: themeColors.text.primary, fontSize: 26, fontWeight: '700', marginBottom: 14 },
+                h2: { color: themeColors.text.primary, fontSize: 22, fontWeight: '700', marginBottom: 12 },
+                h3: { color: themeColors.text.primary, fontSize: 18, fontWeight: '600', marginBottom: 10 },
+                a: { color: Colors.accent, textDecorationLine: 'underline' },
+                li: { color: themeColors.text.primary, marginBottom: 6 },
+                blockquote: { borderLeftWidth: 4, borderLeftColor: Colors.accent, paddingLeft: 12, fontStyle: 'italic', color: themeColors.text.muted },
+                strong: { fontWeight: '700' },
+                em: { fontStyle: 'italic' },
+              }}
+              defaultTextProps={{ selectable: true }}
+            />
+          ) : (
+            <Typography variant="p" color={themeColors.text.primary} style={styles.bodyText}>
+              {article.excerpt}
+            </Typography>
+          )}
         </View>
 
         {/* What's Missing */}

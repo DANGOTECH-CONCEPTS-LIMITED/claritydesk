@@ -3,13 +3,14 @@
  * Displays official documents with filtering and metadata
  */
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
   Linking,
+  ActivityIndicator,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
@@ -18,6 +19,7 @@ import { SearchModal } from '../components/SearchModal';
 import { Footer } from '../components/Footer';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
+import { fetchRepositoryDocuments } from '../services/GraphQLService';
 
 interface DocumentsViewProps {
   onBack?: () => void;
@@ -35,6 +37,7 @@ interface DocumentItem {
   id: string;
   title: string;
   description: string;
+  content?: string;
   category: DocumentCategory;
   source: string;
   size: string;
@@ -59,104 +62,95 @@ const FILTERS: FilterOption[] = [
   { key: 'Other Publications', label: 'Other Publications', icon: 'document-text-outline' },
 ];
 
-const DOCUMENTS: DocumentItem[] = [
-  {
-    id: '1',
-    title: 'National Electoral Commission - 2026 General Election Guidelines',
-    description: 'Official guidelines for the upcoming 2026 general elections including timelines, requirements, and protocols for polling stations.',
-    category: 'Press Releases',
-    source: 'National Electoral Commission',
-    size: '2.4 MB',
-    pages: 24,
-    date: 'Jan 15, 2026',
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
+const stripHtml = (html: string | undefined): string => {
+  if (!html) return '';
+  return html.replace(/<[^>]*>/g, '').trim();
+};
+
+
+const mapCategory = (raw: string): DocumentCategory => {
+  const lower = raw.toLowerCase();
+  if (lower.includes('press')) return 'Press Releases';
+  if (lower.includes('circular')) return 'Circulars';
+  if (lower.includes('legisl')) return 'Legislations';
+  if (lower.includes('report')) return 'Reports';
+  return 'Other Publications';
+};
+
+const formatDocDate = (dateString: string | undefined): string => {
+  if (!dateString) return 'Recent';
+  try {
+    return new Date(dateString).toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+  } catch {
+    return 'Recent';
+  }
+};
+
+const decodeHtmlEntities = (str: string): string =>
+  str
+    .replace(/&#8211;/g, '–')
+    .replace(/&#8212;/g, '—')
+    .replace(/&#8216;/g, '\u2018')
+    .replace(/&#8217;/g, '\u2019')
+    .replace(/&#8220;/g, '\u201C')
+    .replace(/&#8221;/g, '\u201D')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"');
+
+const mapRestDocToDocument = (item: any): DocumentItem => {
+  // Title: REST API wraps it in { rendered: string }, may contain HTML entities
+  // Use only the rendered string — never fall back to the title object itself
+  const rawTitle = typeof item.title === 'string' ? item.title : (item.title?.rendered ?? '');
+  const title = decodeHtmlEntities(stripHtml(rawTitle)) || 'Untitled';
+
+  // Excerpt / description
+  const description =
+    stripHtml(item.excerpt?.rendered) ||
+    stripHtml(item.content?.rendered?.substring(0, 300)) ||
+    '';
+
+  // Full content (stripped of HTML tags)
+  const content = stripHtml(item.content?.rendered) || '';
+
+  // Category: extracted from class_list — WordPress adds a class like
+  // "publication_type-press-releases", "publication_type-reports", etc.
+  const classList: string[] = item.class_list || [];
+  const pubClass = classList.find((c: string) => c.startsWith('publication_type-'));
+  const rawCategory = pubClass
+    ? pubClass.replace('publication_type-', '').replace(/-/g, ' ')
+    : '';
+
+  // Author: from embedded author
+  const source = item._embedded?.author?.[0]?.name || 'ClarityDesk';
+
+  // Link to the document page (best available as preview)
+  const previewUrl = item.link || '';
+
+  return {
+    id: String(item.id),
+    title,
+    description,
+    content,
+    category: mapCategory(rawCategory),
+    source,
+    size: 'N/A',
+    pages: 0,
+    date: formatDocDate(item.date),
     verified: true,
-    previewUrl: 'https://example.com/documents/election-guidelines.pdf',
-  },
-  {
-    id: '2',
-    title: 'Ministry of Health Circular - COVID-19 Updated Protocols',
-    description: 'Updated health and safety protocols for public gatherings, transport, and workplaces following new WHO guidance.',
-    category: 'Circulars',
-    source: 'Ministry of Health',
-    size: '1.2 MB',
-    pages: 8,
-    date: 'Feb 1, 2026',
-    verified: true,
-    previewUrl: 'https://example.com/documents/health-circular.pdf',
-  },
-  {
-    id: '3',
-    title: 'Public Procurement Amendment Bill 2026',
-    description: 'Proposed amendments to the national procurement framework with detailed clauses and compliance requirements for agencies.',
-    category: 'Legislations',
-    source: 'Parliament of Uganda',
-    size: '3.6 MB',
-    pages: 32,
-    date: 'Jan 9, 2026',
-    verified: true,
-    previewUrl: 'https://example.com/documents/procurement-bill.pdf',
-  },
-  {
-    id: '4',
-    title: 'National Budget Policy Statement FY2026/27',
-    description: 'Summary of fiscal priorities, expenditure ceilings, and sector allocations presented ahead of the national budget reading.',
-    category: 'Reports',
-    source: 'Ministry of Finance, Planning and Economic Development',
-    size: '4.1 MB',
-    pages: 28,
-    date: 'Dec 28, 2025',
-    verified: true,
-    previewUrl: 'https://example.com/documents/budget-policy.pdf',
-  },
-  {
-    id: '5',
-    title: 'Education Sector Performance Report 2025',
-    description: 'Annual performance review covering enrolment, infrastructure development, and key education indicators across all regions.',
-    category: 'Reports',
-    source: 'Ministry of Education and Sports',
-    size: '2.8 MB',
-    pages: 40,
-    date: 'Nov 18, 2025',
-    verified: true,
-    previewUrl: 'https://example.com/documents/education-report.pdf',
-  },
-  {
-    id: '6',
-    title: 'Uganda Revenue Authority Taxpayer Notice - Digital Services VAT',
-    description: 'Guidance notice clarifying VAT obligations for local and foreign digital service providers, including compliance timelines.',
-    category: 'Circulars',
-    source: 'Uganda Revenue Authority',
-    size: '950 KB',
-    pages: 6,
-    date: 'Oct 3, 2025',
-    verified: true,
-    previewUrl: 'https://example.com/documents/ura-notice.pdf',
-  },
-  {
-    id: '7',
-    title: 'National Labour Code Amendment Draft 2026',
-    description: 'Draft legislation proposing updates to worker protections, leave policies, and occupational safety standards.',
-    category: 'Legislations',
-    source: 'Ministry of Gender, Labour and Social Development',
-    size: '3.1 MB',
-    pages: 36,
-    date: 'Sep 27, 2025',
-    verified: true,
-    previewUrl: 'https://example.com/documents/labour-code.pdf',
-  },
-  {
-    id: '8',
-    title: 'Cabinet Statement on National Infrastructure Priorities',
-    description: 'Press communication outlining strategic infrastructure investments and timelines for flagship transport projects.',
-    category: 'Other Publications',
-    source: 'Office of the Prime Minister',
-    size: '1.9 MB',
-    pages: 12,
-    date: 'Aug 14, 2025',
-    verified: true,
-    previewUrl: 'https://example.com/documents/infrastructure-statement.pdf',
-  },
-];
+    previewUrl,
+  };
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
 
 const getCategoryColors = (category: DocumentCategory) => {
   switch (category) {
@@ -222,18 +216,11 @@ const DocumentCard: React.FC<{
         {item.description}
       </Typography>
 
-      {/* Meta: source, size, pages, chevron */}
+      {/* Meta: source, chevron only */}
       <View style={styles.metaRow}>
         <Typography variant="span" color={mutedColor} style={styles.metaText}>
           {item.source}
         </Typography>
-        <Typography variant="span" color={mutedColor} style={styles.metaText}>
-          {item.size}
-        </Typography>
-        <Typography variant="span" color={mutedColor} style={styles.metaText}>
-          {item.pages} pages
-        </Typography>
-        <Icon name="chevron-forward" size={18} color={mutedColor} />
       </View>
 
       {/* Divider */}
@@ -261,14 +248,43 @@ const DocumentCard: React.FC<{
 
 export const DocumentsView: React.FC<DocumentsViewProps> = ({ onDocumentPress }) => {
   const { colors } = useTheme();
-  const [activeFilter, setActiveFilter] = React.useState<FilterOption['key']>('all');
-  const [showSearchModal, setShowSearchModal] = React.useState(false);
+  const [activeFilter, setActiveFilter] = useState<FilterOption['key']>('all');
+  const [showSearchModal, setShowSearchModal] = useState(false);
+  const [documents, setDocuments] = useState<DocumentItem[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const pages = await fetchRepositoryDocuments();
+        if (!cancelled) {
+          const mapped = pages.flatMap(item => {
+            try {
+              return [mapRestDocToDocument(item)];
+            } catch {
+              return [];
+            }
+          });
+          setDocuments(mapped);
+        }
+      } catch {
+        if (!cancelled) setDocuments([]);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const filteredDocuments = React.useMemo(() => {
-    return DOCUMENTS.filter(doc => {
+    return documents.filter(doc => {
       return activeFilter === 'all' || doc.category === activeFilter;
     });
-  }, [activeFilter]);
+  }, [documents, activeFilter]);
 
   const handleDocumentPress = (document: DocumentItem) => {
     if (onDocumentPress) {
@@ -367,7 +383,13 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({ onDocumentPress })
 
           {/* Document Cards */}
           <View style={styles.cardsContainer}>
-            {filteredDocuments.length === 0 ? (
+            {loading ? (
+              <ActivityIndicator
+                size="large"
+                color={Colors.accent}
+                style={styles.loader}
+              />
+            ) : filteredDocuments.length === 0 ? (
               <View style={styles.emptyState}>
                 <Icon name="folder-open-outline" size={48} color={colors.text.muted} />
                 <Typography variant="p" color={colors.text.muted} style={styles.emptyText}>
@@ -590,6 +612,11 @@ const styles = StyleSheet.create({
   previewText: {
     fontSize: 14,
     fontWeight: '600',
+  },
+
+  // Loading
+  loader: {
+    paddingVertical: 60,
   },
 
   // Empty

@@ -5,6 +5,7 @@
 
 export interface Article {
   id: string;
+  uri?: string;
   title: string;
   category: string;
   verdict?: 'False' | 'Misleading' | 'True' | 'Unverified';

@@ -147,6 +147,49 @@ const GET_POST_BY_URI_QUERY = `
   }
 `;
 
+const GET_POST_BY_NODE_URI_QUERY = `
+  query PostByUri($uri: String!) {
+    nodeByUri(uri: $uri) {
+      __typename
+      ... on Post {
+        id
+        databaseId
+        title
+        slug
+        uri
+        date
+        modified
+        content
+        excerpt
+        link
+        author {
+          node {
+            name
+          }
+        }
+        categories {
+          nodes {
+            name
+            slug
+          }
+        }
+        tags {
+          nodes {
+            name
+            slug
+          }
+        }
+        featuredImage {
+          node {
+            sourceUrl
+            altText
+          }
+        }
+      }
+    }
+  }
+`;
+
 const GET_POSTS_BY_CATEGORY_QUERY = `
   query GetPostsByCategory($categoryName: String!, $after: String) {
     posts(first: 50, after: $after, where: { categoryName: $categoryName }) {
@@ -362,7 +405,7 @@ export const fetchGraphQLPosts = async (after: string | null = null): Promise<Gr
 };
 
 /**
- * Fetch a single post by URI
+ * Fetch a single post by URI (legacy postBy query)
  * @param uri - Post URI (e.g., "/2026/02/13/post-title/")
  * @returns Promise with post data
  */
@@ -372,7 +415,23 @@ export const fetchGraphQLPostByUri = async (uri: string): Promise<any> => {
     const data = await executeGraphQL(GET_POST_BY_URI_QUERY, variables);
     return data;
   } catch (error) {
-   
+
+    throw error;
+  }
+};
+
+/**
+ * Fetch full post details by URI using nodeByUri query
+ * Returns complete post data including content, tags, modified date and altText
+ * @param uri - Post URI slug (e.g., "/post-title/")
+ * @returns Promise with nodeByUri data ({ nodeByUri: { __typename, ...Post } })
+ */
+export const fetchPostByNodeUri = async (uri: string): Promise<any> => {
+  try {
+    const variables = { uri };
+    const data = await executeGraphQL(GET_POST_BY_NODE_URI_QUERY, variables);
+    return data;
+  } catch (error) {
     throw error;
   }
 };
@@ -455,6 +514,36 @@ export const fetchAllGraphQLPosts = async (): Promise<GraphQLPost[]> => {
  */
 export const executeCustomQuery = async <T = any>(query: string, variables?: any): Promise<T> => {
   return executeGraphQL<T>(query, variables);
+};
+
+const REST_ENDPOINT = 'https://claritydesk.dangotechconcepts.com/wp-json/wp/v2';
+
+/**
+ * Fetch repository documents via the WordPress REST API.
+ * The "repository" custom post type is not registered with WPGraphQL
+ * (nodeByUri returns null), so we use the REST API instead.
+ * Requires the post type to have show_in_rest: true on the WordPress side.
+ * @returns Array of raw REST post objects
+ */
+export const fetchRepositoryDocuments = async (): Promise<any[]> => {
+  try {
+    const response = await fetch(
+      `${REST_ENDPOINT}/repository?per_page=100&_embed=1`,
+      { method: 'GET' },
+    );
+
+    if (!response.ok) {
+      console.error('[fetchRepositoryDocuments] HTTP error:', response.status, response.statusText);
+      return [];
+    }
+
+    const items = await response.json();
+    console.log('[fetchRepositoryDocuments] fetched:', Array.isArray(items) ? items.length : items);
+    return Array.isArray(items) ? items : [];
+  } catch (error) {
+    console.error('[fetchRepositoryDocuments] fetch failed:', error);
+    return [];
+  }
 };
 
 /**

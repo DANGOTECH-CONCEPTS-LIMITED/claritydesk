@@ -92,6 +92,7 @@ export const transformGraphQLPostToArticle = (post: GraphQLPost): Article => {
   
   return {
     id,
+    uri: post.uri,
     title: post.title,
     category,
     verdict,

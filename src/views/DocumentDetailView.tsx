@@ -32,6 +32,7 @@ interface DocumentData {
   id: string;
   title: string;
   description: string;
+  content?: string;
   category: DocumentCategory;
   source: string;
   size: string;
@@ -64,21 +65,6 @@ const getCategoryBgColor = (category: DocumentCategory) => {
   }
 };
 
-const SAMPLE_CONTENT = `The National Electoral Commission has released the official guidelines for the upcoming 2026 General Elections. These guidelines detail the procedures, timelines, and requirements for all stakeholders involved in the electoral process.
-
-Key highlights of the guidelines include:
-
-1. Voter Registration Updates
-All eligible citizens are required to verify their registration status by March 15, 2026. New registration centers will be established in underserved areas to ensure maximum participation.
-
-2. Candidate Nomination Process
-The nomination period will run from April 1 to April 30, 2026. All candidates must submit their nomination papers along with the prescribed fees and supporting documents.
-
-3. Campaign Regulations
-Campaign activities will officially commence on May 1, 2026. All political parties and candidates must adhere to the campaign finance regulations and code of conduct outlined in this document.
-
-4. Polling Day Procedures
-Polling stations will open at 7:00 AM and close at 5:00 PM on the designated election day. Each polling station will be staffed by trained election officials and monitored by accredited observers.`;
 
 export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
   document: doc,
@@ -239,38 +225,6 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
                   Published
                 </Typography>
                 <Typography variant="p" color={colors.text.primary} style={styles.infoValue}>
-                  {doc.date}
-                </Typography>
-              </View>
-            </View>
-
-            <View style={[styles.infoSeparator, { backgroundColor: colors.background.tertiary }]} />
-
-            {/* Pages */}
-            <View style={styles.infoRow}>
-              <View style={styles.infoIconWrap}>
-                <Icon name="document-text-outline" size={18} color={Colors.accent} />
-              </View>
-              <View style={styles.infoTextWrap}>
-                <Typography variant="span" color={colors.text.muted} style={styles.infoLabel}>
-                  Pages
-                </Typography>
-                <Typography variant="p" color={colors.text.primary} style={styles.infoValue}>
-                  {doc.pages} pages
-                </Typography>
-              </View>
-            </View>
-
-            <View style={[styles.infoSeparator, { backgroundColor: colors.background.tertiary }]} />
-
-            {/* File Size */}
-            <View style={styles.infoRow}>
-              <View style={styles.infoIconWrap}>
-                <Icon name="folder-outline" size={18} color={Colors.accent} />
-              </View>
-              <View style={styles.infoTextWrap}>
-                <Typography variant="span" color={colors.text.muted} style={styles.infoLabel}>
-                  File Size
                 </Typography>
                 <Typography variant="p" color={colors.text.primary} style={styles.infoValue}>
                   {doc.size}
@@ -349,7 +303,7 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
             <View style={styles.tealBorder} />
             <View style={styles.contentText}>
               <Typography variant="p" color={colors.text.primary} style={styles.contentParagraph}>
-                {SAMPLE_CONTENT}
+                {doc.content || 'No content available. Tap the download icon above to view the full document.'}
               </Typography>
             </View>
           </View>
