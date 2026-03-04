@@ -30,7 +30,7 @@ interface WordPressPageViewProps {
 export const WordPressPageView: React.FC<WordPressPageViewProps> = ({
   pageId,
   pagePath,
-  apiUrl = 'https://claritydesk.dangotechconcepts.com',
+  apiUrl = 'https://claritydesk.org',
   onBack,
 }) => {
   const { colors } = useTheme();
@@ -150,9 +150,19 @@ export const WordPressPageView: React.FC<WordPressPageViewProps> = ({
 
   if (loading) {
     return (
-      <View style={[styles.container, styles.center, { backgroundColor: colors.background.primary }]}>
+      <View
+        style={[
+          styles.container,
+          styles.center,
+          { backgroundColor: colors.background.primary },
+        ]}
+      >
         <ActivityIndicator size="large" color={colors.accent} />
-        <Typography variant="p" color={colors.text.primary} style={styles.loadingText}>
+        <Typography
+          variant="p"
+          color={colors.text.primary}
+          style={styles.loadingText}
+        >
           Loading page...
         </Typography>
       </View>
@@ -161,14 +171,24 @@ export const WordPressPageView: React.FC<WordPressPageViewProps> = ({
 
   if (error) {
     return (
-      <View style={[styles.container, styles.center, { backgroundColor: colors.background.primary }]}>
+      <View
+        style={[
+          styles.container,
+          styles.center,
+          { backgroundColor: colors.background.primary },
+        ]}
+      >
         <TouchableOpacity onPress={actions.onBack} style={styles.backButton}>
           <Icon name="arrow-back" size={24} color={colors.text.primary} />
         </TouchableOpacity>
         <Typography variant="h2" color={colors.text.primary}>
           Error
         </Typography>
-        <Typography variant="p" color={colors.text.muted} style={styles.errorText}>
+        <Typography
+          variant="p"
+          color={colors.text.muted}
+          style={styles.errorText}
+        >
           {error}
         </Typography>
       </View>
@@ -177,7 +197,13 @@ export const WordPressPageView: React.FC<WordPressPageViewProps> = ({
 
   if (!page) {
     return (
-      <View style={[styles.container, styles.center, { backgroundColor: colors.background.primary }]}>
+      <View
+        style={[
+          styles.container,
+          styles.center,
+          { backgroundColor: colors.background.primary },
+        ]}
+      >
         <TouchableOpacity onPress={actions.onBack} style={styles.backButton}>
           <Icon name="arrow-back" size={24} color={colors.text.primary} />
         </TouchableOpacity>
@@ -199,7 +225,7 @@ export const WordPressPageView: React.FC<WordPressPageViewProps> = ({
       <Typography variant="h1" color={colors.text.primary} style={styles.title}>
         {page.title?.rendered || 'Untitled Page'}
       </Typography>
-      
+
       {page.content?.rendered && (
         <RenderHtml
           contentWidth={width - 32}
@@ -219,7 +245,7 @@ export const WordPressPageView: React.FC<WordPressPageViewProps> = ({
           }}
         />
       )}
-      
+
       {!page.content?.rendered && (
         <Typography variant="p" color={colors.text.muted}>
           No content available.

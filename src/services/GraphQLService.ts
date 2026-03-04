@@ -4,7 +4,7 @@
  */
 
 // GraphQL Endpoint
-const GRAPHQL_ENDPOINT = 'https://claritydesk.dangotechconcepts.com/graphql';
+const GRAPHQL_ENDPOINT = 'https://claritydesk.org/graphql';
 
 /**
  * Execute a GraphQL query using fetch
@@ -516,7 +516,7 @@ export const executeCustomQuery = async <T = any>(query: string, variables?: any
   return executeGraphQL<T>(query, variables);
 };
 
-const REST_ENDPOINT = 'https://claritydesk.dangotechconcepts.com/wp-json/wp/v2';
+const REST_ENDPOINT = 'https://claritydesk.org/wp-json/wp/v2';
 
 /**
  * Fetch repository documents via the WordPress REST API.

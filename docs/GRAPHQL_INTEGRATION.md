@@ -1,11 +1,13 @@
 # GraphQL Backend Integration
 
 ## Overview
-The app now integrates with the WordPress GraphQL backend at `https://claritydesk.dangotechconcepts.com/graphql` to fetch real content instead of using mock data.
+
+The app now integrates with the WordPress GraphQL backend at `https://claritydesk.org/graphql` to fetch real content instead of using mock data.
 
 ## What Was Implemented
 
 ### 1. **GraphQL Service** (`src/services/GraphQLService.ts`)
+
 - Uses native `fetch` API for React Native compatibility
 - Query definitions for fetching posts
 - Functions to interact with the GraphQL API:
@@ -15,23 +17,27 @@ The app now integrates with the WordPress GraphQL backend at `https://claritydes
   - `executeCustomQuery(query, variables)` - Execute custom GraphQL queries
 
 ### 2. **GraphQL Utilities** (`src/utils/graphqlUtils.ts`)
+
 - Transform GraphQL posts to Article format used by the app
 - Extract categories, verdicts, and metadata from posts
 - Format dates and calculate read times
 - Strip HTML from excerpts
 
 ### 3. **Updated Home Service** (`src/services/HomeService.ts`)
+
 - Now fetches real data from GraphQL API
 - Falls back to mock data if API fails
 - Maintains backward compatibility
 
 ### 4. **Test Utilities** (`src/utils/testGraphQL.ts`)
+
 - Helper functions to test GraphQL connection
 - Useful for debugging and verification
 
 ## GraphQL Queries
 
 ### Get Posts Query
+
 ```graphql
 query GetPosts($after: String) {
   posts(first: 50, after: $after) {
@@ -60,6 +66,7 @@ query GetPosts($after: String) {
 ```
 
 ### Get Post by URI Query
+
 ```graphql
 query GetPostByUri($uri: String!) {
   postBy(uri: $uri) {
@@ -93,15 +100,15 @@ GraphQL posts are automatically transformed to match the app's Article type:
 
 ```typescript
 {
-  id: string;           // Generated from URI
-  title: string;        // From GraphQL post.title
-  category: string;     // From post.categories
-  verdict: 'False' | 'Misleading' | 'True' | 'Unverified';  // Extracted from title
-  date: string;         // Formatted from post.date
-  readTime: string;     // Calculated from content/excerpt
-  excerpt: string;      // Stripped HTML from post.excerpt
-  imageUrl: string;     // From post.featuredImage
-  source: string;       // From post.author
+  id: string; // Generated from URI
+  title: string; // From GraphQL post.title
+  category: string; // From post.categories
+  verdict: 'False' | 'Misleading' | 'True' | 'Unverified'; // Extracted from title
+  date: string; // Formatted from post.date
+  readTime: string; // Calculated from content/excerpt
+  excerpt: string; // Stripped HTML from post.excerpt
+  imageUrl: string; // From post.featuredImage
+  source: string; // From post.author
 }
 ```
 
@@ -137,12 +144,15 @@ const customQuery = `
   }
 `;
 
-const data = await executeCustomQuery(customQuery, { /* variables */ });
+const data = await executeCustomQuery(customQuery, {
+  /* variables */
+});
 ```
 
 ## Error Handling
 
 The service includes robust error handling:
+
 - Network errors fall back to mock data
 - Console logs help with debugging
 - Empty results trigger fallback behavior
@@ -150,6 +160,7 @@ The service includes robust error handling:
 ## Future Enhancements
 
 Possible improvements:
+
 - Add caching for better performance
 - Implement real-time updates
 - Add search functionality via GraphQL
@@ -159,12 +170,14 @@ Possible improvements:
 ## Files Modified/Created
 
 **Created:**
+
 - `src/services/GraphQLService.ts` - GraphQL service layer
 - `src/utils/graphqlUtils.ts` - Transformation utilities
 - `src/utils/testGraphQL.ts` - Testing utilities
 - `docs/GRAPHQL_INTEGRATION.md` - This documentation
 
 **Modified:**
+
 - `src/services/HomeService.ts` - Updated to use GraphQL
 - `src/services/index.ts` - Added GraphQL exports
 - `package.json` - Added graphql and graphql-request dependencies
