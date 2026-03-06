@@ -551,12 +551,7 @@ export const fetchRepositoryDocuments = async (): Promise<any[]> => {
  * @returns Promise with the latest daily tip
  */
 export const fetchTipOfTheDay = async (): Promise<any> => {
-  try {
-    const data = await executeGraphQL(GET_TIP_OF_THE_DAY_QUERY);
-    return data;
-  } catch (error) {
-    throw error;
-  }
+  return executeGraphQL(GET_TIP_OF_THE_DAY_QUERY);
 };
 
 /**

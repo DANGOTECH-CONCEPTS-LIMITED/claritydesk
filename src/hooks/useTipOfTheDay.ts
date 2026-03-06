@@ -24,6 +24,18 @@ const DEFAULT_TIPS = [
   'Check if other reputable news outlets are reporting the same story.',
 ];
 
+const getDefaultTip = (): DailyTip => {
+  const dayIndex = new Date().getDate() % DEFAULT_TIPS.length;
+  return {
+    id: 'default',
+    title: 'Tip of the Day',
+    date: new Date().toISOString(),
+    content: DEFAULT_TIPS[dayIndex],
+    uri: '',
+    slug: '',
+  };
+};
+
 /**
  * Hook to fetch and manage the tip of the day
  * Falls back to default tips if API fails
@@ -40,35 +52,18 @@ export function useTipOfTheDay(): UseTipOfTheDayResult {
     try {
       const response = await fetchTipOfTheDay();
       const data = response as DailyTipsResponse;
-      
-      if (data.dailyTips?.nodes && data.dailyTips.nodes.length > 0) {
-        setTip(data.dailyTips.nodes[0]);
+      const firstTip = data.dailyTips?.nodes?.[0];
+
+      // Only use the real tip if it has actual content
+      if (firstTip?.content && firstTip.content.trim().length > 0) {
+        setTip(firstTip);
       } else {
-        // Fallback to default tips if no tip returned
-        const dayIndex = new Date().getDate() % DEFAULT_TIPS.length;
-        setTip({
-          id: 'default',
-          title: 'Tip of the Day',
-          date: new Date().toISOString(),
-          content: DEFAULT_TIPS[dayIndex],
-          uri: '',
-          slug: '',
-        });
+        setTip(getDefaultTip());
       }
     } catch (err) {
       console.error('Failed to fetch tip of the day:', err);
       setError('Failed to load tip');
-      
-      // Fallback to default tips on error
-      const dayIndex = new Date().getDate() % DEFAULT_TIPS.length;
-      setTip({
-        id: 'default',
-        title: 'Tip of the Day',
-        date: new Date().toISOString(),
-        content: DEFAULT_TIPS[dayIndex],
-        uri: '',
-        slug: '',
-      });
+      setTip(getDefaultTip());
     } finally {
       setLoading(false);
     }
