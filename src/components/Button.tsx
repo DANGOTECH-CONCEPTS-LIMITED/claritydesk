@@ -5,12 +5,12 @@
 import React from 'react';
 import {
   TouchableOpacity,
-  Text,
   StyleSheet,
   ActivityIndicator,
   ViewStyle,
   TextStyle,
 } from 'react-native';
+import { Typography } from './Typography';
 
 interface ButtonProps {
   title: string;
@@ -50,9 +50,13 @@ export const Button: React.FC<ButtonProps> = ({
           color={variant === 'outline' ? '#007AFF' : '#FFFFFF'}
         />
       ) : (
-        <Text style={[styles.text, styles[`${variant}Text`], textStyle]}>
+        <Typography
+          variant="bold"
+          color={variant === 'outline' ? '#007AFF' : '#FFFFFF'}
+          style={textStyle}
+        >
           {title}
-        </Text>
+        </Typography>
       )}
     </TouchableOpacity>
   );
@@ -79,18 +83,5 @@ const styles = StyleSheet.create({
   },
   disabled: {
     opacity: 0.5,
-  },
-  text: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  primaryText: {
-    color: '#FFFFFF',
-  },
-  secondaryText: {
-    color: '#FFFFFF',
-  },
-  outlineText: {
-    color: '#007AFF',
   },
 });

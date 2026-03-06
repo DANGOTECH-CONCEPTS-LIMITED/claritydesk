@@ -225,66 +225,66 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
                   Published
                 </Typography>
                 <Typography variant="p" color={colors.text.primary} style={styles.infoValue}>
-                </Typography>
-                <Typography variant="p" color={colors.text.primary} style={styles.infoValue}>
-                  {doc.size}
+                  {doc.date}
                 </Typography>
               </View>
             </View>
           </View>
         )}
 
-        {/* Page Navigation - Top */}
-        <View style={[styles.pageNavBar, { backgroundColor: colors.background.primary }]}>
-          <TouchableOpacity
-            onPress={goToPrevPage}
-            activeOpacity={0.7}
-            disabled={currentPage <= 1}
-            style={styles.pageNavBtn}
-          >
-            <Icon
-              name="chevron-back"
-              size={18}
-              color={currentPage <= 1 ? colors.text.muted : Colors.accent}
-            />
-            <Typography
-              variant="span"
-              color={currentPage <= 1 ? colors.text.muted : Colors.accent}
-              style={styles.pageNavText}
+        {/* Page Navigation - Top (only shown when page count is known) */}
+        {doc.pages > 0 && (
+          <View style={[styles.pageNavBar, { backgroundColor: colors.background.primary }]}>
+            <TouchableOpacity
+              onPress={goToPrevPage}
+              activeOpacity={0.7}
+              disabled={currentPage <= 1}
+              style={styles.pageNavBtn}
             >
-              Prev
-            </Typography>
-          </TouchableOpacity>
+              <Icon
+                name="chevron-back"
+                size={18}
+                color={currentPage <= 1 ? colors.text.muted : Colors.accent}
+              />
+              <Typography
+                variant="span"
+                color={currentPage <= 1 ? colors.text.muted : Colors.accent}
+                style={styles.pageNavText}
+              >
+                Prev
+              </Typography>
+            </TouchableOpacity>
 
-          <View style={styles.pageNavCenter}>
-            <Typography variant="p" color={colors.text.primary} style={styles.pageNavCount}>
-              Page {currentPage} of {doc.pages}
-            </Typography>
-            <Typography variant="span" color={colors.text.muted} style={styles.pageNavHint}>
-              Scroll to read • Swipe to navigate
-            </Typography>
+            <View style={styles.pageNavCenter}>
+              <Typography variant="p" color={colors.text.primary} style={styles.pageNavCount}>
+                Page {currentPage} of {doc.pages}
+              </Typography>
+              <Typography variant="span" color={colors.text.muted} style={styles.pageNavHint}>
+                Scroll to read • Swipe to navigate
+              </Typography>
+            </View>
+
+            <TouchableOpacity
+              onPress={goToNextPage}
+              activeOpacity={0.7}
+              disabled={currentPage >= doc.pages}
+              style={styles.pageNavBtn}
+            >
+              <Typography
+                variant="span"
+                color={currentPage >= doc.pages ? colors.text.muted : Colors.accent}
+                style={styles.pageNavText}
+              >
+                Next
+              </Typography>
+              <Icon
+                name="chevron-forward"
+                size={18}
+                color={currentPage >= doc.pages ? colors.text.muted : Colors.accent}
+              />
+            </TouchableOpacity>
           </View>
-
-          <TouchableOpacity
-            onPress={goToNextPage}
-            activeOpacity={0.7}
-            disabled={currentPage >= doc.pages}
-            style={styles.pageNavBtn}
-          >
-            <Typography
-              variant="span"
-              color={currentPage >= doc.pages ? colors.text.muted : Colors.accent}
-              style={styles.pageNavText}
-            >
-              Next
-            </Typography>
-            <Icon
-              name="chevron-forward"
-              size={18}
-              color={currentPage >= doc.pages ? colors.text.muted : Colors.accent}
-            />
-          </TouchableOpacity>
-        </View>
+        )}
 
         {/* Document Content Viewer */}
         <View style={[styles.contentViewer, { backgroundColor: colors.background.primary }]}>
@@ -293,9 +293,11 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
             <Typography variant="span" color={colors.text.muted} style={styles.contentSource}>
               {doc.source}
             </Typography>
-            <Typography variant="span" color={colors.text.muted} style={styles.contentPageNum}>
-              Page {currentPage}
-            </Typography>
+            {doc.pages > 0 && (
+              <Typography variant="span" color={colors.text.muted} style={styles.contentPageNum}>
+                Page {currentPage}
+              </Typography>
+            )}
           </View>
 
           {/* Teal left border content */}
@@ -324,52 +326,54 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
           </Typography>
         </View>
 
-        {/* Bottom Page Navigation */}
-        <View style={[styles.bottomPageNav, { backgroundColor: colors.background.primary }]}>
-          <TouchableOpacity
-            onPress={goToPrevPage}
-            activeOpacity={0.7}
-            disabled={currentPage <= 1}
-            style={styles.bottomNavBtn}
-          >
-            <Icon
-              name="chevron-back"
-              size={16}
-              color={currentPage <= 1 ? colors.text.muted : Colors.accent}
-            />
-            <Typography
-              variant="span"
-              color={currentPage <= 1 ? colors.text.muted : Colors.accent}
-              style={styles.bottomNavText}
+        {/* Bottom Page Navigation (only shown when page count is known) */}
+        {doc.pages > 0 && (
+          <View style={[styles.bottomPageNav, { backgroundColor: colors.background.primary }]}>
+            <TouchableOpacity
+              onPress={goToPrevPage}
+              activeOpacity={0.7}
+              disabled={currentPage <= 1}
+              style={styles.bottomNavBtn}
             >
-              Previous
+              <Icon
+                name="chevron-back"
+                size={16}
+                color={currentPage <= 1 ? colors.text.muted : Colors.accent}
+              />
+              <Typography
+                variant="span"
+                color={currentPage <= 1 ? colors.text.muted : Colors.accent}
+                style={styles.bottomNavText}
+              >
+                Previous
+              </Typography>
+            </TouchableOpacity>
+
+            <Typography variant="p" color={colors.text.primary} style={styles.bottomNavCount}>
+              {currentPage} / {doc.pages}
             </Typography>
-          </TouchableOpacity>
 
-          <Typography variant="p" color={colors.text.primary} style={styles.bottomNavCount}>
-            {currentPage} / {doc.pages}
-          </Typography>
-
-          <TouchableOpacity
-            onPress={goToNextPage}
-            activeOpacity={0.7}
-            disabled={currentPage >= doc.pages}
-            style={styles.bottomNavBtn}
-          >
-            <Typography
-              variant="span"
-              color={currentPage >= doc.pages ? colors.text.muted : Colors.accent}
-              style={styles.bottomNavText}
+            <TouchableOpacity
+              onPress={goToNextPage}
+              activeOpacity={0.7}
+              disabled={currentPage >= doc.pages}
+              style={styles.bottomNavBtn}
             >
-              Next
-            </Typography>
-            <Icon
-              name="chevron-forward"
-              size={16}
-              color={currentPage >= doc.pages ? colors.text.muted : Colors.accent}
-            />
-          </TouchableOpacity>
-        </View>
+              <Typography
+                variant="span"
+                color={currentPage >= doc.pages ? colors.text.muted : Colors.accent}
+                style={styles.bottomNavText}
+              >
+                Next
+              </Typography>
+              <Icon
+                name="chevron-forward"
+                size={16}
+                color={currentPage >= doc.pages ? colors.text.muted : Colors.accent}
+              />
+            </TouchableOpacity>
+          </View>
+        )}
 
         {/* Save for Offline Access Card */}
         <View style={styles.offlineCard}>
@@ -377,7 +381,9 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
             Save for Offline Access
           </Typography>
           <Typography variant="p" color="rgba(255,255,255,0.85)" style={styles.offlineDesc}>
-            Access all {doc.pages} pages anytime, even without internet connection.
+            {doc.pages > 0
+              ? `Access all ${doc.pages} pages anytime, even without internet connection.`
+              : 'Access this document anytime, even without internet connection.'}
           </Typography>
           <TouchableOpacity
             style={styles.saveButton}

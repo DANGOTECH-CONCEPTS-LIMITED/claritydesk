@@ -5,10 +5,17 @@
 
 import React from 'react';
 import { Text, TextStyle } from 'react-native';
-import { getColors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 
-type TypographyVariant = 'h1' | 'h2' | 'h3' | 'p' | 'span';
+// Variants map to design spec:
+// h1 = Heading 1 (28px, Bold, Auto line height)
+// h2 = Heading 2 (22px, Bold, Auto line height)
+// h3 = Heading 3 (18px, Bold, Auto line height)
+// p  = Body (14px, Regular, 140% line height)
+// bold = Body Bold (14px, Bold, 140% line height)
+// span = Caption (12px, Regular, Auto line height)
+// caption-bold = Caption Bold (12px, Bold, Auto line height)
+type TypographyVariant = 'h1' | 'h2' | 'h3' | 'p' | 'bold' | 'span' | 'caption-bold';
 
 interface TypographyProps {
 	children: React.ReactNode;
@@ -24,38 +31,43 @@ interface TypographyProps {
 const baseFontSizes: Record<TypographyVariant, number> = {
 	h1: 28,
 	h2: 22,
-	h3: 20,
+	h3: 18,
 	p: 14,
+	bold: 14,
 	span: 12,
+	'caption-bold': 12,
 };
 
 const defaultStyles: Record<TypographyVariant, TextStyle> = {
 	h1: {
 		fontSize: 28,
 		fontWeight: 'bold',
-		lineHeight: 40,
-		letterSpacing: 0.5,
 	},
 	h2: {
 		fontSize: 22,
 		fontWeight: 'bold',
-		lineHeight: 32,
-		letterSpacing: 0.25,
 	},
 	h3: {
-		fontSize: 20,
-		fontWeight: '600',
-		lineHeight: 28,
+		fontSize: 18,
+		fontWeight: 'bold',
 	},
 	p: {
 		fontSize: 14,
 		fontWeight: 'normal',
-		lineHeight: 24,
+		lineHeight: 20,
+	},
+	bold: {
+		fontSize: 14,
+		fontWeight: 'bold',
+		lineHeight: 20,
 	},
 	span: {
 		fontSize: 12,
 		fontWeight: 'normal',
-		lineHeight: 20,
+	},
+	'caption-bold': {
+		fontSize: 12,
+		fontWeight: 'bold',
 	},
 };
 
@@ -124,4 +136,12 @@ export const P: React.FC<Omit<TypographyProps, 'variant'>> = props => (
 
 export const Span: React.FC<Omit<TypographyProps, 'variant'>> = props => (
 	<Typography variant="span" {...props} />
+);
+
+export const Bold: React.FC<Omit<TypographyProps, 'variant'>> = props => (
+	<Typography variant="bold" {...props} />
+);
+
+export const CaptionBold: React.FC<Omit<TypographyProps, 'variant'>> = props => (
+	<Typography variant="caption-bold" {...props} />
 );

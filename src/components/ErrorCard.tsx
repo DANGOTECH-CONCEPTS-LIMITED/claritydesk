@@ -4,7 +4,8 @@
  */
 
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, TouchableOpacity } from 'react-native';
+import { Typography } from './Typography';
 
 interface ErrorCardProps {
   message: string;
@@ -24,10 +25,10 @@ export const ErrorCard: React.FC<ErrorCardProps> = ({
   return (
     <View style={styles.container}>
       <View style={styles.content}>
-        <Text style={styles.message}>{message}</Text>
+        <Typography variant="p" color="#C62828" fontWeight="500" style={styles.message}>{message}</Typography>
         {onDismiss && (
           <TouchableOpacity onPress={onDismiss} style={styles.dismissButton}>
-            <Text style={styles.dismissText}>✕</Text>
+            <Typography variant="h3" color="#C62828">✕</Typography>
           </TouchableOpacity>
         )}
       </View>
@@ -50,17 +51,9 @@ const styles = StyleSheet.create({
   },
   message: {
     flex: 1,
-    fontSize: 14,
-    color: '#C62828',
-    fontWeight: '500',
   },
   dismissButton: {
     marginLeft: 8,
     padding: 4,
-  },
-  dismissText: {
-    fontSize: 18,
-    color: '#C62828',
-    fontWeight: 'bold',
   },
 });

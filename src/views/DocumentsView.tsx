@@ -22,7 +22,6 @@ import { useTheme } from '../utils/ThemeContext';
 import { fetchRepositoryDocuments } from '../services/GraphQLService';
 
 interface DocumentsViewProps {
-  onBack?: () => void;
   onDocumentPress?: (document: DocumentItem) => void;
 }
 

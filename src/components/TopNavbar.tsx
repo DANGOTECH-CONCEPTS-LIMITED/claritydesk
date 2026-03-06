@@ -7,7 +7,6 @@ import React from 'react';
 import {
   View,
   TouchableOpacity,
-  Text,
   StyleSheet,
   ViewStyle,
   StatusBar,
@@ -15,6 +14,7 @@ import {
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
+import { Typography } from './Typography';
 import Logo from '../assets/removebg-preview.svg';
 
 interface TopNavbarProps {
@@ -62,9 +62,9 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         <Icon name="notifications-outline" size={26} color={themeColors.text.primary} />
         {notificationCount > 0 && (
           <View style={styles.badge}>
-            <Text style={styles.badgeText}>
+            <Typography variant="caption-bold" color={Colors.white} style={styles.badgeText}>
               {notificationCount > 99 ? '99+' : notificationCount}
-            </Text>
+            </Typography>
           </View>
         )}
       </TouchableOpacity>
@@ -108,8 +108,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   badgeText: {
-    color: Colors.white,
-    fontSize: 10,
-    fontWeight: 'bold',
+    lineHeight: 14,
   },
 });

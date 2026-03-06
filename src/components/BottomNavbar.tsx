@@ -7,13 +7,13 @@ import React from 'react';
 import {
   View,
   TouchableOpacity,
-  Text,
   StyleSheet,
   ViewStyle,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
+import { Typography } from './Typography';
 
 export type TabName = 'home' | 'documents' | 'elections' | 'settings';
 
@@ -81,9 +81,12 @@ export const BottomNavbar: React.FC<BottomNavbarProps> = ({
                 size={24}
                 color={isActive ? Colors.accent : themeColors.text.primary}
               />
-              <Text style={[styles.label, { color: themeColors.text.primary }, isActive && styles.labelActive]}>
+              <Typography
+                variant="caption-bold"
+                color={isActive ? Colors.accent : themeColors.text.primary}
+              >
                 {tab.label}
-              </Text>
+              </Typography>
             </View>
           </TouchableOpacity>
         );
@@ -115,14 +118,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
-  },
-  label: {
-    fontSize: 11,
-    fontWeight: '500',
-    color: Colors.primary,
-  },
-  labelActive: {
-    color: Colors.accent,
-    fontWeight: '600',
   },
 });
