@@ -333,13 +333,6 @@ const GET_ABOUT_PAGE_QUERY = `
       id
       title
       content
-      customFields {
-        mission
-        vision
-        description
-        foundedYear
-        teamSize
-      }
     }
   }
 `;

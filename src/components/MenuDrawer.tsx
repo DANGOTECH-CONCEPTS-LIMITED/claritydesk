@@ -178,40 +178,55 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
 
               return (
                 <View key={item.id}>
-                  <TouchableOpacity
+                  <View
                     style={[
                       styles.menuItem,
-                      isActive && !hasChildren && styles.menuItemActive,
+                      isActive && styles.menuItemActive,
                     ]}
-                    onPress={() => {
-                      if (hasChildren) {
-                        setExpandedGroups(prev => ({
-                          ...prev,
-                          [item.id]: !prev[item.id],
-                        }));
-                      } else {
-                        onItemPress(item.id, item.path);
-                      }
-                    }}
-                    activeOpacity={0.7}
                   >
-                    <View style={styles.menuItemRow}>
+                    {/* Label — always navigates */}
+                    <TouchableOpacity
+                      style={styles.menuItemRow}
+                      onPress={() => {
+                        onItemPress(item.id, item.path);
+                        if (hasChildren) {
+                          setExpandedGroups(prev => ({
+                            ...prev,
+                            [item.id]: prev[item.id] ?? true,
+                          }));
+                        }
+                      }}
+                      activeOpacity={0.7}
+                    >
                       <Typography
                         variant="p"
-                        color={isActive && !hasChildren ? Colors.white : themeColors.text.primary}
+                        color={isActive ? Colors.white : themeColors.text.primary}
                         style={styles.menuItemText}
                       >
                         {item.label}
                       </Typography>
-                    </View>
+                    </TouchableOpacity>
+
+                    {/* Chevron — only toggles dropdown */}
                     {hasChildren && (
-                      <Icon
-                        name={isExpanded ? 'chevron-up' : 'chevron-down'}
-                        size={18}
-                        color={themeColors.text.muted}
-                      />
+                      <TouchableOpacity
+                        onPress={() =>
+                          setExpandedGroups(prev => ({
+                            ...prev,
+                            [item.id]: !prev[item.id],
+                          }))
+                        }
+                        activeOpacity={0.7}
+                        style={styles.chevronBtn}
+                      >
+                        <Icon
+                          name={isExpanded ? 'chevron-up' : 'chevron-down'}
+                          size={18}
+                          color={themeColors.text.muted}
+                        />
+                      </TouchableOpacity>
                     )}
-                  </TouchableOpacity>
+                  </View>
 
                   {hasChildren && isExpanded && item.children!.map(child => {
                     const isChildActive = activePath === child.path;
@@ -312,6 +327,10 @@ const styles = StyleSheet.create({
   subMenuItemText: {
     fontSize: 14,
     fontWeight: '400',
+  },
+  chevronBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 14,
   },
   menuDivider: {
     height: 1,
