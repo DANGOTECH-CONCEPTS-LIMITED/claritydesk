@@ -37,17 +37,20 @@ interface BlogDetailViewProps {
   onBack: () => void;
 }
 
-const BLOG_CONTENT: Record<string, {
-  author: string;
-  sections: Array<{
-    title: string;
-    body?: string;
-    bullets?: string[];
-  }>;
-  views: number;
-  comments: number;
-  likes: number;
-}> = {
+const BLOG_CONTENT: Record<
+  string,
+  {
+    author: string;
+    sections: Array<{
+      title: string;
+      body?: string;
+      bullets?: string[];
+    }>;
+    views: number;
+    comments: number;
+    likes: number;
+  }
+> = {
   '1': {
     author: 'Dr. Maya Patel',
     sections: [
@@ -151,7 +154,10 @@ const RELATED_POSTS = [
   },
 ];
 
-export const BlogDetailView: React.FC<BlogDetailViewProps> = ({ post, onBack }) => {
+export const BlogDetailView: React.FC<BlogDetailViewProps> = ({
+  post,
+  onBack,
+}) => {
   const { colors } = useTheme();
   const [showSearchModal, setShowSearchModal] = React.useState(false);
   const [liked, setLiked] = React.useState(false);
@@ -180,23 +186,50 @@ export const BlogDetailView: React.FC<BlogDetailViewProps> = ({ post, onBack }) 
   const CARD_WIDTH = (width - HORIZONTAL_PADDING * 2 - CARD_GAP) / 2;
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background.primary }]}>
+    <View
+      style={[styles.container, { backgroundColor: colors.background.primary }]}
+    >
       {/* Search Bar - Fixed */}
 
       {/* Back + Action Icons - Fixed */}
-      <View style={[styles.headerRow, { backgroundColor: colors.background.primary }]}>
-        <TouchableOpacity onPress={onBack} activeOpacity={0.7} style={styles.backRow}>
+      <View
+        style={[
+          styles.headerRow,
+          { backgroundColor: colors.background.primary },
+        ]}
+      >
+        <TouchableOpacity
+          onPress={onBack}
+          activeOpacity={0.7}
+          style={styles.backRow}
+        >
           <Icon name="arrow-back" size={22} color={colors.text.primary} />
-          <Typography variant="p" color={colors.text.primary} style={styles.backText}>
+          <Typography
+            variant="p"
+            color={colors.text.primary}
+            style={styles.backText}
+          >
             Back
           </Typography>
         </TouchableOpacity>
         <View style={styles.actionIcons}>
-          <TouchableOpacity onPress={handleShare} activeOpacity={0.7} style={styles.iconBtn}>
-            <Icon name="share-social-outline" size={22} color={colors.text.primary} />
+          <TouchableOpacity
+            onPress={handleShare}
+            activeOpacity={0.7}
+            style={styles.iconBtn}
+          >
+            <Icon
+              name="share-social-outline"
+              size={22}
+              color={colors.text.primary}
+            />
           </TouchableOpacity>
           <TouchableOpacity activeOpacity={0.7} style={styles.iconBtn}>
-            <Icon name="bookmark-outline" size={22} color={colors.text.primary} />
+            <Icon
+              name="bookmark-outline"
+              size={22}
+              color={colors.text.primary}
+            />
           </TouchableOpacity>
         </View>
       </View>
@@ -208,77 +241,128 @@ export const BlogDetailView: React.FC<BlogDetailViewProps> = ({ post, onBack }) 
       >
         {/* Hero Image */}
         {(post.imageUrl || (post as any).featuredImage?.node?.sourceUrl) && (
-          <Image 
-            source={{ uri: post.imageUrl || (post as any).featuredImage?.node?.sourceUrl }} 
-            style={styles.heroImage} 
+          <Image
+            source={{
+              uri:
+                post.imageUrl || (post as any).featuredImage?.node?.sourceUrl,
+            }}
+            style={styles.heroImage}
           />
         )}
 
         {/* Title */}
-        <Typography variant="h2" color={colors.text.primary} style={styles.articleTitle}>
+        <Typography
+          variant="h2"
+          color={colors.text.primary}
+          style={styles.articleTitle}
+        >
           {post.title}
         </Typography>
 
         {/* Date + Category Badge */}
         <View style={styles.dateCategoryRow}>
-          <Typography variant="span" color={colors.text.muted} style={styles.dateText}>
+          <Typography
+            variant="span"
+            color={colors.text.muted}
+            style={styles.dateText}
+          >
             {post.date}
           </Typography>
           <View style={styles.categoryBadge}>
-            <Typography variant="span" color={Colors.white} style={styles.categoryLabel}>
+            <Typography
+              variant="span"
+              color={Colors.white}
+              style={styles.categoryLabel}
+            >
               Blog
             </Typography>
           </View>
         </View>
 
         {/* Divider */}
-        <View style={[styles.divider, { backgroundColor: colors.background.tertiary }]} />
+        <View
+          style={[
+            styles.divider,
+            { backgroundColor: colors.background.tertiary },
+          ]}
+        />
 
         {/* Author */}
         <View style={styles.authorRow}>
           <View style={styles.authorAvatar}>
             <Icon name="person" size={16} color={Colors.white} />
           </View>
-          <Typography variant="p" color={colors.text.primary} style={styles.authorName}>
+          <Typography
+            variant="p"
+            color={colors.text.primary}
+            style={styles.authorName}
+          >
             By {content.author}
           </Typography>
         </View>
 
         {/* Divider */}
-        <View style={[styles.divider, { backgroundColor: colors.background.tertiary }]} />
+        <View
+          style={[
+            styles.divider,
+            { backgroundColor: colors.background.tertiary },
+          ]}
+        />
 
         {/* Body Sections */}
         {content.sections.map((section, idx) => (
           <View key={idx} style={styles.bodySection}>
-            <Typography variant="h3" color={colors.text.primary} style={styles.sectionTitle}>
+            <Typography
+              variant="h3"
+              color={colors.text.primary}
+              style={styles.sectionTitle}
+            >
               {section.title}
             </Typography>
             {section.body && (
-              <Typography variant="p" color={colors.text.secondary} style={styles.bodyText}>
+              <Typography
+                variant="p"
+                color={colors.text.secondary}
+                style={styles.bodyText}
+              >
                 {section.body}
               </Typography>
             )}
-            {section.bullets && section.bullets.map((bullet, bIdx) => (
-              <View key={bIdx} style={styles.bulletRow}>
-                <View style={styles.bulletDot} />
-                <Typography variant="p" color={colors.text.secondary} style={styles.bulletText}>
-                  {bullet}
-                </Typography>
-              </View>
-            ))}
+            {section.bullets &&
+              section.bullets.map((bullet, bIdx) => (
+                <View key={bIdx} style={styles.bulletRow}>
+                  <View style={styles.bulletDot} />
+                  <Typography
+                    variant="p"
+                    color={colors.text.secondary}
+                    style={styles.bulletText}
+                  >
+                    {bullet}
+                  </Typography>
+                </View>
+              ))}
           </View>
         ))}
 
         {/* Views + Comments */}
         <View style={styles.statsRow}>
           <Icon name="eye-outline" size={18} color={colors.text.muted} />
-          <Typography variant="span" color={colors.text.muted} style={styles.statsText}>
-            {content.views.toLocaleString()} views  •  {content.comments} comments
+          <Typography
+            variant="span"
+            color={colors.text.muted}
+            style={styles.statsText}
+          >
+            {content.views.toLocaleString()} views • {content.comments} comments
           </Typography>
         </View>
 
         {/* Divider */}
-        <View style={[styles.divider, { backgroundColor: colors.background.tertiary }]} />
+        <View
+          style={[
+            styles.divider,
+            { backgroundColor: colors.background.tertiary },
+          ]}
+        />
 
         {/* Like + Share Actions */}
         <View style={styles.actionsRow}>
@@ -306,18 +390,31 @@ export const BlogDetailView: React.FC<BlogDetailViewProps> = ({ post, onBack }) 
             onPress={handleShare}
           >
             <Icon name="share-social-outline" size={20} color={Colors.white} />
-            <Typography variant="span" color={Colors.white} style={styles.shareBtnText}>
+            <Typography
+              variant="span"
+              color={Colors.white}
+              style={styles.shareBtnText}
+            >
               Share
             </Typography>
           </TouchableOpacity>
         </View>
 
         {/* Divider */}
-        <View style={[styles.divider, { backgroundColor: colors.background.tertiary }]} />
+        <View
+          style={[
+            styles.divider,
+            { backgroundColor: colors.background.tertiary },
+          ]}
+        />
 
         {/* Related Posts */}
         <View style={styles.relatedSection}>
-          <Typography variant="h3" color={colors.text.primary} style={styles.relatedTitle}>
+          <Typography
+            variant="h3"
+            color={colors.text.primary}
+            style={styles.relatedTitle}
+          >
             Related Posts
           </Typography>
           <View style={styles.relatedList}>
@@ -334,7 +431,10 @@ export const BlogDetailView: React.FC<BlogDetailViewProps> = ({ post, onBack }) 
                 activeOpacity={0.85}
                 onPress={() => {}}
               >
-                <Image source={{ uri: item.imageUrl }} style={styles.relatedImage} />
+                <Image
+                  source={{ uri: item.imageUrl }}
+                  style={styles.relatedImage}
+                />
                 <View style={styles.relatedContent}>
                   <Typography
                     variant="p"
@@ -344,7 +444,11 @@ export const BlogDetailView: React.FC<BlogDetailViewProps> = ({ post, onBack }) 
                   >
                     {item.title}
                   </Typography>
-                  <Typography variant="span" color={colors.text.muted} style={styles.relatedDate}>
+                  <Typography
+                    variant="span"
+                    color={colors.text.muted}
+                    style={styles.relatedDate}
+                  >
                     {item.date}
                   </Typography>
                 </View>
@@ -356,7 +460,11 @@ export const BlogDetailView: React.FC<BlogDetailViewProps> = ({ post, onBack }) 
       </ScrollView>
 
       {/* WhatsApp FAB */}
-      <TouchableOpacity style={styles.fab} onPress={openWhatsApp} activeOpacity={0.85}>
+      <TouchableOpacity
+        style={styles.fab}
+        onPress={openWhatsApp}
+        activeOpacity={0.85}
+      >
         <Icon name="logo-whatsapp" size={28} color={Colors.white} />
       </TouchableOpacity>
 
