@@ -51,13 +51,18 @@ import type { MenuItem } from './src/types';
 const GLOBAL_FONT_FAMILY = 'Inter';
 
 const TextConstructor = Text as unknown as { defaultProps?: { style?: any } };
-const TextInputConstructor = TextInput as unknown as { defaultProps?: { style?: any } };
+const TextInputConstructor = TextInput as unknown as {
+  defaultProps?: { style?: any };
+};
 
 if (TextConstructor.defaultProps == null) {
   TextConstructor.defaultProps = {};
 }
 
-TextConstructor.defaultProps.style = [TextConstructor.defaultProps.style, { fontFamily: GLOBAL_FONT_FAMILY }];
+TextConstructor.defaultProps.style = [
+  TextConstructor.defaultProps.style,
+  { fontFamily: GLOBAL_FONT_FAMILY },
+];
 
 if (TextInputConstructor.defaultProps == null) {
   TextInputConstructor.defaultProps = {};
@@ -84,6 +89,7 @@ type Screen =
   | 'documents'
   | 'documentDetail'
   | 'elections'
+  | 'electionDetail'
   | 'blog'
   | 'blogDetail'
   | 'settings'
@@ -94,32 +100,47 @@ function AppContent() {
   const { isOffline } = useNetworkStatus();
   const { tip, loading: tipLoading } = useTipOfTheDay();
   const { menuItems } = useMenu();
-  
+
   // Log menu items to see their structure
   React.useEffect(() => {
     if (menuItems && menuItems.length > 0) {
       console.log('>>> MENU ITEMS LOADED:', JSON.stringify(menuItems, null, 2));
     }
   }, [menuItems]);
-  
+
   const [showSplash, setShowSplash] = useState(true);
   const [currentScreen, setCurrentScreen] = useState<Screen>('home');
   const [previousScreen, setPreviousScreen] = useState<Screen>('home'); // Track previous screen for back navigation
-  const [selectedArticleId, setSelectedArticleId] = useState<string | null>(null);
+  const [selectedArticleId, setSelectedArticleId] = useState<string | null>(
+    null,
+  );
   const [articleHistory, setArticleHistory] = useState<string[]>([]); // Track article navigation history
   const [activeTab, setActiveTab] = useState<TabName>('home');
   const [selectedDocument, setSelectedDocument] = useState<any>(null);
-  const [selectedDataSojoArticle, setSelectedDataSojoArticle] = useState<any>(null);
+  const [selectedDataSojoArticle, setSelectedDataSojoArticle] =
+    useState<any>(null);
   const [selectedBlogPost, setSelectedBlogPost] = useState<any>(null);
-  const [selectedExplainerArticle, setSelectedExplainerArticle] = useState<any>(null);
+  const [selectedElectionPost, setSelectedElectionPost] = useState<any>(null);
+  const [selectedExplainerArticle, setSelectedExplainerArticle] =
+    useState<any>(null);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const [showTip, setShowTip] = useState(true);
-  const [factCheckFilter, setFactCheckFilter] = useState<string | undefined>(undefined);
-  const [explainerFilter, setExplainerFilter] = useState<string | undefined>(undefined);
-  const [dataSojoFilter, setDataSojoFilter] = useState<'data-stories' | 'solution-stories' | 'all'>('all');
-  const [selectedWordPressPageId, setSelectedWordPressPageId] = useState<number | undefined>(undefined);
-  const [selectedWordPressPagePath, setSelectedWordPressPagePath] = useState<string | undefined>(undefined);
+  const [factCheckFilter, setFactCheckFilter] = useState<string | undefined>(
+    undefined,
+  );
+  const [explainerFilter, setExplainerFilter] = useState<string | undefined>(
+    undefined,
+  );
+  const [dataSojoFilter, setDataSojoFilter] = useState<
+    'data-stories' | 'solution-stories' | 'all'
+  >('all');
+  const [selectedWordPressPageId, setSelectedWordPressPageId] = useState<
+    number | undefined
+  >(undefined);
+  const [selectedWordPressPagePath, setSelectedWordPressPagePath] = useState<
+    string | undefined
+  >(undefined);
   const [activeMenuPath, setActiveMenuPath] = useState<string>('/');
 
   const handleGetStarted = () => {
@@ -136,9 +157,9 @@ function AppContent() {
 
   const handleMenuItemPress = (itemId: string, path?: string) => {
     setShowMenu(false);
-    
+
     console.log('>>> MENU ITEM PRESSED:', { itemId, path });
-    
+
     // Map paths to internal screens
     const pathToScreenMap: Record<string, Screen> = {
       '/': 'home',
@@ -163,7 +184,7 @@ function AppContent() {
     if (path && pathToScreenMap[path]) {
       const targetScreen = pathToScreenMap[path];
       setActiveMenuPath(path);
-      
+
       // Handle fact-check categories
       if (path === '/politics/') {
         setFactCheckFilter('Politics');
@@ -234,7 +255,7 @@ function AppContent() {
       setCurrentScreen('explainers');
       return;
     }
-    
+
     // Legacy switch for old-style IDs
     switch (itemId) {
       case 'home':
@@ -358,6 +379,16 @@ function AppContent() {
     setCurrentScreen('blogDetail');
   };
 
+  const handleElectionPostPress = (post: any) => {
+    setSelectedElectionPost(post);
+    setCurrentScreen('electionDetail');
+  };
+
+  const handleBackToElections = () => {
+    setSelectedElectionPost(null);
+    setCurrentScreen('elections');
+  };
+
   const handleExplainerPress = (article: any) => {
     setSelectedExplainerArticle(article);
     setCurrentScreen('explainerDetail');
@@ -411,48 +442,120 @@ function AppContent() {
             onArticlePress={handleArticlePress}
           />
         ) : (
-          <FactChecksView onBack={handleBackToHome} initialFilter={factCheckFilter} />
+          <FactChecksView
+            onBack={handleBackToHome}
+            initialFilter={factCheckFilter}
+          />
         );
       case 'factChecks':
-        return <FactChecksView onBack={handleBackToHome} onArticlePress={handleArticlePress} initialFilter={factCheckFilter} />;
+        return (
+          <FactChecksView
+            onBack={handleBackToHome}
+            onArticlePress={handleArticlePress}
+            initialFilter={factCheckFilter}
+          />
+        );
       case 'explainerDetail':
         return selectedExplainerArticle ? (
-          <ExplainerDetailView article={selectedExplainerArticle} onBack={handleBackToExplainers} />
+          <ExplainerDetailView
+            article={selectedExplainerArticle}
+            onBack={handleBackToExplainers}
+          />
         ) : (
-          <ExplainersView onBack={handleBackToHome} onArticlePress={handleExplainerPress} initialFilter={explainerFilter} />
+          <ExplainersView
+            onBack={handleBackToHome}
+            onArticlePress={handleExplainerPress}
+            initialFilter={explainerFilter}
+          />
         );
       case 'explainers':
-        return <ExplainersView onBack={handleBackToHome} onArticlePress={handleExplainerPress} initialFilter={explainerFilter} />;
+        return (
+          <ExplainersView
+            onBack={handleBackToHome}
+            onArticlePress={handleExplainerPress}
+            initialFilter={explainerFilter}
+          />
+        );
       case 'fcPolitics':
         return <FCPoiliticsView onBack={handleBackToHome} />;
       case 'dataSojoDetail':
         return selectedDataSojoArticle ? (
-          <DataSojoDetailView article={selectedDataSojoArticle} onBack={handleBackToDataSojo} />
+          <DataSojoDetailView
+            article={selectedDataSojoArticle}
+            onBack={handleBackToDataSojo}
+          />
         ) : (
           <DataSojoView onBack={handleBackToHome} filterType={dataSojoFilter} />
         );
       case 'dataSojo':
-        return <DataSojoView onBack={handleBackToHome} onArticlePress={handleDataSojoPress} filterType={dataSojoFilter} />;
+        return (
+          <DataSojoView
+            onBack={handleBackToHome}
+            onArticlePress={handleDataSojoPress}
+            filterType={dataSojoFilter}
+          />
+        );
       case 'documentDetail':
         return selectedDocument ? (
-          <DocumentDetailView document={selectedDocument} onBack={handleBackToDocuments} />
+          <DocumentDetailView
+            document={selectedDocument}
+            onBack={handleBackToDocuments}
+          />
         ) : (
-          <DocumentsView onBack={handleBackToHome} onDocumentPress={handleDocumentPreview} />
+          <DocumentsView
+            onBack={handleBackToHome}
+            onDocumentPress={handleDocumentPreview}
+          />
         );
       case 'documents':
-        return <DocumentsView onBack={handleBackToHome} onDocumentPress={handleDocumentPreview} />;
+        return (
+          <DocumentsView
+            onBack={handleBackToHome}
+            onDocumentPress={handleDocumentPreview}
+          />
+        );
       case 'elections':
-        return <ElectionsView onBack={handleBackToHome} />;
+        return (
+          <ElectionsView
+            onBack={handleBackToHome}
+            onPostSelect={handleElectionPostPress}
+          />
+        );
+      case 'electionDetail':
+        return selectedElectionPost ? (
+          <BlogDetailView
+            post={selectedElectionPost}
+            onBack={handleBackToElections}
+          />
+        ) : (
+          <ElectionsView
+            onBack={handleBackToHome}
+            onPostSelect={handleElectionPostPress}
+          />
+        );
       case 'blogDetail':
         return selectedBlogPost ? (
           <BlogDetailView post={selectedBlogPost} onBack={handleBackToBlog} />
         ) : (
-          <BlogView onBack={handleBackToHome} onPostPress={handleBlogPostPress} />
+          <BlogView
+            onBack={handleBackToHome}
+            onPostPress={handleBlogPostPress}
+          />
         );
       case 'blog':
-        return <BlogView onBack={handleBackToHome} onPostPress={handleBlogPostPress} />;
+        return (
+          <BlogView
+            onBack={handleBackToHome}
+            onPostPress={handleBlogPostPress}
+          />
+        );
       case 'about':
-        return <AboutViewNew onBack={handleBackToHome} onNavigateToContact={() => setCurrentScreen('contact')} />;
+        return (
+          <AboutViewNew
+            onBack={handleBackToHome}
+            onNavigateToContact={() => setCurrentScreen('contact')}
+          />
+        );
       case 'team':
         return <TeamView onBack={handleBackToHome} />;
       case 'contact':
@@ -460,65 +563,98 @@ function AppContent() {
       case 'policies':
         return <PoliciesViewNew onBack={handleBackToHome} />;
       case 'settings':
-        return <SettingsView onNavigate={(screen) => {
-          if (screen === 'contact') {
-            setCurrentScreen('contact');
-            setActiveMenuPath('/contact/');
-          }
-          else if (screen === 'about') {
-            setCurrentScreen('about');
-            setActiveMenuPath('/about/about-us/');
-          }
-          else if (screen === 'policies') {
-            setCurrentScreen('policies');
-            setActiveMenuPath('/policies/');
-          }
-          else if (screen === 'savedForOffline') { setCurrentScreen('savedForOffline'); }
-          else { Alert.alert('Navigation', `Navigating to ${screen}`); }
-        }} />;
+        return (
+          <SettingsView
+            onNavigate={screen => {
+              if (screen === 'contact') {
+                setCurrentScreen('contact');
+                setActiveMenuPath('/contact/');
+              } else if (screen === 'about') {
+                setCurrentScreen('about');
+                setActiveMenuPath('/about/about-us/');
+              } else if (screen === 'policies') {
+                setCurrentScreen('policies');
+                setActiveMenuPath('/policies/');
+              } else if (screen === 'savedForOffline') {
+                setCurrentScreen('savedForOffline');
+              } else {
+                Alert.alert('Navigation', `Navigating to ${screen}`);
+              }
+            }}
+          />
+        );
       case 'savedForOffline':
-        return <SavedForOfflineView
-          onBack={() => setCurrentScreen('settings')}
-          onArticlePress={(item) => {
-            setPreviousScreen('savedForOffline');
-            switch (item.type) {
-              case 'fact-check':
-                setSelectedArticleId(item.id);
-                setCurrentScreen('factCheckDetail');
-                break;
-              case 'blog':
-                setSelectedBlogPost({ id: item.id, title: item.title, excerpt: item.excerpt || '', date: item.date, imageUrl: item.imageUrl || '' });
-                setCurrentScreen('blogDetail');
-                break;
-              case 'explainer':
-                setSelectedExplainerArticle({ id: item.id, title: item.title, excerpt: item.excerpt || '', date: item.date, imageUrl: item.imageUrl || '', category: item.category || '' });
-                setCurrentScreen('explainerDetail');
-                break;
-              case 'data-sojo':
-                setSelectedDataSojoArticle({ id: item.id, title: item.title, excerpt: item.excerpt || '', date: item.date, imageUrl: item.imageUrl || '' });
-                setCurrentScreen('dataSojoDetail');
-                break;
-              case 'document':
-                setSelectedDocument({ id: item.id, title: item.title, date: item.date });
-                setCurrentScreen('documentDetail');
-                break;
-            }
-          }}
-        />;
+        return (
+          <SavedForOfflineView
+            onBack={() => setCurrentScreen('settings')}
+            onArticlePress={item => {
+              setPreviousScreen('savedForOffline');
+              switch (item.type) {
+                case 'fact-check':
+                  setSelectedArticleId(item.id);
+                  setCurrentScreen('factCheckDetail');
+                  break;
+                case 'blog':
+                  setSelectedBlogPost({
+                    id: item.id,
+                    title: item.title,
+                    excerpt: item.excerpt || '',
+                    date: item.date,
+                    imageUrl: item.imageUrl || '',
+                  });
+                  setCurrentScreen('blogDetail');
+                  break;
+                case 'explainer':
+                  setSelectedExplainerArticle({
+                    id: item.id,
+                    title: item.title,
+                    excerpt: item.excerpt || '',
+                    date: item.date,
+                    imageUrl: item.imageUrl || '',
+                    category: item.category || '',
+                  });
+                  setCurrentScreen('explainerDetail');
+                  break;
+                case 'data-sojo':
+                  setSelectedDataSojoArticle({
+                    id: item.id,
+                    title: item.title,
+                    excerpt: item.excerpt || '',
+                    date: item.date,
+                    imageUrl: item.imageUrl || '',
+                  });
+                  setCurrentScreen('dataSojoDetail');
+                  break;
+                case 'document':
+                  setSelectedDocument({
+                    id: item.id,
+                    title: item.title,
+                    date: item.date,
+                  });
+                  setCurrentScreen('documentDetail');
+                  break;
+              }
+            }}
+          />
+        );
       case 'wordpressPage':
-        return <WordPressPageView
-          pageId={selectedWordPressPageId}
-          pagePath={selectedWordPressPagePath}
-          onBack={() => {
-            setActiveMenuPath('/');
-            setCurrentScreen('home');
-          }}
-        />;
+        return (
+          <WordPressPageView
+            pageId={selectedWordPressPageId}
+            pagePath={selectedWordPressPagePath}
+            onBack={() => {
+              setActiveMenuPath('/');
+              setCurrentScreen('home');
+            }}
+          />
+        );
       default:
-        return <HomeView 
-          onViewAll={handleViewAllFactChecks} 
-          onArticlePress={handleArticlePress}
-        />;
+        return (
+          <HomeView
+            onViewAll={handleViewAllFactChecks}
+            onArticlePress={handleArticlePress}
+          />
+        );
     }
   };
 
@@ -529,7 +665,10 @@ function AppContent() {
         <SplashScreen onGetStarted={handleGetStarted} />
       ) : (
         <SafeAreaView
-          style={[styles.container, { backgroundColor: colors.background.primary }]}
+          style={[
+            styles.container,
+            { backgroundColor: colors.background.primary },
+          ]}
           edges={['top', 'bottom']}
         >
           <TopNavbar
@@ -537,7 +676,12 @@ function AppContent() {
             onNotificationPress={handleNotificationPress}
             notificationCount={3}
           />
-          <View style={[styles.content, { backgroundColor: colors.background.primary }]}>
+          <View
+            style={[
+              styles.content,
+              { backgroundColor: colors.background.primary },
+            ]}
+          >
             {renderScreen()}
           </View>
           <BottomNavbar activeTab={activeTab} onTabPress={handleTabPress} />

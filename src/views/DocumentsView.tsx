@@ -58,9 +58,12 @@ const FILTERS: FilterOption[] = [
   { key: 'Circulars', label: 'Circulars', icon: 'clipboard-outline' },
   { key: 'Legislations', label: 'Legislations', icon: 'scale-outline' },
   { key: 'Reports', label: 'Reports', icon: 'stats-chart-outline' },
-  { key: 'Other Publications', label: 'Other Publications', icon: 'document-text-outline' },
+  {
+    key: 'Other Publications',
+    label: 'Other Publications',
+    icon: 'document-text-outline',
+  },
 ];
-
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -68,7 +71,6 @@ const stripHtml = (html: string | undefined): string => {
   if (!html) return '';
   return html.replace(/<[^>]*>/g, '').trim();
 };
-
 
 const mapCategory = (raw: string): DocumentCategory => {
   const lower = raw.toLowerCase();
@@ -108,7 +110,8 @@ const decodeHtmlEntities = (str: string): string =>
 const mapRestDocToDocument = (item: any): DocumentItem => {
   // Title: REST API wraps it in { rendered: string }, may contain HTML entities
   // Use only the rendered string — never fall back to the title object itself
-  const rawTitle = typeof item.title === 'string' ? item.title : (item.title?.rendered ?? '');
+  const rawTitle =
+    typeof item.title === 'string' ? item.title : item.title?.rendered ?? '';
   const title = decodeHtmlEntities(stripHtml(rawTitle)) || 'Untitled';
 
   // Excerpt / description
@@ -123,7 +126,9 @@ const mapRestDocToDocument = (item: any): DocumentItem => {
   // Category: extracted from class_list — WordPress adds a class like
   // "publication_type-press-releases", "publication_type-reports", etc.
   const classList: string[] = item.class_list || [];
-  const pubClass = classList.find((c: string) => c.startsWith('publication_type-'));
+  const pubClass = classList.find((c: string) =>
+    c.startsWith('publication_type-'),
+  );
   const rawCategory = pubClass
     ? pubClass.replace('publication_type-', '').replace(/-/g, ' ')
     : '';
@@ -185,15 +190,32 @@ const DocumentCard: React.FC<{
   secondaryColor: string;
   mutedColor: string;
   dividerColor: string;
-}> = ({ item, onDocumentPress, cardBg, textColor, secondaryColor, mutedColor, dividerColor }) => {
+}> = ({
+  item,
+  onDocumentPress,
+  cardBg,
+  textColor,
+  secondaryColor,
+  mutedColor,
+  dividerColor,
+}) => {
   const categoryColors = getCategoryColors(item.category);
 
   return (
     <View style={[styles.documentCard, { backgroundColor: cardBg }]}>
       {/* Header: Category + Verified */}
       <View style={styles.cardHeader}>
-        <View style={[styles.categoryBadge, { backgroundColor: categoryColors.background }]}>
-          <Typography variant="span" color={categoryColors.text} style={styles.categoryLabel}>
+        <View
+          style={[
+            styles.categoryBadge,
+            { backgroundColor: categoryColors.background },
+          ]}
+        >
+          <Typography
+            variant="span"
+            color={categoryColors.text}
+            style={styles.categoryLabel}
+          >
             {item.category}
           </Typography>
         </View>
@@ -236,7 +258,11 @@ const DocumentCard: React.FC<{
           activeOpacity={0.7}
         >
           <Icon name="eye-outline" size={18} color={Colors.primary} />
-          <Typography variant="span" color={Colors.primary} style={styles.previewText}>
+          <Typography
+            variant="span"
+            color={Colors.primary}
+            style={styles.previewText}
+          >
             Preview
           </Typography>
         </TouchableOpacity>
@@ -245,7 +271,9 @@ const DocumentCard: React.FC<{
   );
 };
 
-export const DocumentsView: React.FC<DocumentsViewProps> = ({ onDocumentPress }) => {
+export const DocumentsView: React.FC<DocumentsViewProps> = ({
+  onDocumentPress,
+}) => {
   const { colors } = useTheme();
   const [activeFilter, setActiveFilter] = useState<FilterOption['key']>('all');
   const [showSearchModal, setShowSearchModal] = useState(false);
@@ -255,19 +283,28 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({ onDocumentPress })
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
+      console.log('DocumentsView: Starting to load documents...');
       try {
         const pages = await fetchRepositoryDocuments();
+        console.log('DocumentsView: Raw pages fetched:', pages.length);
         if (!cancelled) {
           const mapped = pages.flatMap(item => {
             try {
               return [mapRestDocToDocument(item)];
-            } catch {
+            } catch (error) {
+              console.log('DocumentsView: Error mapping item:', error);
               return [];
             }
           });
+          console.log('DocumentsView: Documents mapped:', mapped.length);
+          console.log(
+            'DocumentsView: Documents:',
+            JSON.stringify(mapped, null, 2),
+          );
           setDocuments(mapped);
         }
-      } catch {
+      } catch (error) {
+        console.log('DocumentsView: Error fetching documents:', error);
         if (!cancelled) setDocuments([]);
       } finally {
         if (!cancelled) setLoading(false);
@@ -300,10 +337,18 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({ onDocumentPress })
     Linking.openURL(url);
   };
 
-  const dividerColor = colors.background.primary === '#FFFFFF' ? '#F0F0F0' : colors.background.tertiary;
+  const dividerColor =
+    colors.background.primary === '#FFFFFF'
+      ? '#F0F0F0'
+      : colors.background.tertiary;
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background.secondary }]}>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: colors.background.secondary },
+      ]}
+    >
       {/* Search Bar - Fixed */}
       <View style={styles.searchSection}>
         <SearchBar
@@ -312,21 +357,39 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({ onDocumentPress })
         />
       </View>
 
-      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        style={styles.scrollView}
+        showsVerticalScrollIndicator={false}
+      >
         {/* Surface Card */}
-        <View style={[styles.surface, { backgroundColor: colors.background.primary }]}>
+        <View
+          style={[
+            styles.surface,
+            { backgroundColor: colors.background.primary },
+          ]}
+        >
           {/* Title + Subtitle */}
           <View style={styles.titleSection}>
-            <Typography variant="h2" color={colors.text.primary} style={styles.title}>
+            <Typography
+              variant="h2"
+              color={colors.text.primary}
+              style={styles.title}
+            >
               Document Repository
             </Typography>
-            <Typography variant="span" color={colors.text.muted} style={styles.subtitle}>
+            <Typography
+              variant="span"
+              color={colors.text.muted}
+              style={styles.subtitle}
+            >
               Official government documents and publications
             </Typography>
           </View>
 
           {/* Thin divider */}
-          <View style={[styles.sectionDivider, { backgroundColor: dividerColor }]} />
+          <View
+            style={[styles.sectionDivider, { backgroundColor: dividerColor }]}
+          />
 
           {/* Filter Chips */}
           <ScrollView
@@ -341,7 +404,10 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({ onDocumentPress })
                   key={item.key}
                   style={[
                     styles.filterChip,
-                    { backgroundColor: colors.background.primary, borderColor: dividerColor },
+                    {
+                      backgroundColor: colors.background.primary,
+                      borderColor: dividerColor,
+                    },
                     isActive && styles.filterChipActive,
                   ]}
                   onPress={() => setActiveFilter(item.key)}
@@ -365,16 +431,32 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({ onDocumentPress })
           </ScrollView>
 
           {/* Thin divider */}
-          <View style={[styles.sectionDivider, { backgroundColor: dividerColor }]} />
+          <View
+            style={[styles.sectionDivider, { backgroundColor: dividerColor }]}
+          />
 
           {/* Count + Verified Sources */}
           <View style={styles.countRow}>
-            <Typography variant="span" color={colors.text.muted} style={styles.countText}>
-              {filteredDocuments.length} document{filteredDocuments.length !== 1 ? 's' : ''}
+            <Typography
+              variant="span"
+              color={colors.text.muted}
+              style={styles.countText}
+            >
+              {filteredDocuments.length} document
+              {filteredDocuments.length !== 1 ? 's' : ''}
             </Typography>
             <View style={styles.verifiedSourcesChip}>
-              <Icon name="shield-checkmark" size={16} color="#1F9254" style={styles.verifiedIcon} />
-              <Typography variant="span" color="#1F9254" style={styles.verifiedSourcesText}>
+              <Icon
+                name="shield-checkmark"
+                size={16}
+                color="#1F9254"
+                style={styles.verifiedIcon}
+              />
+              <Typography
+                variant="span"
+                color="#1F9254"
+                style={styles.verifiedSourcesText}
+              >
                 Verified sources
               </Typography>
             </View>
@@ -390,8 +472,16 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({ onDocumentPress })
               />
             ) : filteredDocuments.length === 0 ? (
               <View style={styles.emptyState}>
-                <Icon name="folder-open-outline" size={48} color={colors.text.muted} />
-                <Typography variant="p" color={colors.text.muted} style={styles.emptyText}>
+                <Icon
+                  name="folder-open-outline"
+                  size={48}
+                  color={colors.text.muted}
+                />
+                <Typography
+                  variant="p"
+                  color={colors.text.muted}
+                  style={styles.emptyText}
+                >
                   No documents found
                 </Typography>
               </View>
@@ -415,7 +505,11 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({ onDocumentPress })
       </ScrollView>
 
       {/* WhatsApp FAB */}
-      <TouchableOpacity style={styles.fab} onPress={openWhatsApp} activeOpacity={0.85}>
+      <TouchableOpacity
+        style={styles.fab}
+        onPress={openWhatsApp}
+        activeOpacity={0.85}
+      >
         <Icon name="logo-whatsapp" size={28} color={Colors.white} />
       </TouchableOpacity>
 

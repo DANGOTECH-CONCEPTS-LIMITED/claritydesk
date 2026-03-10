@@ -207,7 +207,12 @@ export const BlogDetailView: React.FC<BlogDetailViewProps> = ({ post, onBack }) 
         showsVerticalScrollIndicator={false}
       >
         {/* Hero Image */}
-        <Image source={{ uri: post.imageUrl }} style={styles.heroImage} />
+        {(post.imageUrl || (post as any).featuredImage?.node?.sourceUrl) && (
+          <Image 
+            source={{ uri: post.imageUrl || (post as any).featuredImage?.node?.sourceUrl }} 
+            style={styles.heroImage} 
+          />
+        )}
 
         {/* Title */}
         <Typography variant="h2" color={colors.text.primary} style={styles.articleTitle}>

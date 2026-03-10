@@ -11,7 +11,10 @@ import {
   ScrollView,
   TouchableOpacity,
   Linking,
-  ImageBackground,
+  ActivityIndicator,
+  Image,
+  Animated,
+  Text,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
@@ -19,54 +22,416 @@ import { SearchModal } from '../components/SearchModal';
 import { Footer } from '../components/Footer';
 import { Colors, DarkColors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
-
-const ElectionsImage = require('../assets/elections.jpeg');
+import { useElections } from '../hooks';
 
 interface ElectionsViewProps {
   onBack: () => void;
+  onPostSelect?: (post: any) => void;
 }
 
-const ELECTION_DATE = new Date('2026-06-15');
+const ELECTION_DATE = new Date('2026-06-21');
 
-const TAB_NAMES = ['Results', 'Announcements', 'Fact-Checks'] as const;
+const TAB_NAMES = ['Fact-Checks', 'Announcements', 'Results'] as const;
 type TabName = (typeof TAB_NAMES)[number];
 
-type Candidate = {
-  name: string;
-  party: string;
-  votes: number;
-  percentage: number;
-  color: string;
-};
+interface TimeRemaining {
+  days: number;
+  hours: number;
+  minutes: number;
+  seconds: number;
+}
 
-const CANDIDATES: Candidate[] = [
-  { name: 'Candidate A', party: 'Progressive Party', votes: 1245000, percentage: 42, color: Colors.primary },
-  { name: 'Candidate B', party: 'Unity Alliance', votes: 1035000, percentage: 35, color: Colors.accent },
-  { name: 'Candidate C', party: 'Reform Coalition', votes: 532000, percentage: 18, color: '#6B7280' },
-  { name: 'Candidate D', party: 'Independent', votes: 148000, percentage: 5, color: '#D1D5DB' },
-];
-
-const TOTAL_VOTES = CANDIDATES.reduce((sum, c) => sum + c.votes, 0);
-
-const getDaysRemaining = () => {
+const getTimeRemaining = (): TimeRemaining => {
+  // Get current time in South Sudan (UTC+1)
   const now = new Date();
-  const diff = ELECTION_DATE.getTime() - now.getTime();
-  return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
+
+  // Get UTC time and add 1 hour for South Sudan timezone (UTC+1)
+  const utcTime = now.getTime() + now.getTimezoneOffset() * 60000;
+  const southSudanTime = new Date(utcTime + 1 * 60 * 60 * 1000);
+
+  const diff = Math.max(0, ELECTION_DATE.getTime() - southSudanTime.getTime());
+
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+  const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+  const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+  const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+  return { days, hours, minutes, seconds };
 };
 
-const formatVotes = (votes: number) => votes.toLocaleString();
-
-export const ElectionsView: React.FC<ElectionsViewProps> = ({ onBack: _onBack }) => {
+export const ElectionsView: React.FC<ElectionsViewProps> = ({
+  onBack: _onBack,
+  onPostSelect,
+}) => {
   const { colors, darkMode } = useTheme();
-  const [activeTab, setActiveTab] = React.useState<TabName>('Results');
   const [showSearchModal, setShowSearchModal] = React.useState(false);
-  const daysRemaining = getDaysRemaining();
+  const [activeTab, setActiveTab] = React.useState<TabName>('Announcements');
+  const [timeRemaining, setTimeRemaining] = React.useState<TimeRemaining>(
+    getTimeRemaining(),
+  );
 
+  // Animation refs for each digit position
+  const dayDigit1Anim = React.useRef(new Animated.Value(0)).current;
+  const dayDigit2Anim = React.useRef(new Animated.Value(0)).current;
+  const dayDigit3Anim = React.useRef(new Animated.Value(0)).current;
+  const hourDigit1Anim = React.useRef(new Animated.Value(0)).current;
+  const hourDigit2Anim = React.useRef(new Animated.Value(0)).current;
+  const minDigit1Anim = React.useRef(new Animated.Value(0)).current;
+  const minDigit2Anim = React.useRef(new Animated.Value(0)).current;
+  const secDigit1Anim = React.useRef(new Animated.Value(0)).current;
+  const secDigit2Anim = React.useRef(new Animated.Value(0)).current;
+
+  const [prevTime, setPrevTime] = React.useState<TimeRemaining>(
+    getTimeRemaining(),
+  );
+
+  // Animate individual digits when they change
+  React.useEffect(() => {
+    const animateDigit = (anim: Animated.Value) => {
+      anim.setValue(-20);
+      Animated.timing(anim, {
+        toValue: 0,
+        duration: 300,
+        useNativeDriver: true,
+      }).start();
+    };
+
+    const prevDaysStr = String(prevTime.days).padStart(3, '0');
+    const currDaysStr = String(timeRemaining.days).padStart(3, '0');
+    const prevHoursStr = String(prevTime.hours).padStart(2, '0');
+    const currHoursStr = String(timeRemaining.hours).padStart(2, '0');
+    const prevMinsStr = String(prevTime.minutes).padStart(2, '0');
+    const currMinsStr = String(timeRemaining.minutes).padStart(2, '0');
+    const prevSecsStr = String(prevTime.seconds).padStart(2, '0');
+    const currSecsStr = String(timeRemaining.seconds).padStart(2, '0');
+
+    // Days digits
+    if (prevDaysStr[0] !== currDaysStr[0]) animateDigit(dayDigit1Anim);
+    if (prevDaysStr[1] !== currDaysStr[1]) animateDigit(dayDigit2Anim);
+    if (prevDaysStr[2] !== currDaysStr[2]) animateDigit(dayDigit3Anim);
+
+    // Hours digits
+    if (prevHoursStr[0] !== currHoursStr[0]) animateDigit(hourDigit1Anim);
+    if (prevHoursStr[1] !== currHoursStr[1]) animateDigit(hourDigit2Anim);
+
+    // Minutes digits
+    if (prevMinsStr[0] !== currMinsStr[0]) animateDigit(minDigit1Anim);
+    if (prevMinsStr[1] !== currMinsStr[1]) animateDigit(minDigit2Anim);
+
+    // Seconds digits
+    if (prevSecsStr[0] !== currSecsStr[0]) animateDigit(secDigit1Anim);
+    if (prevSecsStr[1] !== currSecsStr[1]) animateDigit(secDigit2Anim);
+
+    setPrevTime(timeRemaining);
+  }, [
+    timeRemaining,
+    prevTime,
+    dayDigit1Anim,
+    dayDigit2Anim,
+    dayDigit3Anim,
+    hourDigit1Anim,
+    hourDigit2Anim,
+    minDigit1Anim,
+    minDigit2Anim,
+    secDigit1Anim,
+    secDigit2Anim,
+  ]);
+
+  // Update countdown every second
+  React.useEffect(() => {
+    const timer = setInterval(() => {
+      setTimeRemaining(getTimeRemaining());
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, []);
+
+  // Fetch election posts (announcements, candidates)
+  const { data, actions } = useElections();
+  const { announcements, candidates, loading, error } = data;
+
+  // Filter posts by tags for different tabs
+  const factChecks = announcements.filter(
+    post =>
+      !post.tags?.nodes?.some(
+        (tag: any) => tag.slug === 'fact-check' || tag.slug === 'factcheck',
+      ),
+  );
+  const regularAnnouncements = announcements;
   const openWhatsApp = () => {
     const phone = '256726313565';
     const message = 'Hello ClarityDesk, I would like to inquire about...';
     const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
     Linking.openURL(url);
+  };
+
+  // Format date
+  const formatDate = (dateString?: string) => {
+    if (!dateString) return '';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+  };
+
+  // Parse candidate results from posts
+  const parseCandidateResults = () => {
+    // Extract candidate data from election-results posts
+    // Each post represents a candidate with vote information in the content/custom fields
+    return candidates.map((post, index) => {
+      // Extract vote count from excerpt or content (format: "100 votes")
+      const voteMatch =
+        post.excerpt?.match(/(\d+)\s*votes?/i) ||
+        post.content?.match(/(\d+)\s*votes?/i);
+      const votes = voteMatch ? parseInt(voteMatch[1]) : 0;
+
+      // Extract party from categories or tags
+      const party =
+        post.categories?.nodes?.[0]?.name ||
+        post.tags?.nodes?.find((tag: any) => tag.slug !== 'results')?.name ||
+        `Party ${index + 1}`;
+
+      // Extract featured image
+      const imageUrl = post.featuredImage?.node?.sourceUrl || null;
+
+      return {
+        id: post.id || index,
+        candidate: post.title || `Candidate ${index + 1}`,
+        party,
+        votes,
+        percentage: 0, // Will be calculated after getting total
+        imageUrl,
+      };
+    });
+  };
+
+  // Calculate percentages for candidates
+  const getCandidateResultsWithPercentages = () => {
+    const candidates = parseCandidateResults();
+    const totalVotes = candidates.reduce((sum, c) => sum + c.votes, 0);
+
+    return candidates.map(candidate => ({
+      ...candidate,
+      percentage: totalVotes > 0 ? (candidate.votes / totalVotes) * 100 : 0,
+    }));
+  };
+
+  // Render a candidate result card
+  const renderCandidateResult = (candidate: any, index: number) => {
+    return (
+      <View
+        key={candidate.id || index}
+        style={[
+          styles.candidateCard,
+          { backgroundColor: colors.background.secondary },
+        ]}
+      >
+        <View style={styles.candidateRow}>
+          {/* Candidate Image */}
+          {candidate.imageUrl ? (
+            <Image
+              source={{ uri: candidate.imageUrl }}
+              style={styles.candidateImage}
+              resizeMode="cover"
+            />
+          ) : (
+            <View
+              style={[
+                styles.candidateImage,
+                styles.candidateImagePlaceholder,
+                { backgroundColor: colors.background.tertiary },
+              ]}
+            >
+              <Icon name="person-outline" size={40} color={colors.text.muted} />
+            </View>
+          )}
+
+          {/* Candidate Info */}
+          <View style={styles.candidateInfo}>
+            <View style={styles.candidateHeader}>
+              <Typography
+                variant="h3"
+                color={colors.text.primary}
+                style={styles.candidateName}
+              >
+                {candidate.candidate}
+              </Typography>
+              <Typography
+                variant="p"
+                color={colors.text.muted}
+                style={styles.candidateParty}
+              >
+                {candidate.party}
+              </Typography>
+            </View>
+          </View>
+        </View>
+
+        {/* Progress Bar */}
+        <View
+          style={[
+            styles.progressBar,
+            { backgroundColor: colors.background.tertiary },
+          ]}
+        >
+          <View
+            style={[
+              styles.progressFill,
+              {
+                width: `${Math.max(candidate.percentage, 0)}%`,
+                backgroundColor: colors.accent,
+              },
+            ]}
+          />
+        </View>
+
+        {/* Vote Stats Below Progress Bar */}
+        <View style={styles.candidateStats}>
+          <View style={styles.statItem}>
+            <Typography
+              variant="h2"
+              color={colors.text.primary}
+              style={styles.voteCount}
+            >
+              {candidate.votes}
+            </Typography>
+            <Typography
+              variant="span"
+              color={colors.text.muted}
+              style={styles.voteLabel}
+            >
+              votes
+            </Typography>
+          </View>
+
+          <View style={styles.statItem}>
+            <Typography
+              variant="h2"
+              color={colors.accent}
+              style={styles.percentage}
+            >
+              {candidate.percentage.toFixed(1)}%
+            </Typography>
+          </View>
+        </View>
+      </View>
+    );
+  };
+
+  // Render a post card
+  const renderPostCard = (post: any, index: number) => {
+    const tags = post.tags?.nodes || [];
+    const categories = post.categories?.nodes || [];
+
+    return (
+      <TouchableOpacity
+        key={post.id || index}
+        style={[
+          styles.postCard,
+          { backgroundColor: colors.background.secondary },
+        ]}
+        activeOpacity={0.7}
+        onPress={() => {
+          if (onPostSelect) {
+            onPostSelect(post);
+          }
+        }}
+      >
+        {post.featuredImage?.node?.sourceUrl ? (
+          <Image
+            source={{ uri: post.featuredImage.node.sourceUrl }}
+            style={styles.postImage}
+            resizeMode="cover"
+          />
+        ) : (
+          <View
+            style={[
+              styles.postImage,
+              styles.postImagePlaceholder,
+              { backgroundColor: colors.background.tertiary },
+            ]}
+          >
+            <Icon name="image-outline" size={48} color={colors.text.muted} />
+          </View>
+        )}
+
+        <View style={styles.postContent}>
+          {/* Tags/Categories */}
+          {tags.length > 0 && (
+            <View style={styles.tagsContainer}>
+              {tags.slice(0, 2).map((tag: any, idx: number) => (
+                <View
+                  key={idx}
+                  style={[
+                    styles.tagBadge,
+                    {
+                      backgroundColor: darkMode
+                        ? 'rgba(58, 134, 255, 0.2)'
+                        : '#E8F0FE',
+                    },
+                  ]}
+                >
+                  <Typography
+                    variant="span"
+                    color={darkMode ? Colors.accent : Colors.primary}
+                    style={styles.tagText}
+                  >
+                    {tag.name}
+                  </Typography>
+                </View>
+              ))}
+            </View>
+          )}
+
+          <Typography
+            variant="p"
+            color={colors.text.primary}
+            style={styles.postTitle}
+          >
+            {post.title}
+          </Typography>
+
+          {post.excerpt && (
+            <Typography
+              variant="span"
+              color={colors.text.muted}
+              style={styles.postExcerpt}
+              numberOfLines={2}
+            >
+              {post.excerpt.replace(/<[^>]*>/g, '')}
+            </Typography>
+          )}
+
+          <View style={styles.postMeta}>
+            <Icon name="calendar-outline" size={14} color={colors.text.muted} />
+            <Typography
+              variant="span"
+              color={colors.text.muted}
+              style={styles.postDate}
+            >
+              {formatDate(post.date)}
+            </Typography>
+            {post.author?.node?.name && (
+              <>
+                <Typography variant="span" color={colors.text.muted}>
+                  {' '}
+                  •{' '}
+                </Typography>
+                <Typography
+                  variant="span"
+                  color={colors.text.muted}
+                  style={styles.postAuthor}
+                >
+                  {post.author.node.name}
+                </Typography>
+              </>
+            )}
+          </View>
+        </View>
+      </TouchableOpacity>
+    );
   };
 
   // Dynamic styles based on theme
@@ -83,34 +448,6 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({ onBack: _onBack })
     },
     tabActive: {
       borderBottomColor: colors.accent,
-    },
-    performanceCard: {
-      backgroundColor: colors.background.secondary,
-      borderRadius: 12,
-      padding: 20,
-      borderWidth: 0.5,
-      borderColor: colors.background.tertiary,
-    },
-    progressBarBg: {
-      height: 8,
-      backgroundColor: colors.background.tertiary,
-      borderRadius: 4,
-      overflow: 'hidden',
-      marginBottom: 4,
-    },
-    candidateDivider: {
-      height: 1,
-      backgroundColor: colors.background.tertiary,
-      marginVertical: 16,
-    },
-    totalRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      marginTop: 20,
-      paddingTop: 16,
-      borderTopWidth: 1,
-      borderTopColor: colors.background.tertiary,
     },
     fab: {
       position: 'absolute',
@@ -140,33 +477,182 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({ onBack: _onBack })
         showsVerticalScrollIndicator={false}
       >
         {/* Hero Section */}
-        <View style={styles.hero}>
-          <Typography variant="h2" color={colors.white} style={styles.heroTitle}>
-            2026 General Elections
+        <View
+          style={[styles.hero, { backgroundColor: colors.background.primary }]}
+        >
+          <Typography
+            variant="h2"
+            color={colors.text.primary}
+            style={styles.heroTitle}
+          >
+            Fighting Disinformation in Elections
           </Typography>
-          <Typography variant="p" color="rgba(255,255,255,0.8)" style={styles.heroSubtitle}>
-            Official information and fact-checks about the upcoming elections
+          <Typography
+            variant="p"
+            color={colors.text.secondary}
+            style={styles.heroSubtitle}
+          >
+            Our team of independent journalists and data scientists verify
+            claims in real-time to ensure you have the facts you need to vote
+            with confidence. Stay informed with Election fact-checks, and live
+            polling data.
           </Typography>
 
           {/* Countdown Card */}
-          <View style={styles.countdownCard}>
+          <View style={[styles.countdownCard]}>
             <View style={styles.countdownHeader}>
-              <Typography variant="span" color="rgba(255,255,255,0.7)" style={styles.countdownLabel}>
-                ELECTION DAY
+              <Typography
+                variant="p"
+                color={colors.text.primary}
+                style={styles.countdownLabel}
+              >
+                Election Day
               </Typography>
-              <Icon name="time-outline" size={20} color="rgba(255,255,255,0.5)" />
+              <Typography
+                variant="p"
+                color={colors.text.secondary}
+                style={styles.countdownText}
+              >
+                Day remaining to cast your vote
+              </Typography>
             </View>
+
+            {/* Countdown Timer */}
             <View style={styles.countdownRow}>
-              <Typography variant="h1" color={colors.white} style={styles.countdownNumber}>
-                {daysRemaining}
-              </Typography>
-              <Typography variant="p" color="rgba(255,255,255,0.8)" style={styles.countdownText}>
-                days remaining
-              </Typography>
+              {/* Days - 3 digits */}
+              <Animated.View
+                style={{ transform: [{ translateY: dayDigit1Anim }] }}
+              >
+                <Text
+                  style={[
+                    styles.countdownNumber,
+                    { color: colors.text.primary },
+                  ]}
+                >
+                  {String(timeRemaining.days).padStart(3, '0')[0]}
+                </Text>
+              </Animated.View>
+              <Animated.View
+                style={{ transform: [{ translateY: dayDigit2Anim }] }}
+              >
+                <Text
+                  style={[
+                    styles.countdownNumber,
+                    { color: colors.text.primary },
+                  ]}
+                >
+                  {String(timeRemaining.days).padStart(3, '0')[1]}
+                </Text>
+              </Animated.View>
+              <Animated.View
+                style={{ transform: [{ translateY: dayDigit3Anim }] }}
+              >
+                <Text
+                  style={[
+                    styles.countdownNumber,
+                    { color: colors.text.primary },
+                  ]}
+                >
+                  {String(timeRemaining.days).padStart(3, '0')[2]}
+                </Text>
+              </Animated.View>
+
+              <Text
+                style={[styles.countdownNumber, { color: colors.text.primary }]}
+              >
+                :
+              </Text>
+
+              {/* Hours - 2 digits */}
+              <Animated.View
+                style={{ transform: [{ translateY: hourDigit1Anim }] }}
+              >
+                <Text
+                  style={[
+                    styles.countdownNumber,
+                    { color: colors.text.primary },
+                  ]}
+                >
+                  {String(timeRemaining.hours).padStart(2, '0')[0]}
+                </Text>
+              </Animated.View>
+              <Animated.View
+                style={{ transform: [{ translateY: hourDigit2Anim }] }}
+              >
+                <Text
+                  style={[
+                    styles.countdownNumber,
+                    { color: colors.text.primary },
+                  ]}
+                >
+                  {String(timeRemaining.hours).padStart(2, '0')[1]}
+                </Text>
+              </Animated.View>
+
+              <Text
+                style={[styles.countdownNumber, { color: colors.text.primary }]}
+              >
+                :
+              </Text>
+
+              {/* Minutes - 2 digits */}
+              <Animated.View
+                style={{ transform: [{ translateY: minDigit1Anim }] }}
+              >
+                <Text
+                  style={[
+                    styles.countdownNumber,
+                    { color: colors.text.primary },
+                  ]}
+                >
+                  {String(timeRemaining.minutes).padStart(2, '0')[0]}
+                </Text>
+              </Animated.View>
+              <Animated.View
+                style={{ transform: [{ translateY: minDigit2Anim }] }}
+              >
+                <Text
+                  style={[
+                    styles.countdownNumber,
+                    { color: colors.text.primary },
+                  ]}
+                >
+                  {String(timeRemaining.minutes).padStart(2, '0')[1]}
+                </Text>
+              </Animated.View>
+
+              <Text
+                style={[styles.countdownNumber, { color: colors.text.primary }]}
+              >
+                :
+              </Text>
+
+              {/* Seconds - 2 digits */}
+              <Animated.View
+                style={{ transform: [{ translateY: secDigit1Anim }] }}
+              >
+                <Text
+                  style={[
+                    styles.countdownNumber,
+                    { color: colors.text.primary },
+                  ]}
+                >
+                  {String(timeRemaining.seconds).padStart(2, '0')[0]}
+                </Text>
+              </Animated.View>
+              <Animated.View
+                style={{ transform: [{ translateY: secDigit2Anim }] }}
+              >
+                <Text
+                  style={[
+                    styles.countdownNumber,
+                    { color: colors.text.primary },
+                  ]}
+                >
+                  {String(timeRemaining.seconds).padStart(2, '0')[1]}
+                </Text>
+              </Animated.View>
             </View>
-            <Typography variant="span" color="rgba(255,255,255,0.6)" style={styles.countdownDate}>
-              June 15, 2026
-            </Typography>
           </View>
         </View>
 
@@ -194,236 +680,128 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({ onBack: _onBack })
         </View>
 
         {/* Tab Content */}
-        {activeTab === 'Results' && (
-          <View style={styles.resultsSection}>
-            {/* Candidate Performance */}
-            <View style={dynamicStyles.performanceCard}>
-              <View style={styles.performanceHeader}>
-                <Icon name="bar-chart-outline" size={22} color={colors.primary} />
-                <Typography variant="p" color={colors.primary} style={styles.performanceTitle}>
-                  Candidate Performance
-                </Typography>
-              </View>
-
-              {CANDIDATES.map((candidate, index) => (
-                <View key={candidate.name}>
-                  <View style={styles.candidateRow}>
-                    <View style={styles.candidateInfo}>
-                      <Typography variant="p" color={colors.primary} style={styles.candidateName}>
-                        {candidate.name}
-                      </Typography>
-                      <Typography variant="span" color={colors.text.muted} style={styles.candidateParty}>
-                        {candidate.party}
-                      </Typography>
-                    </View>
-                    <View style={styles.candidateStats}>
-                      <Typography
-                        variant="h3"
-                        color={candidate.color}
-                        style={styles.candidatePercentage}
-                      >
-                        {candidate.percentage}%
-                      </Typography>
-                      <Typography variant="span" color={colors.text.muted} style={styles.candidateVotes}>
-                        {formatVotes(candidate.votes)} votes
-                      </Typography>
-                    </View>
-                  </View>
-                  {/* Progress Bar */}
-                  <View style={dynamicStyles.progressBarBg}>
-                    <View
-                      style={[
-                        styles.progressBarFill,
-                        { width: `${candidate.percentage}%`, backgroundColor: candidate.color },
-                      ]}
-                    />
-                  </View>
-                  {index < CANDIDATES.length - 1 && <View style={dynamicStyles.candidateDivider} />}
-                </View>
-              ))}
-
-              {/* Total */}
-              <View style={dynamicStyles.totalRow}>
-                <Typography variant="p" color={colors.primary} style={styles.totalLabel}>
-                  Total Votes Cast
-                </Typography>
-                <Typography variant="p" color={colors.primary} style={styles.totalValue}>
-                  {formatVotes(TOTAL_VOTES)}
-                </Typography>
-              </View>
-            </View>
-          </View>
-        )}
-
-        {activeTab === 'Announcements' && (
-          <View style={styles.announcementsTab}>
-            <View style={[styles.sectionCard, { backgroundColor: colors.background.primary }]}>
-              {[
-                { title: 'Polling Stations Updated', date: 'Feb 4, 2026', badge: 'Update', badgeColor: '#E8EEFF', badgeTextColor: '#3366FF' },
-                { title: 'Early Voting Schedule Released', date: 'Feb 2, 2026', badge: 'Announcement', badgeColor: '#F0F0F0', badgeTextColor: '#666666' },
-                { title: 'Voter Registration Extended', date: 'Jan 30, 2026', badge: 'Important', badgeColor: '#FDECEC', badgeTextColor: '#E04848' },
-              ].map((item, index, arr) => (
-                <View key={item.title}>
-                  <View style={styles.announcementRow}>
-                    <View style={{ flex: 1 }}>
-                      <Typography variant="p" color={colors.text.primary} style={styles.announcementTitle}>
-                        {item.title}
-                      </Typography>
-                      <Typography variant="span" color={colors.text.muted} style={styles.announcementDate}>
-                        {item.date}
-                      </Typography>
-                    </View>
-                    <View style={[styles.announcementBadge, { backgroundColor: item.badgeColor }]}>
-                      <Typography variant="span" color={item.badgeTextColor} style={styles.announcementBadgeText}>
-                        {item.badge}
-                      </Typography>
-                    </View>
-                  </View>
-                  {index < arr.length - 1 && (
-                    <View style={[styles.dateDivider, { backgroundColor: darkMode ? colors.background.tertiary : '#F0F0F0' }]} />
-                  )}
-                </View>
-              ))}
-            </View>
-          </View>
-        )}
-
-        {activeTab === 'Fact-Checks' && (
-          <View style={styles.factChecksTab}>
-            {/* Quick Actions */}
-            <View style={[styles.sectionCard, { backgroundColor: colors.background.primary, elevation: 3, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.1, shadowRadius: 4 }]}>
-              <Typography variant="h3" color={colors.text.primary} style={styles.sectionTitle}>
-                Quick Actions
+        <View style={styles.tabContent}>
+          {loading && (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator size="large" color={colors.accent} />
+              <Typography
+                variant="p"
+                color={colors.text.muted}
+                style={styles.loadingText}
+              >
+                Loading election information...
               </Typography>
-              <View style={styles.quickActionsRow}>
-                <TouchableOpacity
-                  style={[styles.quickActionBtn, { backgroundColor: Colors.accent }]}
-                  activeOpacity={0.8}
-                  onPress={() => Linking.openURL('https://www.ec.or.ug')}
-                >
-                  <Icon name="people-outline" size={22} color={Colors.white} />
-                  <Typography variant="p" color={Colors.white} style={styles.quickActionText}>
-                    Register to Vote
-                  </Typography>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.quickActionBtn, { backgroundColor: colors.background.secondary, borderWidth: 1, borderColor: darkMode ? colors.background.tertiary : '#E5E7EB' }]}
-                  activeOpacity={0.8}
-                  onPress={() => Linking.openURL('https://www.ec.or.ug')}
-                >
-                  <Icon name="location-outline" size={22} color={colors.text.primary} />
-                  <Typography variant="p" color={colors.text.primary} style={styles.quickActionText}>
-                    Find Polling Station
-                  </Typography>
-                </TouchableOpacity>
-              </View>
             </View>
+          )}
 
-            {/* Important Dates */}
-            <Typography variant="h3" color={colors.text.primary} style={styles.sectionHeading}>
-              Important Dates
-            </Typography>
-            <View style={[styles.sectionCard, { backgroundColor: colors.background.primary }]}>
-              {[
-                { title: 'Voter Registration Deadline', date: 'March 15, 2026', urgent: true },
-                { title: 'Campaign Period Begins', date: 'April 1, 2026', urgent: false },
-                { title: 'Campaign Period Ends', date: 'May 30, 2026', urgent: false },
-                { title: 'Election Day', date: 'June 15, 2026', urgent: true },
-              ].map((item, index, arr) => (
-                <View key={item.title}>
-                  <View style={styles.dateRow}>
-                    <View style={[styles.dateIcon, { backgroundColor: item.urgent ? Colors.accent : (darkMode ? colors.background.tertiary : '#E8F5F6') }]}>
-                      <Icon name="calendar-outline" size={20} color={item.urgent ? Colors.white : '#B0B0B0'} />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Typography variant="p" color={colors.text.primary} style={styles.dateTitle}>
-                        {item.title}
-                      </Typography>
-                      <Typography variant="span" color={colors.text.muted} style={styles.dateSubtitle}>
-                        {item.date}
-                      </Typography>
-                    </View>
-                    {item.urgent && (
-                      <Icon name="alert-circle-outline" size={22} color={Colors.accent} />
-                    )}
-                  </View>
-                  {index < arr.length - 1 && (
-                    <View style={[styles.dateDivider, { backgroundColor: darkMode ? colors.background.tertiary : '#F3F4F6' }]} />
-                  )}
+          {error && (
+            <View style={styles.errorContainer}>
+              <Icon
+                name="alert-circle-outline"
+                size={48}
+                color={colors.text.muted}
+              />
+              <Typography
+                variant="p"
+                color={colors.text.primary}
+                style={styles.errorText}
+              >
+                {error}
+              </Typography>
+              <TouchableOpacity
+                style={[styles.retryButton, { backgroundColor: colors.accent }]}
+                onPress={actions.refresh}
+              >
+                <Typography variant="p" color={colors.white}>
+                  Retry
+                </Typography>
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {!loading && !error && activeTab === 'Announcements' && (
+            <View style={styles.postsContainer}>
+              {regularAnnouncements.length > 0 ? (
+                regularAnnouncements.map((post, index) =>
+                  renderPostCard(post, index),
+                )
+              ) : (
+                <View style={styles.emptyContainer}>
+                  <Icon
+                    name="megaphone-outline"
+                    size={48}
+                    color={colors.text.muted}
+                  />
+                  <Typography
+                    variant="p"
+                    color={colors.text.muted}
+                    style={styles.emptyText}
+                  >
+                    No announcements yet
+                  </Typography>
                 </View>
-              ))}
+              )}
             </View>
+          )}
 
-            {/* Your Vote Matters Banner */}
-            <ImageBackground
-              source={ElectionsImage}
-              style={styles.voteBanner}
-              imageStyle={styles.voteBannerImage}
-            >
-              <View style={styles.voteBannerOverlay}>
-                <Typography variant="h3" color={Colors.white} style={styles.voteBannerTitle}>
-                  Your Vote Matters
-                </Typography>
-                <Typography variant="p" color="rgba(255,255,255,0.85)" style={styles.voteBannerSubtitle}>
-                  Make sure you're registered and ready to vote on June 15, 2026
-                </Typography>
-                <TouchableOpacity
-                  style={styles.voteBannerBtn}
-                  activeOpacity={0.8}
-                  onPress={() => Linking.openURL('https://www.ec.or.ug')}
-                >
-                  <Typography variant="p" color={Colors.primary} style={styles.voteBannerBtnText}>
-                    Voter Registration Guide
+          {!loading && !error && activeTab === 'Results' && (
+            <View style={styles.postsContainer}>
+              {candidates.length > 0 ? (
+                getCandidateResultsWithPercentages().map((candidate, index) =>
+                  renderCandidateResult(candidate, index),
+                )
+              ) : (
+                <View style={styles.emptyContainer}>
+                  <Icon
+                    name="bar-chart-outline"
+                    size={48}
+                    color={colors.text.muted}
+                  />
+                  <Typography
+                    variant="p"
+                    color={colors.text.muted}
+                    style={styles.emptyText}
+                  >
+                    Election results will be published here after voting
                   </Typography>
-                </TouchableOpacity>
-              </View>
-            </ImageBackground>
-
-            {/* Election Fact-Checks */}
-            <Typography variant="h3" color={colors.text.primary} style={styles.sectionHeading}>
-              Election Fact-Checks
-            </Typography>
-            <View style={[styles.sectionCard, { backgroundColor: colors.background.primary }]}>
-              <View style={styles.factChecksEmpty}>
-                <Icon name="calendar-outline" size={36} color={colors.text.muted} />
-                <Typography variant="p" color={colors.text.muted} style={styles.factChecksEmptyText}>
-                  No election articles yet
-                </Typography>
-              </View>
-            </View>
-
-            {/* Voter Information */}
-            <Typography variant="h3" color={colors.text.primary} style={styles.sectionHeading}>
-              Voter Information
-            </Typography>
-            <View style={[styles.sectionCard, { backgroundColor: colors.background.primary }]}>
-              {[
-                { title: 'Who Can Vote?', description: 'Citizens aged 18 and above with valid identification' },
-                { title: 'What to Bring', description: 'National ID card or valid government-issued identification' },
-                { title: 'Voting Hours', description: 'Polls open from 7:00 AM to 7:00 PM on election day' },
-              ].map((item, index, arr) => (
-                <View key={item.title}>
-                  <View style={styles.infoItem}>
-                    <Typography variant="p" color={colors.text.primary} style={styles.infoTitle}>
-                      {item.title}
-                    </Typography>
-                    <Typography variant="span" color={colors.text.muted} style={styles.infoDescription}>
-                      {item.description}
-                    </Typography>
-                  </View>
-                  {index < arr.length - 1 && (
-                    <View style={[styles.dateDivider, { backgroundColor: darkMode ? colors.background.tertiary : '#F3F4F6' }]} />
-                  )}
                 </View>
-              ))}
+              )}
             </View>
-          </View>
-        )}
+          )}
+
+          {!loading && !error && activeTab === 'Fact-Checks' && (
+            <View style={styles.postsContainer}>
+              {factChecks.length > 0 ? (
+                factChecks.map((post, index) => renderPostCard(post, index))
+              ) : (
+                <View style={styles.emptyContainer}>
+                  <Icon
+                    name="checkmark-circle-outline"
+                    size={48}
+                    color={colors.text.muted}
+                  />
+                  <Typography
+                    variant="p"
+                    color={colors.text.muted}
+                    style={styles.emptyText}
+                  >
+                    No fact-checks available yet
+                  </Typography>
+                </View>
+              )}
+            </View>
+          )}
+        </View>
+
         <Footer />
       </ScrollView>
 
       {/* WhatsApp FAB */}
-      <TouchableOpacity style={dynamicStyles.fab} onPress={openWhatsApp} activeOpacity={0.8}>
+      <TouchableOpacity
+        style={dynamicStyles.fab}
+        onPress={openWhatsApp}
+        activeOpacity={0.8}
+      >
         <Icon name="logo-whatsapp" size={28} color={colors.white} />
       </TouchableOpacity>
 
@@ -444,19 +822,11 @@ const styles = StyleSheet.create({
     paddingBottom: 80,
   },
 
-  // Search
-  searchSection: {
-    backgroundColor: Colors.primary,
-    paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 20,
-  },
-
   // Hero
   hero: {
-    backgroundColor: Colors.primary,
     paddingHorizontal: 16,
     paddingBottom: 28,
+    paddingTop: 16,
   },
   heroTitle: {
     fontSize: 24,
@@ -471,15 +841,16 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   countdownCard: {
-    backgroundColor: 'rgba(255,255,255,0.1)',
     borderRadius: 14,
     padding: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.1)',
   },
   countdownHeader: {
-    flexDirection: 'row',
+    flexDirection: 'column',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: 2,
   },
   countdownLabel: {
     fontSize: 12,
@@ -488,20 +859,36 @@ const styles = StyleSheet.create({
   },
   countdownRow: {
     flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 10,
-    marginBottom: 4,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginVertical: 16,
+    overflow: 'hidden',
   },
   countdownNumber: {
-    fontSize: 48,
+    fontSize: 40,
     fontWeight: '700',
-    lineHeight: 56,
+    lineHeight: 48,
+    letterSpacing: 0,
+  },
+  countdownLabels: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  timeLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
   },
   countdownText: {
-    fontSize: 16,
+    fontSize: 14,
+    marginTop: 4,
   },
   countdownDate: {
     fontSize: 13,
+    textAlign: 'center',
   },
 
   // Tabs
@@ -516,218 +903,168 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
 
-  // Results
-  resultsSection: {
+  // Tab Content
+  tabContent: {
+    flex: 1,
+  },
+  postsContainer: {
     padding: 16,
   },
-  performanceHeader: {
+  postCard: {
+    flexDirection: 'column',
+    borderRadius: 12,
+    marginBottom: 12,
+    overflow: 'hidden',
+  },
+  postImage: {
+    width: '100%',
+    height: 200,
+    borderRadius: 0,
+  },
+  postImagePlaceholder: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  postContent: {
+    padding: 16,
+  },
+  tagsContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginBottom: 8,
+  },
+  tagBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 4,
+  },
+  tagText: {
+    fontSize: 11,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+  },
+  postTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 4,
+    lineHeight: 22,
+  },
+  postExcerpt: {
+    fontSize: 14,
+    lineHeight: 20,
+    marginBottom: 8,
+  },
+  postMeta: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    marginBottom: 24,
+    gap: 4,
   },
-  performanceTitle: {
-    fontSize: 16,
-    fontWeight: '700',
+  postDate: {
+    fontSize: 12,
+  },
+  postAuthor: {
+    fontSize: 12,
+  },
+
+  // Candidate Result Cards
+  candidateCard: {
+    padding: 20,
+    borderRadius: 12,
+    marginBottom: 16,
   },
   candidateRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: 10,
+    gap: 16,
+    marginBottom: 16,
+  },
+  candidateImage: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+  },
+  candidateImagePlaceholder: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   candidateInfo: {
     flex: 1,
+    justifyContent: 'center',
+  },
+  candidateHeader: {
+    marginBottom: 0,
   },
   candidateName: {
-    fontSize: 16,
+    fontSize: 20,
     fontWeight: '700',
-    marginBottom: 2,
+    marginBottom: 4,
   },
   candidateParty: {
-    fontSize: 13,
+    fontSize: 14,
+    fontStyle: 'italic',
   },
   candidateStats: {
-    alignItems: 'flex-end',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 12,
   },
-  candidatePercentage: {
-    fontSize: 24,
+  statItem: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 6,
+  },
+  voteCount: {
+    fontSize: 32,
     fontWeight: '700',
   },
-  candidateVotes: {
-    fontSize: 12,
-    marginTop: 2,
+  voteLabel: {
+    fontSize: 14,
   },
-  progressBarFill: {
+  percentage: {
+    fontSize: 32,
+    fontWeight: '700',
+  },
+  progressBar: {
+    height: 8,
+    borderRadius: 4,
+    overflow: 'hidden',
+  },
+  progressFill: {
     height: '100%',
     borderRadius: 4,
   },
-  totalLabel: {
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  totalValue: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
 
-  // Announcements Tab
-  announcementsTab: {
-    padding: 16,
-  },
-  announcementRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 14,
-    gap: 12,
-  },
-  announcementTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    marginBottom: 4,
-  },
-  announcementDate: {
-    fontSize: 13,
-  },
-  announcementBadge: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 6,
-  },
-  announcementBadgeText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-
-  // Empty tab
-  emptyTab: {
+  loadingContainer: {
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 60,
-    gap: 12,
   },
-  emptyTabText: {
-    fontSize: 15,
+  loadingText: {
+    marginTop: 12,
   },
-
-  // Fact-Checks Tab
-  factChecksTab: {
-    padding: 16,
-  },
-  sectionCard: {
-    borderRadius: 16,
-    padding: 18,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    marginBottom: 14,
-  },
-  sectionHeading: {
-    fontSize: 18,
-    fontWeight: '700',
-    marginBottom: 12,
-    marginTop: 8,
-  },
-  quickActionsRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  quickActionBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 14,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-  },
-  quickActionText: {
-    fontSize: 13,
-    fontWeight: '600',
-    flexShrink: 1,
-  },
-  dateRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    paddingVertical: 16,
-  },
-  dateIcon: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+  errorContainer: {
+    padding: 32,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dateTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    marginBottom: 3,
-  },
-  dateSubtitle: {
-    fontSize: 13,
-  },
-  dateDivider: {
-    height: 1,
-  },
-  voteBanner: {
-    borderRadius: 16,
-    marginBottom: 20,
-    marginTop: 8,
-    overflow: 'hidden',
-  },
-  voteBannerImage: {
-    borderRadius: 16,
-  },
-  voteBannerOverlay: {
-    backgroundColor: 'rgba(7, 39, 63, 0.55)',
-    padding: 22,
-  },
-  voteBannerTitle: {
-    fontSize: 22,
-    fontWeight: '700',
-    marginBottom: 8,
-  },
-  voteBannerSubtitle: {
-    fontSize: 14,
-    lineHeight: 20,
+  errorText: {
+    textAlign: 'center',
+    marginTop: 12,
     marginBottom: 16,
   },
-  voteBannerBtn: {
-    backgroundColor: Colors.white,
+  retryButton: {
+    paddingHorizontal: 24,
     paddingVertical: 12,
-    paddingHorizontal: 20,
-    borderRadius: 10,
-    alignSelf: 'flex-start',
+    borderRadius: 8,
   },
-  voteBannerBtnText: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  infoItem: {
-    paddingVertical: 14,
-  },
-  infoTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    marginBottom: 4,
-  },
-  infoDescription: {
-    fontSize: 13,
-    lineHeight: 20,
-  },
-  factChecksEmpty: {
+  emptyContainer: {
+    padding: 40,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 30,
-    gap: 10,
   },
-  factChecksEmptyText: {
-    fontSize: 14,
+  emptyText: {
+    textAlign: 'center',
+    marginTop: 12,
   },
 });

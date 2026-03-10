@@ -6,5 +6,19 @@
 export { BaseService } from './BaseService';
 export { HomeService } from './HomeService';
 export { fetchWordPressPages, fetchWordPressPage, fetchWordPressMenus, fetchWordPressMenu, type WordPressPage, type WordPressMenu, type WordPressMenuItem } from './WordPressService';
-export { fetchGraphQLPosts, fetchGraphQLPostByUri, fetchAllGraphQLPosts, executeCustomQuery, type GraphQLPost, type GraphQLPostsResponse, type GraphQLPageInfo } from './GraphQLService';
+export { 
+  fetchGraphQLPosts, 
+  fetchGraphQLPostByUri, 
+  fetchAllGraphQLPosts, 
+  fetchElectionAnnouncements,
+  fetchAllElectionAnnouncements,
+  fetchElectionResults,
+  fetchAllElectionResults,
+  fetchElectionCandidates,
+  fetchAllElectionCandidates,
+  executeCustomQuery, 
+  type GraphQLPost, 
+  type GraphQLPostsResponse, 
+  type GraphQLPageInfo 
+} from './GraphQLService';
 export { saveToCache, getFromCache, isCacheValid, clearCache, clearAllCaches, getCacheAge, updateLastSync, getLastSync, CACHE_KEYS, type CacheData } from './CacheService';

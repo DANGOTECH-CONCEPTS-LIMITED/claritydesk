@@ -10,3 +10,4 @@ export { useOfflineFirst, type OfflineFirstOptions, type OfflineFirstResult } fr
 export { useTipOfTheDay } from './useTipOfTheDay';
 export { useMenu } from './useMenu';
 export { useDataSojo } from './useDataSojo';
+export { useElections } from './useElections';

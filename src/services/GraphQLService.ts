@@ -50,6 +50,7 @@ const executeGraphQL = async <T>(query: string, variables?: any): Promise<T> => 
 
 // GraphQL Types
 export interface GraphQLPost {
+  id?: string;
   title: string;
   uri: string;
   excerpt?: string;
@@ -58,11 +59,19 @@ export interface GraphQLPost {
   categories?: {
     nodes: Array<{
       name: string;
+      slug?: string;
+    }>;
+  };
+  tags?: {
+    nodes: Array<{
+      name: string;
+      slug?: string;
     }>;
   };
   featuredImage?: {
     node: {
       sourceUrl: string;
+      altText?: string;
     };
   };
   author?: {
@@ -206,6 +215,148 @@ const GET_POSTS_BY_CATEGORY_QUERY = `
         featuredImage {
           node {
             sourceUrl
+          }
+        }
+        author {
+          node {
+            name
+          }
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+`;
+
+// Query to get election announcements and fact-checks
+const GET_ELECTION_ANNOUNCEMENTS_QUERY = `
+  query GetElectionAnnouncements($after: String) {
+    posts(first: 50, after: $after, where: { categoryName: "elections" }) {
+      nodes {
+        id
+        title
+        uri
+        excerpt
+        date
+        content
+        categories {
+          nodes {
+            name
+            slug
+          }
+        }
+        tags {
+          nodes {
+            name
+            slug
+          }
+        }
+        featuredImage {
+          node {
+            sourceUrl
+            altText
+          }
+        }
+        author {
+          node {
+            name
+          }
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+`;
+
+// Query to get election results (can be filtered by tags)
+const GET_ELECTION_RESULTS_QUERY = `
+  query GetElectionResults($after: String, $tag: String) {
+    posts(
+      first: 50, 
+      after: $after, 
+      where: { 
+        categoryName: "elections", 
+        tag: $tag
+      }
+    ) {
+      nodes {
+        id
+        title
+        uri
+        excerpt
+        date
+        content
+        categories {
+          nodes {
+            name
+            slug
+          }
+        }
+        tags {
+          nodes {
+            name
+            slug
+          }
+        }
+        featuredImage {
+          node {
+            sourceUrl
+            altText
+          }
+        }
+        author {
+          node {
+            name
+          }
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+`;
+
+// Query to get election candidate results
+const GET_ELECTION_CANDIDATES_QUERY = `
+  query GetElectionCandidates($after: String) {
+    posts(
+      first: 50, 
+      after: $after, 
+      where: { 
+        categoryName: "election-results"
+      }
+    ) {
+      nodes {
+        id
+        title
+        uri
+        excerpt
+        date
+        content
+        categories {
+          nodes {
+            name
+            slug
+          }
+        }
+        tags {
+          nodes {
+            name
+            slug
+          }
+        }
+        featuredImage {
+          node {
+            sourceUrl
+            altText
           }
         }
         author {
@@ -470,6 +621,147 @@ export const fetchAllPostsByCategory = async (categoryName: string): Promise<Gra
     return allPosts;
   } catch (error) {
     console.error(`Error fetching all posts for category "${categoryName}":`, error);
+    throw error;
+  }
+};
+
+/**
+ * Fetch election announcements and fact-checks
+ * @param after - Cursor for pagination
+ * @returns Promise with election posts data
+ */
+export const fetchElectionAnnouncements = async (
+  after: string | null = null
+): Promise<any> => {
+  try {
+    const variables = { after };
+    const data = await executeGraphQL(GET_ELECTION_ANNOUNCEMENTS_QUERY, variables);
+    return data;
+  } catch (error) {
+    console.error('Error fetching election announcements:', error);
+    throw error;
+  }
+};
+
+/**
+ * Fetch all election announcements (with pagination)
+ * @returns Promise with all election announcements
+ */
+export const fetchAllElectionAnnouncements = async (): Promise<GraphQLPost[]> => {
+  let allPosts: GraphQLPost[] = [];
+  let hasNextPage = true;
+  let endCursor: string | null = null;
+
+  try {
+    while (hasNextPage) {
+      const response = await fetchElectionAnnouncements(endCursor);
+      if (response?.posts?.nodes) {
+        allPosts = [...allPosts, ...response.posts.nodes];
+        hasNextPage = response.posts.pageInfo?.hasNextPage || false;
+        endCursor = response.posts.pageInfo?.endCursor || null;
+      } else {
+        hasNextPage = false;
+      }
+    }
+
+    return allPosts;
+  } catch (error) {
+    console.error('Error fetching all election announcements:', error);
+    throw error;
+  }
+};
+
+/**
+ * Fetch election results
+ * @param after - Cursor for pagination
+ * @param tag - Optional tag filter (e.g., "results", "preliminary", "final")
+ * @returns Promise with election results data
+ */
+export const fetchElectionResults = async (
+  after: string | null = null,
+  tag: string | null = null
+): Promise<any> => {
+  try {
+    const variables = { after, tag };
+    const data = await executeGraphQL(GET_ELECTION_RESULTS_QUERY, variables);
+    return data;
+  } catch (error) {
+    console.error('Error fetching election results:', error);
+    throw error;
+  }
+};
+
+/**
+ * Fetch all election results (with pagination)
+ * @param tag - Optional tag filter
+ * @returns Promise with all election results
+ */
+export const fetchAllElectionResults = async (tag: string | null = null): Promise<GraphQLPost[]> => {
+  let allPosts: GraphQLPost[] = [];
+  let hasNextPage = true;
+  let endCursor: string | null = null;
+
+  try {
+    while (hasNextPage) {
+      const response = await fetchElectionResults(endCursor, tag);
+      if (response?.posts?.nodes) {
+        allPosts = [...allPosts, ...response.posts.nodes];
+        hasNextPage = response.posts.pageInfo?.hasNextPage || false;
+        endCursor = response.posts.pageInfo?.endCursor || null;
+      } else {
+        hasNextPage = false;
+      }
+    }
+
+    return allPosts;
+  } catch (error) {
+    console.error('Error fetching all election results:', error);
+    throw error;
+  }
+};
+
+/**
+ * Fetch election candidates (for results display)
+ * @param after - Cursor for pagination
+ * @returns Promise with election candidates data
+ */
+export const fetchElectionCandidates = async (
+  after: string | null = null
+): Promise<any> => {
+  try {
+    const variables = { after };
+    const data = await executeGraphQL(GET_ELECTION_CANDIDATES_QUERY, variables);
+    return data;
+  } catch (error) {
+    console.error('Error fetching election candidates:', error);
+    throw error;
+  }
+};
+
+/**
+ * Fetch all election candidates (with pagination)
+ * @returns Promise with all election candidates
+ */
+export const fetchAllElectionCandidates = async (): Promise<GraphQLPost[]> => {
+  let allPosts: GraphQLPost[] = [];
+  let hasNextPage = true;
+  let endCursor: string | null = null;
+
+  try {
+    while (hasNextPage) {
+      const response = await fetchElectionCandidates(endCursor);
+      if (response?.posts?.nodes) {
+        allPosts = [...allPosts, ...response.posts.nodes];
+        hasNextPage = response.posts.pageInfo?.hasNextPage || false;
+        endCursor = response.posts.pageInfo?.endCursor || null;
+      } else {
+        hasNextPage = false;
+      }
+    }
+
+    return allPosts;
+  } catch (error) {
+    console.error('Error fetching all election candidates:', error);
     throw error;
   }
 };
