@@ -499,10 +499,10 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({
           </Typography>
 
           {/* Countdown Card */}
-          <View style={[styles.countdownCard]}>
+          <View>
             <View style={styles.countdownHeader}>
               <Typography
-                variant="p"
+                variant="h2"
                 color={colors.text.primary}
                 style={styles.countdownLabel}
               >
@@ -513,7 +513,7 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({
                 color={colors.text.secondary}
                 style={styles.countdownText}
               >
-                Day remaining to cast your vote
+                Days remaining to cast your vote
               </Typography>
             </View>
 
@@ -824,8 +824,8 @@ const styles = StyleSheet.create({
 
   // Hero
   hero: {
-    paddingHorizontal: 16,
-    paddingBottom: 28,
+    paddingHorizontal: 8,
+    paddingBottom: 2,
     paddingTop: 16,
   },
   heroTitle: {
@@ -838,14 +838,9 @@ const styles = StyleSheet.create({
   heroSubtitle: {
     fontSize: 14,
     lineHeight: 20,
-    marginBottom: 20,
+    marginBottom: 8,
   },
-  countdownCard: {
-    borderRadius: 14,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: 'rgba(0,0,0,0.1)',
-  },
+
   countdownHeader: {
     flexDirection: 'column',
     justifyContent: 'space-between',
@@ -853,7 +848,7 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   countdownLabel: {
-    fontSize: 12,
+    fontSize: 16,
     fontWeight: '700',
     letterSpacing: 1,
   },
@@ -861,7 +856,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    marginVertical: 16,
+    marginVertical: 4,
     overflow: 'hidden',
   },
   countdownNumber: {
