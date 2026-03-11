@@ -15,7 +15,6 @@ import {
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
 import { SearchBar } from '../components/SearchBar';
-import { SearchModal } from '../components/SearchModal';
 import { Footer } from '../components/Footer';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
@@ -313,7 +312,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
 }) => {
   const { colors } = useTheme();
   const [activeFilter, setActiveFilter] = useState<FilterOption['key']>('all');
-  const [showSearchModal, setShowSearchModal] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -350,10 +349,19 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
   }, []);
 
   const filteredDocuments = React.useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
     return documents.filter(doc => {
-      return activeFilter === 'all' || doc.category === activeFilter;
+      const matchesCategory =
+        activeFilter === 'all' || doc.category === activeFilter;
+      if (!matchesCategory) return false;
+      if (!q) return true;
+      return (
+        doc.title.toLowerCase().includes(q) ||
+        doc.category.toLowerCase().includes(q) ||
+        doc.source.toLowerCase().includes(q)
+      );
     });
-  }, [documents, activeFilter]);
+  }, [documents, activeFilter, searchQuery]);
 
   const handleDocumentPress = (document: DocumentItem) => {
     if (onDocumentPress) {
@@ -385,8 +393,10 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
       {/* Search Bar - Fixed */}
       <View style={styles.searchSection}>
         <SearchBar
-          onPress={() => setShowSearchModal(true)}
-          placeholder="Search articles..."
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          placeholder="Search documents..."
+          autoFocus={false}
         />
       </View>
 
@@ -555,13 +565,6 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
       >
         <Icon name="logo-whatsapp" size={28} color={Colors.white} />
       </TouchableOpacity>
-
-      {/* Search Modal */}
-      <SearchModal
-        visible={showSearchModal}
-        onClose={() => setShowSearchModal(false)}
-        source="documents"
-      />
     </View>
   );
 };
