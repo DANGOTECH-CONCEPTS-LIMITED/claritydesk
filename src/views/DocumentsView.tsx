@@ -22,6 +22,7 @@ import { useTheme } from '../utils/ThemeContext';
 import { fetchRepositoryDocuments } from '../services/GraphQLService';
 
 interface DocumentsViewProps {
+  onBack?: () => void;
   onDocumentPress?: (document: DocumentItem) => void;
 }
 
@@ -94,6 +95,19 @@ const formatDocDate = (dateString: string | undefined): string => {
   }
 };
 
+const humanizeSlug = (str: string): string => {
+  if (!str) return '';
+  // Only humanize if it looks like a slug/filename (no spaces, has dashes/underscores)
+  if (!str.includes(' ') && /^[\w\-.]+$/.test(str)) {
+    return str
+      .replace(/[_\-]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/\b\w/g, c => c.toUpperCase());
+  }
+  return str;
+};
+
 const decodeHtmlEntities = (str: string): string =>
   str
     .replace(/&#8211;/g, '–')
@@ -109,10 +123,13 @@ const decodeHtmlEntities = (str: string): string =>
 
 const mapRestDocToDocument = (item: any): DocumentItem => {
   // Title: REST API wraps it in { rendered: string }, may contain HTML entities
-  // Use only the rendered string — never fall back to the title object itself
   const rawTitle =
     typeof item.title === 'string' ? item.title : item.title?.rendered ?? '';
-  const title = decodeHtmlEntities(stripHtml(rawTitle)) || 'Untitled';
+  const cleanTitle = decodeHtmlEntities(stripHtml(rawTitle)).trim();
+  // Fall back to humanized slug if title is empty
+  const title = cleanTitle || humanizeSlug(item.slug || '') || 'Untitled';
+  // Humanize slug-like titles (no spaces, contains only slug chars)
+  const finalTitle = humanizeSlug(title);
 
   // Excerpt / description
   const description =
@@ -136,12 +153,20 @@ const mapRestDocToDocument = (item: any): DocumentItem => {
   // Author: from embedded author
   const source = item._embedded?.author?.[0]?.name || 'ClarityDesk';
 
-  // Link to the document page (best available as preview)
-  const previewUrl = item.link || '';
+  // Try to get direct PDF URL from embedded attachments first
+  const attachments: any[] = item._embedded?.['wp:attachment']?.[0] || [];
+  const pdfAttachment = Array.isArray(attachments)
+    ? attachments.find(
+        (a: any) =>
+          a.mime_type === 'application/pdf' ||
+          (typeof a.source_url === 'string' && a.source_url.endsWith('.pdf')),
+      )
+    : null;
+  const previewUrl = pdfAttachment?.source_url || item.link || '';
 
   return {
     id: String(item.id),
-    title,
+    title: finalTitle,
     description,
     content,
     category: mapCategory(rawCategory),
@@ -173,21 +198,13 @@ const getCategoryColors = (category: DocumentCategory) => {
   }
 };
 
-const VerifiedBadge: React.FC = () => (
-  <View style={styles.verifiedBadge}>
-    <Icon name="shield-checkmark" size={14} color="#1F9254" />
-    <Typography variant="span" color="#1F9254" style={styles.verifiedText}>
-      Verified
-    </Typography>
-  </View>
-);
+// ─────────────────────────────────────────────────────────────────────────────
 
 const DocumentCard: React.FC<{
   item: DocumentItem;
   onDocumentPress: (document: DocumentItem) => void;
   cardBg: string;
   textColor: string;
-  secondaryColor: string;
   mutedColor: string;
   dividerColor: string;
 }> = ({
@@ -195,7 +212,6 @@ const DocumentCard: React.FC<{
   onDocumentPress,
   cardBg,
   textColor,
-  secondaryColor,
   mutedColor,
   dividerColor,
 }) => {
@@ -203,70 +219,91 @@ const DocumentCard: React.FC<{
 
   return (
     <View style={[styles.documentCard, { backgroundColor: cardBg }]}>
-      {/* Header: Category + Verified */}
-      <View style={styles.cardHeader}>
+      {/* Badges row */}
+      <View style={styles.badgeRow}>
         <View
           style={[
             styles.categoryBadge,
-            { backgroundColor: categoryColors.background },
+            { backgroundColor: categoryColors.background + '18' },
           ]}
         >
           <Typography
             variant="span"
-            color={categoryColors.text}
+            color={categoryColors.background}
             style={styles.categoryLabel}
           >
             {item.category}
           </Typography>
         </View>
-        {item.verified && <VerifiedBadge />}
+        {item.verified && (
+          <View style={styles.verifiedBadge}>
+            <Icon name="shield-checkmark" size={12} color="#1F9254" />
+            <Typography
+              variant="span"
+              color="#1F9254"
+              style={styles.verifiedText}
+            >
+              Verified
+            </Typography>
+          </View>
+        )}
       </View>
 
       {/* Title */}
-      <Typography variant="h3" color={textColor} style={styles.documentTitle}>
+      <Typography
+        variant="h3"
+        color={textColor}
+        style={styles.documentTitle}
+        numberOfLines={3}
+      >
         {item.title}
       </Typography>
 
-      {/* Description */}
-      <Typography
-        variant="span"
-        color={secondaryColor}
-        style={styles.documentDescription}
-        numberOfLines={2}
-      >
-        {item.description}
-      </Typography>
+      {/* Description (when available) */}
+      {!!item.description && (
+        <Typography
+          variant="span"
+          color={mutedColor}
+          style={styles.documentDescription}
+          numberOfLines={2}
+        >
+          {item.description}
+        </Typography>
+      )}
 
-      {/* Meta: source, chevron only */}
-      <View style={styles.metaRow}>
+      {/* Meta row */}
+      <View style={styles.cardFooterLeft}>
+        <Icon name="person-outline" size={13} color={mutedColor} />
         <Typography variant="span" color={mutedColor} style={styles.metaText}>
           {item.source}
+        </Typography>
+        <View style={styles.dotSep} />
+        <Icon name="calendar-outline" size={13} color={mutedColor} />
+        <Typography variant="span" color={mutedColor} style={styles.metaText}>
+          {item.date}
         </Typography>
       </View>
 
       {/* Divider */}
       <View style={[styles.cardDivider, { backgroundColor: dividerColor }]} />
 
-      {/* Footer: date + preview */}
-      <View style={styles.cardFooter}>
-        <Typography variant="span" color={mutedColor} style={styles.dateText}>
-          {item.date}
-        </Typography>
-        <TouchableOpacity
-          style={styles.previewButton}
-          onPress={() => onDocumentPress(item)}
-          activeOpacity={0.7}
+      {/* View Document button */}
+      <TouchableOpacity
+        style={[
+          styles.viewDocBtn,
+          { backgroundColor: categoryColors.background },
+        ]}
+        onPress={() => onDocumentPress(item)}
+        activeOpacity={0.8}
+      >
+        <Typography
+          variant="span"
+          color={Colors.white}
+          style={styles.viewDocBtnText}
         >
-          <Icon name="eye-outline" size={18} color={Colors.primary} />
-          <Typography
-            variant="span"
-            color={Colors.primary}
-            style={styles.previewText}
-          >
-            Preview
-          </Typography>
-        </TouchableOpacity>
-      </View>
+          View Document
+        </Typography>
+      </TouchableOpacity>
     </View>
   );
 };
@@ -297,10 +334,6 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
             }
           });
           console.log('DocumentsView: Documents mapped:', mapped.length);
-          console.log(
-            'DocumentsView: Documents:',
-            JSON.stringify(mapped, null, 2),
-          );
           setDocuments(mapped);
         }
       } catch (error) {
@@ -365,11 +398,16 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
         <View
           style={[
             styles.surface,
-            { backgroundColor: colors.background.primary },
+            { backgroundColor: colors.background.secondary },
           ]}
         >
           {/* Title + Subtitle */}
-          <View style={styles.titleSection}>
+          <View
+            style={[
+              styles.titleSection,
+              { backgroundColor: colors.background.primary },
+            ]}
+          >
             <Typography
               variant="h2"
               color={colors.text.primary}
@@ -395,6 +433,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
+            style={{ backgroundColor: colors.background.primary }}
             contentContainerStyle={styles.filtersRow}
           >
             {FILTERS.map(item => {
@@ -436,7 +475,12 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
           />
 
           {/* Count + Verified Sources */}
-          <View style={styles.countRow}>
+          <View
+            style={[
+              styles.countRow,
+              { backgroundColor: colors.background.primary },
+            ]}
+          >
             <Typography
               variant="span"
               color={colors.text.muted}
@@ -493,7 +537,6 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
                   onDocumentPress={handleDocumentPress}
                   cardBg={colors.background.primary}
                   textColor={colors.text.primary}
-                  secondaryColor={colors.text.secondary}
                   mutedColor={colors.text.muted}
                   dividerColor={dividerColor}
                 />
@@ -541,7 +584,7 @@ const styles = StyleSheet.create({
 
   // Surface
   surface: {
-    paddingBottom: 100,
+    paddingBottom: 24,
   },
 
   // Title
@@ -620,91 +663,97 @@ const styles = StyleSheet.create({
 
   // Cards
   cardsContainer: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 8,
   },
   documentCard: {
-    marginBottom: 18,
-    borderRadius: 18,
-    padding: 18,
+    marginBottom: 14,
+    borderRadius: 16,
+    padding: 16,
     overflow: 'hidden',
-    elevation: 2,
+    elevation: 3,
     shadowColor: Colors.black,
-    shadowOffset: { width: 0, height: 1 },
+    shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
-    shadowRadius: 4,
+    shadowRadius: 6,
   },
-  cardHeader: {
+  badgeRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginBottom: 10,
     alignItems: 'center',
-    marginBottom: 12,
   },
   categoryBadge: {
-    paddingHorizontal: 14,
-    paddingVertical: 5,
-    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
   },
   categoryLabel: {
-    fontSize: 12,
-    fontWeight: '600',
+    fontSize: 11,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
   },
   verifiedBadge: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 3,
     backgroundColor: '#E8F5ED',
-    paddingHorizontal: 10,
+    paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 12,
+    borderRadius: 8,
   },
   verifiedText: {
-    marginLeft: 4,
     fontSize: 11,
     fontWeight: '600',
   },
   documentTitle: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '700',
     lineHeight: 22,
-    marginBottom: 8,
+    marginBottom: 10,
   },
   documentDescription: {
     fontSize: 13,
-    lineHeight: 20,
-    marginBottom: 14,
+    lineHeight: 19,
+    marginBottom: 10,
   },
-  metaRow: {
+  cardFooterLeft: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 4,
     flexWrap: 'wrap',
-    gap: 16,
-    marginBottom: 14,
+    marginBottom: 12,
+  },
+  dotSep: {
+    width: 3,
+    height: 3,
+    borderRadius: 1.5,
+    backgroundColor: '#BBBBBB',
+    marginHorizontal: 2,
   },
   metaText: {
     fontSize: 12,
-    flexShrink: 1,
   },
   cardDivider: {
     height: 1,
     marginBottom: 12,
   },
-  cardFooter: {
+  viewDocBtn: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    flexWrap: 'wrap',
+    justifyContent: 'center',
     gap: 8,
+    paddingVertical: 12,
+    borderRadius: 12,
   },
-  dateText: {
-    fontSize: 13,
-  },
-  previewButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  previewText: {
+  viewDocBtnText: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '700',
+    flex: 1,
+    textAlign: 'center',
   },
 
   // Loading
