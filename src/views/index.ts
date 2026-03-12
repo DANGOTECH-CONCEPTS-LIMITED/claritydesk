@@ -14,7 +14,6 @@ export { DataSojoView } from './DataSojoView';
 export { ElectionsView } from './ElectionsView';
 export { BlogView } from './BlogView';
 export { BlogDetailView } from './BlogDetailView';
-export { PoliciesView } from './PoliciesView';
 export { SettingsView } from './SettingsView';
 export { DocumentsView } from './DocumentsView';
 export { DocumentDetailView } from './DocumentDetailView';

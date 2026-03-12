@@ -33,7 +33,13 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
   const { darkMode, colors: themeColors } = useTheme();
 
   return (
-    <View style={[styles.container, { backgroundColor: themeColors.background.primary }, style]}>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: themeColors.background.primary },
+        style,
+      ]}
+    >
       <StatusBar
         barStyle={darkMode ? 'light-content' : 'dark-content'}
         backgroundColor={themeColors.background.primary}
@@ -54,7 +60,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
       </View>
 
       {/* Notification Icon */}
-      <TouchableOpacity
+      {/* <TouchableOpacity
         style={styles.iconButton}
         onPress={onNotificationPress}
         activeOpacity={0.7}
@@ -67,7 +73,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             </Typography>
           </View>
         )}
-      </TouchableOpacity>
+      </TouchableOpacity> */}
     </View>
   );
 };
