@@ -82,7 +82,15 @@ const transformMenuItems = (graphqlItems: GraphQLMenuItem[]): MenuItem[] => {
  */
 const DEFAULT_MENU: MenuItem[] = [
   { id: 'home', label: 'Home' },
-  { id: 'about', label: 'About Us' },
+  {
+    id: 'about',
+    label: 'About Us',
+    children: [
+      { id: 'about', label: 'About Us', path: '/about/about-us/' },
+      { id: 'about-team', label: 'Team', path: '/about/team/' },
+      { id: 'about-process', label: 'Process', path: '/about/process/' },
+    ],
+  },
   {
     id: 'fact-checks',
     label: 'Fact-checks',
@@ -115,7 +123,17 @@ const DEFAULT_MENU: MenuItem[] = [
   { id: 'documents', label: 'Documents' },
   { id: 'elections', label: 'Elections' },
   { id: 'blog', label: 'Blog' },
-  { id: 'policies', label: 'Policies' },
+  { id: 'methodology', label: 'Methodology', path: '/methodology/' },
+  {
+    id: 'policies',
+    label: 'Policies',
+    children: [
+      { id: 'editorial-policy', label: 'Editorial Policy', path: '/policies/editorial-policy/' },
+      { id: 'staff-non-partisanship-policy', label: 'Staff Non-Partisanship Policy', path: '/policies/staff-non-partisanship-policy/' },
+      { id: 'corrections-policy', label: 'Corrections Policy', path: '/policies/corrections-policy/' },
+      { id: 'privacy-policy', label: 'Privacy Policy', path: '/policies/privacy-policy/' },
+    ],
+  },
   { id: 'contact', label: 'Contact Us' },
 ];
 
