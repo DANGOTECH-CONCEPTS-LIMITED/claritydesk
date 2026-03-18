@@ -12,6 +12,7 @@ const CACHE_KEYS = {
   SOCIAL_LINKS: 'cache_social_links',
   CONTACT_DATA: 'cache_contact_data',
   MENU_ITEMS: 'cache_menu_items',
+  TEAM_MEMBERS: 'cache_team_members',
   LAST_SYNC: 'cache_last_sync',
 } as const;
 
