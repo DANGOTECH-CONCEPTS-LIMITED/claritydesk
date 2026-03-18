@@ -4,12 +4,7 @@
  */
 
 import React from 'react';
-import {
-  View,
-  StyleSheet,
-  Dimensions,
-  StatusBar,
-} from 'react-native';
+import { View, StyleSheet, Dimensions, StatusBar } from 'react-native';
 import { Button, Typography } from '../components';
 import Logo from '../assets/removebg-preview.svg';
 
@@ -90,6 +85,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingVertical: 16,
     width: width - 64,
+    marginTop: 200,
   },
   buttonText: {
     fontSize: 16,
