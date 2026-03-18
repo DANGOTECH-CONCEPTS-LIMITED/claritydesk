@@ -6,11 +6,14 @@
 import { useState } from 'react';
 import { WordPressPage, fetchWordPressPage } from '../services';
 import { fetchPageByUri } from '../services/GraphQLService';
+import { saveToCache, getFromCache } from '../services/CacheService';
+import { useNetworkStatus } from './useNetworkStatus';
 
 interface WordPressPageData {
   page: WordPressPage | null;
   loading: boolean;
   error: string | null;
+  isFromCache: boolean;
 }
 
 interface WordPressPageActions {
@@ -18,6 +21,7 @@ interface WordPressPageActions {
   loadPageByPath: (path: string) => Promise<void>;
   clearError: () => void;
   onBack: () => void;
+  refresh: () => Promise<void>;
 }
 
 interface UseWordPressPageProps {
@@ -42,50 +46,107 @@ const transformGraphQLPage = (graphqlPage: any): WordPressPage | null => {
   };
 };
 
+/** Derive a stable cache key from a page path or ID */
+const pageCacheKey = (identifier: string | number) =>
+  `cache_wp_page_${String(identifier).replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+
 export const useWordPressPage = ({ onBack }: UseWordPressPageProps) => {
+  const { isOffline } = useNetworkStatus();
   const [page, setPage] = useState<WordPressPage | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isFromCache, setIsFromCache] = useState(false);
+  const [currentPath, setCurrentPath] = useState<string | null>(null);
+  const [currentPageId, setCurrentPageId] = useState<{ apiUrl: string; id: number } | null>(null);
 
   const loadPage = async (apiUrl: string, pageId: number) => {
+    setCurrentPageId({ apiUrl, id: pageId });
+    setCurrentPath(null);
     setLoading(true);
     setError(null);
+    const cacheKey = pageCacheKey(pageId);
+
+    // Always try cache first for a fast initial render
+    const cached = await getFromCache<WordPressPage>(cacheKey);
+    if (cached) {
+      setPage(cached);
+      setIsFromCache(true);
+    }
+
+    if (isOffline) {
+      if (!cached) setError('No cached content available for this page.');
+      setLoading(false);
+      return;
+    }
+
     try {
       const fetchedPage = await fetchWordPressPage(apiUrl, pageId);
-      setPage(fetchedPage);
-      if (!fetchedPage) {
-        setError('Page not found');
+      if (fetchedPage) {
+        setPage(fetchedPage);
+        setIsFromCache(false);
+        await saveToCache(cacheKey, fetchedPage);
+      } else {
+        if (!cached) setError('Page not found');
       }
     } catch (err) {
-      setError('Failed to load page');
+      if (!cached) setError('Failed to load page');
     } finally {
       setLoading(false);
     }
   };
 
   const loadPageByPath = async (path: string) => {
+    setCurrentPath(path);
+    setCurrentPageId(null);
     setLoading(true);
     setError(null);
+    const cacheKey = pageCacheKey(path);
+
+    // Always try cache first
+    const cached = await getFromCache<WordPressPage>(cacheKey);
+    if (cached) {
+      setPage(cached);
+      setIsFromCache(true);
+    }
+
+    if (isOffline) {
+      if (!cached) setError('No cached content available for this page.');
+      setLoading(false);
+      return;
+    }
+
     try {
       const response = await fetchPageByUri(path);
       
       if (response && response.pageBy) {
         const transformedPage = transformGraphQLPage(response.pageBy);
-        setPage(transformedPage);
-        
-        if (!transformedPage) {
+        if (transformedPage) {
+          setPage(transformedPage);
+          setIsFromCache(false);
+          await saveToCache(cacheKey, transformedPage);
+        } else if (!cached) {
           setError('Page not found');
         }
-      } else {
+      } else if (!cached) {
         setError('Page not found');
         setPage(null);
       }
     } catch (err) {
       console.error('Failed to load page by path:', err);
-      setError('Failed to load page');
-      setPage(null);
+      if (!cached) {
+        setError('Failed to load page');
+        setPage(null);
+      }
     } finally {
       setLoading(false);
+    }
+  };
+
+  const refresh = async () => {
+    if (currentPath) {
+      await loadPageByPath(currentPath);
+    } else if (currentPageId) {
+      await loadPage(currentPageId.apiUrl, currentPageId.id);
     }
   };
 
@@ -97,6 +158,7 @@ export const useWordPressPage = ({ onBack }: UseWordPressPageProps) => {
     page,
     loading,
     error,
+    isFromCache,
   };
 
   const actions: WordPressPageActions = {
@@ -104,7 +166,8 @@ export const useWordPressPage = ({ onBack }: UseWordPressPageProps) => {
     loadPageByPath,
     clearError,
     onBack,
+    refresh,
   };
 
-  return { data, actions };
+  return { data, actions, isOffline };
 };

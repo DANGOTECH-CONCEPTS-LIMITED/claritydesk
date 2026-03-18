@@ -30,13 +30,21 @@ interface MenuDrawerProps {
   visible: boolean;
   onClose: () => void;
   activePath?: string;
-  onItemPress: (itemId: string, path?: string) => void;
+  onItemPress: (itemId: string, path?: string, label?: string) => void;
   menuItems?: MenuItem[];
 }
 
 const MENU_ITEMS: MenuItem[] = [
   { id: 'home', label: 'Home' },
-  { id: 'about', label: 'About Us' },
+  {
+    id: 'about',
+    label: 'About Us',
+    children: [
+      { id: 'about', label: 'About Us', path: '/about/about-us/' },
+      { id: 'about-team', label: 'Team', path: '/about/team/' },
+      { id: 'about-process', label: 'Process', path: '/about/process/' },
+    ],
+  },
   {
     id: 'fact-checks',
     label: 'Fact-checks',
@@ -63,13 +71,43 @@ const MENU_ITEMS: MenuItem[] = [
     label: 'Data | Sojo',
     children: [
       { id: 'data-stories', label: 'Data Stories', path: '/data-stories/' },
-      { id: 'solution-stories', label: 'Solution Stories', path: '/solution-stories/' },
+      {
+        id: 'solution-stories',
+        label: 'Solution Stories',
+        path: '/solution-stories/',
+      },
     ],
   },
   { id: 'documents', label: 'Documents' },
   { id: 'elections', label: 'Elections' },
   { id: 'blog', label: 'Blog' },
-  { id: 'policies', label: 'Policies' },
+  { id: 'methodology', label: 'Methodology', path: '/methodology/' },
+  {
+    id: 'policies',
+    label: 'Policies',
+    children: [
+      {
+        id: 'editorial-policy',
+        label: 'Editorial Policy',
+        path: '/policies/editorial-policy/',
+      },
+      {
+        id: 'staff-non-partisanship-policy',
+        label: 'Staff Non-Partisanship Policy',
+        path: '/policies/staff-non-partisanship-policy/',
+      },
+      {
+        id: 'corrections-policy',
+        label: 'Corrections Policy',
+        path: '/policies/corrections-policy/',
+      },
+      {
+        id: 'privacy-policy',
+        label: 'Privacy Policy',
+        path: '/policies/privacy-policy/',
+      },
+    ],
+  },
   { id: 'contact', label: 'Contact Us' },
 ];
 
@@ -83,7 +121,9 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
   const { colors: themeColors } = useTheme();
   const slideAnim = useRef(new Animated.Value(-DRAWER_WIDTH)).current;
   const overlayAnim = useRef(new Animated.Value(0)).current;
-  const [expandedGroups, setExpandedGroups] = React.useState<Record<string, boolean>>({});
+  const [expandedGroups, setExpandedGroups] = React.useState<
+    Record<string, boolean>
+  >({});
 
   useEffect(() => {
     if (visible) {
@@ -139,9 +179,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
     >
       <View style={styles.container}>
         {/* Overlay */}
-        <Animated.View
-          style={[styles.overlay, { opacity: overlayAnim }]}
-        >
+        <Animated.View style={[styles.overlay, { opacity: overlayAnim }]}>
           <TouchableOpacity
             style={StyleSheet.absoluteFill}
             activeOpacity={1}
@@ -153,18 +191,30 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
         <Animated.View
           style={[
             styles.drawer,
-            { backgroundColor: themeColors.background.primary, transform: [{ translateX: slideAnim }] },
+            {
+              backgroundColor: themeColors.background.primary,
+              transform: [{ translateX: slideAnim }],
+            },
           ]}
         >
           {/* Close Button */}
           <View style={styles.header}>
             <TouchableOpacity onPress={handleClose} activeOpacity={0.7}>
-              <Icon name="close-outline" size={30} color={themeColors.text.primary} />
+              <Icon
+                name="close-outline"
+                size={30}
+                color={themeColors.text.primary}
+              />
             </TouchableOpacity>
           </View>
 
           {/* Divider */}
-          <View style={[styles.menuDivider, { backgroundColor: themeColors.background.tertiary }]} />
+          <View
+            style={[
+              styles.menuDivider,
+              { backgroundColor: themeColors.background.tertiary },
+            ]}
+          />
 
           {/* Menu Items */}
           <ScrollView
@@ -179,16 +229,13 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
               return (
                 <View key={item.id}>
                   <View
-                    style={[
-                      styles.menuItem,
-                      isActive && styles.menuItemActive,
-                    ]}
+                    style={[styles.menuItem, isActive && styles.menuItemActive]}
                   >
                     {/* Label — always navigates */}
                     <TouchableOpacity
                       style={styles.menuItemRow}
                       onPress={() => {
-                        onItemPress(item.id, item.path);
+                        onItemPress(item.id, item.path, item.label);
                         if (hasChildren) {
                           setExpandedGroups(prev => ({
                             ...prev,
@@ -200,7 +247,9 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                     >
                       <Typography
                         variant="p"
-                        color={isActive ? Colors.white : themeColors.text.primary}
+                        color={
+                          isActive ? Colors.white : themeColors.text.primary
+                        }
                         style={styles.menuItemText}
                       >
                         {item.label}
@@ -228,43 +277,70 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                     )}
                   </View>
 
-                  {hasChildren && isExpanded && item.children!.map(child => {
-                    const isChildActive = activePath === child.path;
-                    return (
-                      <TouchableOpacity
-                        key={child.id}
-                        style={[
-                          styles.subMenuItem,
-                          isChildActive && styles.menuItemActive,
-                        ]}
-                        onPress={() => onItemPress(child.id, child.path)}
-                        activeOpacity={0.7}
-                      >
-                        <Typography
-                          variant="p"
-                          color={isChildActive ? Colors.white : themeColors.text.secondary}
-                          style={styles.subMenuItemText}
+                  {hasChildren &&
+                    isExpanded &&
+                    item.children!.map(child => {
+                      const isChildActive = activePath === child.path;
+                      return (
+                        <TouchableOpacity
+                          key={child.id}
+                          style={[
+                            styles.subMenuItem,
+                            isChildActive && styles.menuItemActive,
+                          ]}
+                          onPress={() =>
+                            onItemPress(child.id, child.path, child.label)
+                          }
+                          activeOpacity={0.7}
                         >
-                          {child.label}
-                        </Typography>
-                      </TouchableOpacity>
-                    );
-                  })}
+                          <Typography
+                            variant="p"
+                            color={
+                              isChildActive
+                                ? Colors.white
+                                : themeColors.text.secondary
+                            }
+                            style={styles.subMenuItemText}
+                          >
+                            {child.label}
+                          </Typography>
+                        </TouchableOpacity>
+                      );
+                    })}
                 </View>
               );
             })}
           </ScrollView>
 
           {/* Footer with Calendar & Year */}
-          <View style={[styles.footer, { borderTopColor: themeColors.background.tertiary }]}>
+          <View
+            style={[
+              styles.footer,
+              { borderTopColor: themeColors.background.tertiary },
+            ]}
+          >
             <View style={styles.footerContent}>
               <Icon name="calendar-outline" size={28} color={Colors.accent} />
-              <Typography variant="span" color={themeColors.text.primary} style={styles.yearText}>
-                {new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' }).replace(/^(\d+)\s/, '$1. ')}
+              <Typography
+                variant="span"
+                color={themeColors.text.primary}
+                style={styles.yearText}
+              >
+                {new Date()
+                  .toLocaleDateString('en-GB', {
+                    day: '2-digit',
+                    month: 'long',
+                    year: 'numeric',
+                  })
+                  .replace(/^(\d+)\s/, '$1. ')}
               </Typography>
             </View>
             <View style={styles.copyrightContainer}>
-              <Typography variant="span" color={themeColors.text.muted} style={styles.footerText}>
+              <Typography
+                variant="span"
+                color={themeColors.text.muted}
+                style={styles.footerText}
+              >
                 © {new Date().getFullYear()} The ClarityDesk
               </Typography>
             </View>
