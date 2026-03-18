@@ -32,11 +32,17 @@ import { AboutViewNew } from './src/views/AboutViewNew';
 import { TeamView } from './src/views/TeamView';
 import { ContactViewNew } from './src/views/ContactViewNew';
 import { PoliciesViewNew } from './src/views/PoliciesViewNew';
+import { EditorialPolicyView } from './src/views';
+import { StaffNonPartisanshipPolicyView } from './src/views';
+import { CorrectionsPolicyView } from './src/views';
+import { PrivacyPolicyView } from './src/views';
 import { DocumentsView } from './src/views/DocumentsView';
 import { DocumentDetailView } from './src/views/DocumentDetailView';
 import { DataSojoDetailView } from './src/views/DataSojoDetailView';
 import { WordPressPageView } from './src/views/WordPressPageView';
 import { SavedForOfflineView } from './src/views/SavedForOfflineView';
+import { MethodologyView } from './src/views/MethodologyView';
+import { ProcessView } from './src/views/ProcessView';
 import { BottomNavbar, TabName } from './src/components/BottomNavbar';
 import { NotificationDrawer } from './src/components/NotificationDrawer';
 import { MenuDrawer } from './src/components/MenuDrawer';
@@ -94,7 +100,13 @@ type Screen =
   | 'blogDetail'
   | 'settings'
   | 'wordpressPage'
-  | 'savedForOffline';
+  | 'savedForOffline'
+  | 'methodology'
+  | 'process'
+  | 'editorialPolicy'
+  | 'staffNonPartisanshipPolicy'
+  | 'correctionsPolicy'
+  | 'privacyPolicy';
 function AppContent() {
   const { darkMode, colors } = useTheme();
   const { isOffline } = useNetworkStatus();
@@ -155,18 +167,71 @@ function AppContent() {
     setShowNotifications(true);
   };
 
-  const handleMenuItemPress = (itemId: string, path?: string) => {
+  const handleMenuItemPress = (
+    itemId: string,
+    path?: string,
+    label?: string,
+  ) => {
     setShowMenu(false);
 
-    console.log('>>> MENU ITEM PRESSED:', { itemId, path });
+    console.log('>>> MENU ITEM PRESSED:', { itemId, path, label });
+
+    const labelLower = label?.toLowerCase() ?? '';
+
+    // Intercept by label first — this works regardless of the WordPress slug
+    if (labelLower === 'methodology') {
+      setActiveMenuPath(path ?? '/methodology/');
+      setCurrentScreen('methodology');
+      return;
+    }
+    if (labelLower === 'process') {
+      setActiveMenuPath(path ?? '/about/process/');
+      setCurrentScreen('process');
+      return;
+    }
+    if (labelLower === 'team') {
+      setActiveMenuPath(path ?? '/about/team/');
+      setCurrentScreen('team');
+      return;
+    }
+    if (labelLower === 'editorial policy') {
+      setActiveMenuPath(path ?? '/policies/editorial-policy/');
+      setCurrentScreen('editorialPolicy');
+      return;
+    }
+    if (
+      labelLower === 'staff non-partisanship policy' ||
+      labelLower === 'staff non-partnership policy' ||
+      labelLower.includes('non-partisanship') ||
+      labelLower.includes('non-partnership')
+    ) {
+      setActiveMenuPath(path ?? '/policies/staff-non-partisanship-policy/');
+      setCurrentScreen('staffNonPartisanshipPolicy');
+      return;
+    }
+    if (
+      labelLower === 'corrections policy' ||
+      labelLower.includes('correction')
+    ) {
+      setActiveMenuPath(path ?? '/policies/corrections-policy/');
+      setCurrentScreen('correctionsPolicy');
+      return;
+    }
+    if (labelLower === 'privacy policy' || labelLower.includes('privacy')) {
+      setActiveMenuPath(path ?? '/policies/privacy-policy/');
+      setCurrentScreen('privacyPolicy');
+      return;
+    }
 
     // Map paths to internal screens
     const pathToScreenMap: Record<string, Screen> = {
       '/': 'home',
       '/about/about-us/': 'about',
       '/about/team/': 'team',
+      '/about/process/': 'process',
       '/contact/': 'contact',
       '/policies/': 'policies',
+      '/methodology/': 'methodology',
       '/fact-checks/': 'factChecks',
       '/politics/': 'factChecks',
       '/health/': 'factChecks',
@@ -221,6 +286,40 @@ function AppContent() {
 
     // All other paths navigate to WordPress page
     if (path && path !== '#') {
+      // Intercept methodology paths regardless of what WordPress returns for the slug
+      if (path.toLowerCase().includes('methodology')) {
+        setActiveMenuPath(path);
+        setCurrentScreen('methodology');
+        return;
+      }
+      if (path.toLowerCase().includes('process')) {
+        setActiveMenuPath(path);
+        setCurrentScreen('process');
+        return;
+      }
+      if (path.toLowerCase().includes('staff-non-partisanship')) {
+        setActiveMenuPath(path);
+        setCurrentScreen('staffNonPartisanshipPolicy');
+        return;
+      }
+      if (
+        path.toLowerCase().includes('corrections-policy') ||
+        path.toLowerCase().includes('correction')
+      ) {
+        setActiveMenuPath(path);
+        setCurrentScreen('correctionsPolicy');
+        return;
+      }
+      if (path.toLowerCase().includes('privacy')) {
+        setActiveMenuPath(path);
+        setCurrentScreen('privacyPolicy');
+        return;
+      }
+      if (path.toLowerCase().includes('editorial-policy')) {
+        setActiveMenuPath(path);
+        setCurrentScreen('editorialPolicy');
+        return;
+      }
       setActiveMenuPath(path);
       setCurrentScreen('wordpressPage');
       setSelectedWordPressPagePath(path);
@@ -307,6 +406,18 @@ function AppContent() {
       case 'policies':
         setActiveMenuPath('/policies/');
         setCurrentScreen('policies');
+        break;
+      case 'methodology':
+        setActiveMenuPath('/methodology/');
+        setCurrentScreen('methodology');
+        break;
+      case 'about-process':
+        setActiveMenuPath('/about/process/');
+        setCurrentScreen('process');
+        break;
+      case 'about-team':
+        setActiveMenuPath('/about/team/');
+        setCurrentScreen('team');
         break;
       case 'about':
         setActiveMenuPath('/about/about-us/');
@@ -560,8 +671,50 @@ function AppContent() {
         return <TeamView onBack={handleBackToHome} />;
       case 'contact':
         return <ContactViewNew onBack={handleBackToHome} />;
+      case 'editorialPolicy':
+        return (
+          <EditorialPolicyView
+            onBack={handleBackToHome}
+            onNavigateToContact={() => setCurrentScreen('contact')}
+          />
+        );
+      case 'staffNonPartisanshipPolicy':
+        return (
+          <StaffNonPartisanshipPolicyView
+            onBack={handleBackToHome}
+            onNavigateToContact={() => setCurrentScreen('contact')}
+          />
+        );
+      case 'correctionsPolicy':
+        return (
+          <CorrectionsPolicyView
+            onBack={handleBackToHome}
+            onNavigateToContact={() => setCurrentScreen('contact')}
+          />
+        );
+      case 'privacyPolicy':
+        return (
+          <PrivacyPolicyView
+            onBack={handleBackToHome}
+            onNavigateToContact={() => setCurrentScreen('contact')}
+          />
+        );
       case 'policies':
         return <PoliciesViewNew onBack={handleBackToHome} />;
+      case 'methodology':
+        return (
+          <MethodologyView
+            onBack={handleBackToHome}
+            onNavigateToContact={() => setCurrentScreen('contact')}
+          />
+        );
+      case 'process':
+        return (
+          <ProcessView
+            onBack={handleBackToHome}
+            onNavigateToContact={() => setCurrentScreen('contact')}
+          />
+        );
       case 'settings':
         return (
           <SettingsView
