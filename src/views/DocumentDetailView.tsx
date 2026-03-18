@@ -3,7 +3,7 @@
  * Displays a single document with metadata, page viewer, and offline save option.
  */
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   StyleSheet,
@@ -12,14 +12,31 @@ import {
   Linking,
   Share,
   Alert,
+  ActivityIndicator,
+  Clipboard,
+  Modal,
+  SafeAreaView,
+  Platform,
 } from 'react-native';
+import { WebView } from 'react-native-webview';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
 import { SearchBar } from '../components/SearchBar';
 import { SearchModal } from '../components/SearchModal';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
-import { Footer } from '../components/Footer';  
+import { Footer } from '../components/Footer';
+import {
+  fetchRepositoryDetail,
+  fetchDocumentFileUrl,
+} from '../services/GraphQLService';
+import {
+  downloadDocument,
+  getSavedDocument,
+  deleteSavedDocument,
+  localPathToUri,
+  type SavedDocument,
+} from '../services/OfflineStorageService';
 
 type DocumentCategory =
   | 'Press Releases'
@@ -65,7 +82,6 @@ const getCategoryBgColor = (category: DocumentCategory) => {
   }
 };
 
-
 export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
   document: doc,
   onBack,
@@ -74,8 +90,162 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
   const [showSearchModal, setShowSearchModal] = React.useState(false);
   const [showDocInfo, setShowDocInfo] = React.useState(true);
   const [currentPage, setCurrentPage] = React.useState(1);
+  const [resolvedFileUrl, setResolvedFileUrl] = useState<string | null>(null);
+  const [resolvingUrl, setResolvingUrl] = useState(false);
+  const [pdfViewerUrl, setPdfViewerUrl] = useState<string | null>(null);
+  const [pdfViewerError, setPdfViewerError] = useState(false);
+  const [pdfRetryKey, setPdfRetryKey] = useState(0);
+  const [pdfWebViewLoading, setPdfWebViewLoading] = useState(false);
+  const [savedDoc, setSavedDoc] = useState<SavedDocument | null>(null);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadProgress, setDownloadProgress] = useState(0); // 0–100
 
   const categoryBgColor = getCategoryBgColor(doc.category);
+
+  // Check if this document is already saved offline
+  useEffect(() => {
+    getSavedDocument(doc.id).then(setSavedDoc);
+  }, [doc.id]);
+
+  // Resolve a direct file URL for this document.
+  // Strategy: REST API via post ID first (most reliable), then GraphQL, then give up.
+  useEffect(() => {
+    let cancelled = false;
+
+    const resolveFileUrl = async () => {
+      console.log('[DocumentDetail] previewUrl:', doc.previewUrl);
+
+      // 1. If the previewUrl is already a direct file link, use it immediately.
+      const previewPath = (doc.previewUrl || '').split('?')[0].split('#')[0];
+      if (/\.(pdf|docx?|xlsx?|pptx?|zip)$/i.test(previewPath)) {
+        console.log(
+          '[DocumentDetail] previewUrl is a direct file — using as-is',
+        );
+        if (!cancelled) setResolvedFileUrl(doc.previewUrl);
+        return;
+      }
+
+      setResolvingUrl(true);
+
+      // Hard timeout — always clear the spinner after 15 s at the latest.
+      const safetyTimer = setTimeout(() => {
+        if (!cancelled) {
+          console.warn(
+            '[DocumentDetail] resolution timed out — clearing spinner',
+          );
+          setResolvingUrl(false);
+        }
+      }, 15000);
+
+      try {
+        // 2. Try REST API using the numeric doc ID (most reliable).
+        if (doc.id) {
+          console.log('[DocumentDetail] trying REST API for id:', doc.id);
+          const restUrl = await fetchDocumentFileUrl(doc.id);
+          if (restUrl && !cancelled) {
+            console.log('[DocumentDetail] REST API resolved:', restUrl);
+            setResolvedFileUrl(restUrl);
+            return;
+          }
+        }
+
+        // 3. Fall back to GraphQL metaDebug lookup.
+        if (doc.previewUrl) {
+          try {
+            const url = new URL(doc.previewUrl);
+            const uri = url.pathname.endsWith('/')
+              ? url.pathname
+              : url.pathname + '/';
+            if (uri.includes('/repository/')) {
+              console.log('[DocumentDetail] trying GraphQL for uri:', uri);
+              const detail = await fetchRepositoryDetail(uri);
+              if (detail?.metaDebug && !cancelled) {
+                let meta = detail.metaDebug;
+                if (typeof meta === 'string') {
+                  try {
+                    meta = JSON.parse(meta);
+                  } catch {
+                    /* use as-is */
+                  }
+                }
+                const findFileUrl = (obj: any): string | null => {
+                  if (!obj || typeof obj !== 'object') return null;
+                  for (const val of Object.values(obj)) {
+                    if (typeof val === 'string') {
+                      const m =
+                        /https?:\/\/[^\s"']*\.(pdf|docx?|xlsx?|pptx?|zip)/i.exec(
+                          val,
+                        );
+                      if (m) return m[0];
+                    }
+                    const nested = findFileUrl(val);
+                    if (nested) return nested;
+                  }
+                  return null;
+                };
+                let fileUrl: string | null = null;
+                if (typeof meta === 'string') {
+                  fileUrl =
+                    /https?:\/\/[^\s"']+\.(pdf|docx?|xlsx?|pptx?|zip)/i.exec(
+                      meta,
+                    )?.[0] ?? null;
+                } else if (typeof meta === 'object' && meta !== null) {
+                  const metaObj = meta as Record<string, any>;
+                  for (const k of [
+                    '_repo_pdf',
+                    '_pdf',
+                    'pdf_url',
+                    'file_url',
+                    'download_url',
+                  ]) {
+                    if (
+                      typeof metaObj[k] === 'string' &&
+                      metaObj[k].startsWith('http')
+                    ) {
+                      fileUrl = metaObj[k];
+                      break;
+                    }
+                  }
+                  if (!fileUrl) fileUrl = findFileUrl(meta);
+                }
+                if (fileUrl) {
+                  console.log('[DocumentDetail] GraphQL resolved:', fileUrl);
+                  setResolvedFileUrl(fileUrl);
+                  return;
+                }
+              }
+            }
+          } catch (err) {
+            console.warn('[DocumentDetail] GraphQL fallback error:', err);
+          }
+        }
+
+        console.warn('[DocumentDetail] could not resolve a direct file URL');
+      } finally {
+        clearTimeout(safetyTimer);
+        if (!cancelled) setResolvingUrl(false);
+      }
+    };
+
+    resolveFileUrl();
+    return () => {
+      cancelled = true;
+    };
+  }, [doc.id, doc.previewUrl]);
+
+  // Only use a URL as the effective download target if it points to an actual file
+  const isDirectFileUrl = (url: string) => {
+    const path = url.split('?')[0].split('#')[0];
+    return /\.(pdf|docx?|xlsx?|pptx?|zip)$/i.test(path);
+  };
+
+  // Best direct-file URL we have, or fall back to previewUrl so the button is never dead
+  const effectiveDownloadUrl: string =
+    (resolvedFileUrl && isDirectFileUrl(resolvedFileUrl)
+      ? resolvedFileUrl
+      : isDirectFileUrl(doc.previewUrl)
+      ? doc.previewUrl
+      : resolvedFileUrl || doc.previewUrl || '') || '';
 
   const handleShare = async () => {
     try {
@@ -88,14 +258,154 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
     }
   };
 
+  // const handleDownloadLongPress = () => {
+  //   const url = effectiveDownloadUrl;
+  //   if (url) {
+  //     Alert.alert('Download URL', url, [
+  //       {
+  //         text: 'Copy',
+  //         onPress: () => {
+  //           Clipboard.setString(url);
+  //           Alert.alert('Copied', 'URL copied to clipboard.');
+  //         },
+  //       },
+  //       { text: 'Open', onPress: () => Linking.openURL(url) },
+  //       { text: 'Close', style: 'cancel' },
+  //     ]);
+  //   } else {
+  //     Alert.alert('No URL', 'No download URL has been resolved yet.');
+  //   }
+  // };
+
   const handleDownload = () => {
-    if (doc.previewUrl) {
-      Linking.openURL(doc.previewUrl);
+    const url = effectiveDownloadUrl;
+    if (!url) {
+      Alert.alert(
+        'No file available',
+        resolvingUrl
+          ? 'Still resolving the document link — please wait a moment.'
+          : 'A download link could not be found for this document.',
+      );
+      return;
+    }
+
+    // Local offline copy — open in in-app WebView
+    if (url.startsWith('file://')) {
+      setPdfViewerError(false);
+      setPdfRetryKey(0);
+      setPdfViewerUrl(url);
+      return;
+    }
+
+    // Remote URL — open in system browser (Safari / Chrome handle PDFs natively).
+    // Using Linking.openURL avoids the "Content-Disposition: attachment" → file:// crash
+    // that happens when WebView tries to render a PDF served as a download.
+    Linking.openURL(url).catch(err => {
+      console.warn('[DocumentDetail] Linking.openURL failed:', err);
+      // If the system browser can't open it, offer options
+      Alert.alert(
+        'Could not open link',
+        'Your device could not open this document automatically.',
+        [
+          {
+            text: 'Copy Link',
+            onPress: () => {
+              Clipboard.setString(url);
+              Alert.alert('Copied', 'Link copied to clipboard.');
+            },
+          },
+          {
+            text: 'Share',
+            onPress: () =>
+              Share.share({ message: url, title: doc.title }).catch(() => {}),
+          },
+          { text: 'Cancel', style: 'cancel' },
+        ],
+      );
+    });
+  };
+
+  const handleSaveOffline = async () => {
+    const url = effectiveDownloadUrl;
+    if (!url || !isDirectFileUrl(url)) {
+      Alert.alert(
+        'File Not Found',
+        resolvingUrl
+          ? 'Please wait — still resolving the download link.'
+          : 'No direct file link could be found for this document.',
+      );
+      return;
+    }
+    setDownloading(true);
+    setDownloadProgress(0);
+    try {
+      await downloadDocument(
+        {
+          id: doc.id,
+          title: doc.title,
+          category: doc.category,
+          source: doc.source,
+          date: doc.date,
+        },
+        url,
+        ({ bytesWritten, contentLength }) => {
+          if (contentLength > 0) {
+            setDownloadProgress(
+              Math.round((bytesWritten / contentLength) * 100),
+            );
+          }
+        },
+      );
+      const record = await getSavedDocument(doc.id);
+      setSavedDoc(record);
+      Alert.alert(
+        'Saved for Offline',
+        `"${doc.title}" is now available offline.`,
+      );
+    } catch (err: any) {
+      Alert.alert('Download Failed', err?.message ?? 'An error occurred.');
+    } finally {
+      setDownloading(false);
+      setDownloadProgress(0);
     }
   };
 
-  const handleSaveOffline = () => {
-    Alert.alert('Saved', `"${doc.title}" has been saved for offline access.`);
+  const handleDeleteOffline = () => {
+    Alert.alert(
+      'Remove Offline Copy',
+      `Delete the offline copy of "${doc.title}"?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            await deleteSavedDocument(doc.id);
+            setSavedDoc(null);
+          },
+        },
+      ],
+    );
+  };
+
+  const handleOpenOffline = () => {
+    if (!savedDoc?.localPath) return;
+    const fileUri = localPathToUri(savedDoc.localPath);
+    if (Platform.OS === 'ios') {
+      // iOS Quick Look handles all file types natively — no WebView spinner hang
+      Linking.openURL(fileUri).catch(() =>
+        Alert.alert(
+          'Error',
+          'Could not open the file. It may have been deleted.',
+        ),
+      );
+    } else {
+      // Android: WebView with file access works reliably
+      setPdfViewerError(false);
+      setPdfRetryKey(0);
+      setPdfWebViewLoading(true);
+      setPdfViewerUrl(fileUri);
+    }
   };
 
   const openWhatsApp = () => {
@@ -118,7 +428,12 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background.secondary }]}>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: colors.background.secondary },
+      ]}
+    >
       {/* Search Bar - Fixed */}
       <View style={styles.searchSection}>
         <SearchBar
@@ -128,22 +443,55 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
       </View>
 
       {/* Back + Action Icons - Fixed */}
-      <View style={[styles.headerRow, { backgroundColor: colors.background.secondary }]}>
-        <TouchableOpacity onPress={onBack} activeOpacity={0.7} style={styles.backRow}>
+      <View
+        style={[
+          styles.headerRow,
+          { backgroundColor: colors.background.secondary },
+        ]}
+      >
+        <TouchableOpacity
+          onPress={onBack}
+          activeOpacity={0.7}
+          style={styles.backRow}
+        >
           <Icon name="arrow-back" size={22} color={colors.text.primary} />
-          <Typography variant="p" color={colors.text.primary} style={styles.backText}>
+          <Typography
+            variant="p"
+            color={colors.text.primary}
+            style={styles.backText}
+          >
             Back
           </Typography>
         </TouchableOpacity>
         <View style={styles.actionIcons}>
-          <TouchableOpacity onPress={handleShare} activeOpacity={0.7} style={styles.iconBtn}>
-            <Icon name="share-social-outline" size={22} color={colors.text.primary} />
+          <TouchableOpacity
+            onPress={handleShare}
+            activeOpacity={0.7}
+            style={styles.iconBtn}
+          >
+            <Icon
+              name="share-social-outline"
+              size={22}
+              color={colors.text.primary}
+            />
           </TouchableOpacity>
-          <TouchableOpacity onPress={handleDownload} activeOpacity={0.7} style={styles.iconBtn}>
-            <Icon name="download-outline" size={22} color={colors.text.primary} />
+          <TouchableOpacity
+            onPress={handleDownload}
+            activeOpacity={0.7}
+            style={styles.iconBtn}
+          >
+            <Icon
+              name="download-outline"
+              size={22}
+              color={colors.text.primary}
+            />
           </TouchableOpacity>
           <TouchableOpacity activeOpacity={0.7} style={styles.iconBtn}>
-            <Icon name="bookmark-outline" size={22} color={colors.text.primary} />
+            <Icon
+              name="bookmark-outline"
+              size={22}
+              color={colors.text.primary}
+            />
           </TouchableOpacity>
         </View>
       </View>
@@ -155,15 +503,25 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
       >
         {/* Category + Verified Badge */}
         <View style={styles.badgeRow}>
-          <View style={[styles.categoryBadge, { backgroundColor: categoryBgColor }]}>
-            <Typography variant="span" color={Colors.white} style={styles.categoryLabel}>
+          <View
+            style={[styles.categoryBadge, { backgroundColor: categoryBgColor }]}
+          >
+            <Typography
+              variant="span"
+              color={Colors.white}
+              style={styles.categoryLabel}
+            >
               {doc.category}
             </Typography>
           </View>
           {doc.verified && (
             <View style={styles.verifiedBadge}>
               <Icon name="shield-checkmark" size={14} color="#1F9254" />
-              <Typography variant="span" color="#1F9254" style={styles.verifiedText}>
+              <Typography
+                variant="span"
+                color="#1F9254"
+                style={styles.verifiedText}
+              >
                 Verified Source
               </Typography>
             </View>
@@ -171,22 +529,88 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
         </View>
 
         {/* Title */}
-        <Typography variant="h2" color={colors.text.primary} style={styles.docTitle}>
+        <Typography
+          variant="h2"
+          color={colors.text.primary}
+          style={styles.docTitle}
+        >
           {doc.title}
         </Typography>
 
         {/* Description */}
-        <Typography variant="p" color={colors.text.secondary} style={styles.docDescription}>
+        <Typography
+          variant="p"
+          color={colors.text.secondary}
+          style={styles.docDescription}
+        >
           {doc.description}
         </Typography>
 
+        {/* ── Download Banner ── */}
+        <TouchableOpacity
+          style={[
+            styles.downloadBanner,
+            { opacity: resolvingUrl || effectiveDownloadUrl ? 1 : 0.5 },
+          ]}
+          onPress={handleDownload}
+          activeOpacity={0.8}
+          disabled={resolvingUrl || !effectiveDownloadUrl}
+        >
+          {resolvingUrl ? (
+            <ActivityIndicator size="small" color={Colors.white} />
+          ) : (
+            <Icon name="download-outline" size={24} color={Colors.white} />
+          )}
+          <View style={styles.downloadBannerText}>
+            <Typography
+              variant="p"
+              color={Colors.white}
+              style={styles.downloadBannerTitle}
+            >
+              {resolvingUrl
+                ? 'Resolving download link…'
+                : effectiveDownloadUrl
+                ? 'View Document'
+                : 'No file available'}
+            </Typography>
+            {effectiveDownloadUrl ? (
+              <Typography
+                variant="span"
+                color="rgba(255,255,255,0.75)"
+                style={styles.downloadBannerUrl}
+                numberOfLines={1}
+              >
+                {effectiveDownloadUrl.split('/').pop()}
+              </Typography>
+            ) : !resolvingUrl ? (
+              <Typography
+                variant="span"
+                color="rgba(255,255,255,0.75)"
+                style={styles.downloadBannerUrl}
+              >
+                Could not find a direct file link for this document
+              </Typography>
+            ) : null}
+          </View>
+          {!resolvingUrl && effectiveDownloadUrl && (
+            <Icon name="open-outline" size={18} color="rgba(255,255,255,0.8)" />
+          )}
+        </TouchableOpacity>
+
         {/* Document Information - Collapsible */}
         <TouchableOpacity
-          style={[styles.docInfoHeader, { borderBottomColor: colors.background.tertiary }]}
+          style={[
+            styles.docInfoHeader,
+            { borderBottomColor: colors.background.tertiary },
+          ]}
           onPress={() => setShowDocInfo(!showDocInfo)}
           activeOpacity={0.7}
         >
-          <Typography variant="p" color={colors.text.primary} style={styles.docInfoTitle}>
+          <Typography
+            variant="p"
+            color={colors.text.primary}
+            style={styles.docInfoTitle}
+          >
             DOCUMENT INFORMATION
           </Typography>
           <Icon
@@ -197,23 +621,41 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
         </TouchableOpacity>
 
         {showDocInfo && (
-          <View style={[styles.docInfoContent, { backgroundColor: colors.background.primary }]}>
+          <View
+            style={[
+              styles.docInfoContent,
+              { backgroundColor: colors.background.primary },
+            ]}
+          >
             {/* Source */}
             <View style={styles.infoRow}>
               <View style={styles.infoIconWrap}>
                 <Icon name="business-outline" size={18} color={Colors.accent} />
               </View>
               <View style={styles.infoTextWrap}>
-                <Typography variant="span" color={colors.text.muted} style={styles.infoLabel}>
+                <Typography
+                  variant="span"
+                  color={colors.text.muted}
+                  style={styles.infoLabel}
+                >
                   Source
                 </Typography>
-                <Typography variant="p" color={colors.text.primary} style={styles.infoValue}>
+                <Typography
+                  variant="p"
+                  color={colors.text.primary}
+                  style={styles.infoValue}
+                >
                   {doc.source}
                 </Typography>
               </View>
             </View>
 
-            <View style={[styles.infoSeparator, { backgroundColor: colors.background.tertiary }]} />
+            <View
+              style={[
+                styles.infoSeparator,
+                { backgroundColor: colors.background.tertiary },
+              ]}
+            />
 
             {/* Published */}
             <View style={styles.infoRow}>
@@ -221,10 +663,18 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
                 <Icon name="calendar-outline" size={18} color={Colors.accent} />
               </View>
               <View style={styles.infoTextWrap}>
-                <Typography variant="span" color={colors.text.muted} style={styles.infoLabel}>
+                <Typography
+                  variant="span"
+                  color={colors.text.muted}
+                  style={styles.infoLabel}
+                >
                   Published
                 </Typography>
-                <Typography variant="p" color={colors.text.primary} style={styles.infoValue}>
+                <Typography
+                  variant="p"
+                  color={colors.text.primary}
+                  style={styles.infoValue}
+                >
                   {doc.date}
                 </Typography>
               </View>
@@ -234,7 +684,12 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
 
         {/* Page Navigation - Top (only shown when page count is known) */}
         {doc.pages > 0 && (
-          <View style={[styles.pageNavBar, { backgroundColor: colors.background.primary }]}>
+          <View
+            style={[
+              styles.pageNavBar,
+              { backgroundColor: colors.background.primary },
+            ]}
+          >
             <TouchableOpacity
               onPress={goToPrevPage}
               activeOpacity={0.7}
@@ -256,10 +711,18 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
             </TouchableOpacity>
 
             <View style={styles.pageNavCenter}>
-              <Typography variant="p" color={colors.text.primary} style={styles.pageNavCount}>
+              <Typography
+                variant="p"
+                color={colors.text.primary}
+                style={styles.pageNavCount}
+              >
                 Page {currentPage} of {doc.pages}
               </Typography>
-              <Typography variant="span" color={colors.text.muted} style={styles.pageNavHint}>
+              <Typography
+                variant="span"
+                color={colors.text.muted}
+                style={styles.pageNavHint}
+              >
                 Scroll to read • Swipe to navigate
               </Typography>
             </View>
@@ -272,7 +735,9 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
             >
               <Typography
                 variant="span"
-                color={currentPage >= doc.pages ? colors.text.muted : Colors.accent}
+                color={
+                  currentPage >= doc.pages ? colors.text.muted : Colors.accent
+                }
                 style={styles.pageNavText}
               >
                 Next
@@ -280,21 +745,36 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
               <Icon
                 name="chevron-forward"
                 size={18}
-                color={currentPage >= doc.pages ? colors.text.muted : Colors.accent}
+                color={
+                  currentPage >= doc.pages ? colors.text.muted : Colors.accent
+                }
               />
             </TouchableOpacity>
           </View>
         )}
 
         {/* Document Content Viewer */}
-        <View style={[styles.contentViewer, { backgroundColor: colors.background.primary }]}>
+        <View
+          style={[
+            styles.contentViewer,
+            { backgroundColor: colors.background.primary },
+          ]}
+        >
           {/* Content header */}
           <View style={styles.contentHeader}>
-            <Typography variant="span" color={colors.text.muted} style={styles.contentSource}>
+            <Typography
+              variant="span"
+              color={colors.text.muted}
+              style={styles.contentSource}
+            >
               {doc.source}
             </Typography>
             {doc.pages > 0 && (
-              <Typography variant="span" color={colors.text.muted} style={styles.contentPageNum}>
+              <Typography
+                variant="span"
+                color={colors.text.muted}
+                style={styles.contentPageNum}
+              >
                 Page {currentPage}
               </Typography>
             )}
@@ -304,15 +784,25 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
           <View style={styles.contentBody}>
             <View style={styles.tealBorder} />
             <View style={styles.contentText}>
-              <Typography variant="p" color={colors.text.primary} style={styles.contentParagraph}>
-                {doc.content || 'No content available. Tap the download icon above to view the full document.'}
+              <Typography
+                variant="p"
+                color={colors.text.primary}
+                style={styles.contentParagraph}
+              >
+                {doc.content ||
+                  'No content available. Tap the download icon above to view the full document.'}
               </Typography>
             </View>
           </View>
         </View>
 
         {/* Document Footer */}
-        <View style={[styles.docFooter, { backgroundColor: colors.background.primary }]}>
+        <View
+          style={[
+            styles.docFooter,
+            { backgroundColor: colors.background.primary },
+          ]}
+        >
           <Typography
             variant="p"
             color={colors.text.primary}
@@ -321,14 +811,23 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
           >
             {doc.title}
           </Typography>
-          <Typography variant="span" color={colors.text.muted} style={styles.footerDate}>
+          <Typography
+            variant="span"
+            color={colors.text.muted}
+            style={styles.footerDate}
+          >
             {doc.date}
           </Typography>
         </View>
 
         {/* Bottom Page Navigation (only shown when page count is known) */}
         {doc.pages > 0 && (
-          <View style={[styles.bottomPageNav, { backgroundColor: colors.background.primary }]}>
+          <View
+            style={[
+              styles.bottomPageNav,
+              { backgroundColor: colors.background.primary },
+            ]}
+          >
             <TouchableOpacity
               onPress={goToPrevPage}
               activeOpacity={0.7}
@@ -349,7 +848,11 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
               </Typography>
             </TouchableOpacity>
 
-            <Typography variant="p" color={colors.text.primary} style={styles.bottomNavCount}>
+            <Typography
+              variant="p"
+              color={colors.text.primary}
+              style={styles.bottomNavCount}
+            >
               {currentPage} / {doc.pages}
             </Typography>
 
@@ -361,7 +864,9 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
             >
               <Typography
                 variant="span"
-                color={currentPage >= doc.pages ? colors.text.muted : Colors.accent}
+                color={
+                  currentPage >= doc.pages ? colors.text.muted : Colors.accent
+                }
                 style={styles.bottomNavText}
               >
                 Next
@@ -369,7 +874,9 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
               <Icon
                 name="chevron-forward"
                 size={16}
-                color={currentPage >= doc.pages ? colors.text.muted : Colors.accent}
+                color={
+                  currentPage >= doc.pages ? colors.text.muted : Colors.accent
+                }
               />
             </TouchableOpacity>
           </View>
@@ -377,30 +884,123 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
 
         {/* Save for Offline Access Card */}
         <View style={styles.offlineCard}>
-          <Typography variant="h3" color={Colors.white} style={styles.offlineTitle}>
-            Save for Offline Access
+          <Typography
+            variant="h3"
+            color={Colors.white}
+            style={styles.offlineTitle}
+          >
+            {savedDoc ? 'Available Offline' : 'Save for Offline Access'}
           </Typography>
-          <Typography variant="p" color="rgba(255,255,255,0.85)" style={styles.offlineDesc}>
-            {doc.pages > 0
+          <Typography
+            variant="p"
+            color="rgba(255,255,255,0.85)"
+            style={styles.offlineDesc}
+          >
+            {savedDoc
+              ? `Saved on ${new Date(
+                  savedDoc.savedAt,
+                ).toLocaleDateString()} • ${(savedDoc.fileSize / 1024).toFixed(
+                  0,
+                )} KB`
+              : doc.pages > 0
               ? `Access all ${doc.pages} pages anytime, even without internet connection.`
               : 'Access this document anytime, even without internet connection.'}
           </Typography>
-          <TouchableOpacity
-            style={styles.saveButton}
-            onPress={handleSaveOffline}
-            activeOpacity={0.7}
-          >
-            <Icon name="download-outline" size={18} color={Colors.primary} />
-            <Typography variant="p" color={Colors.primary} style={styles.saveButtonText}>
-              Save Document
-            </Typography>
-          </TouchableOpacity>
+
+          {/* Progress bar while downloading */}
+          {downloading && (
+            <View style={styles.progressBarWrap}>
+              <View
+                style={[
+                  styles.progressBarFill,
+                  { width: `${downloadProgress}%` as any },
+                ]}
+              />
+              <Typography
+                variant="span"
+                color={Colors.white}
+                style={styles.progressLabel}
+              >
+                {downloadProgress}%
+              </Typography>
+            </View>
+          )}
+
+          <View style={styles.offlineActions}>
+            {savedDoc ? (
+              <>
+                <TouchableOpacity
+                  style={styles.saveButton}
+                  onPress={handleOpenOffline}
+                  activeOpacity={0.7}
+                >
+                  <Icon
+                    name="document-text-outline"
+                    size={18}
+                    color={Colors.primary}
+                  />
+                  <Typography
+                    variant="p"
+                    color={Colors.primary}
+                    style={styles.saveButtonText}
+                  >
+                    Open Offline
+                  </Typography>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.deleteButton}
+                  onPress={handleDeleteOffline}
+                  activeOpacity={0.7}
+                >
+                  <Icon name="trash-outline" size={16} color="#FF4444" />
+                  <Typography
+                    variant="p"
+                    color="#FF4444"
+                    style={styles.deleteButtonText}
+                  >
+                    Remove
+                  </Typography>
+                </TouchableOpacity>
+              </>
+            ) : (
+              <TouchableOpacity
+                style={[
+                  styles.saveButton,
+                  downloading && styles.saveButtonDisabled,
+                ]}
+                onPress={handleSaveOffline}
+                activeOpacity={0.7}
+                disabled={downloading}
+              >
+                {downloading ? (
+                  <ActivityIndicator size="small" color={Colors.primary} />
+                ) : (
+                  <Icon
+                    name="download-outline"
+                    size={18}
+                    color={Colors.primary}
+                  />
+                )}
+                <Typography
+                  variant="p"
+                  color={Colors.primary}
+                  style={styles.saveButtonText}
+                >
+                  {downloading ? 'Downloading…' : 'Save Document'}
+                </Typography>
+              </TouchableOpacity>
+            )}
+          </View>
         </View>
         <Footer />
       </ScrollView>
 
       {/* WhatsApp FAB */}
-      <TouchableOpacity style={styles.fab} onPress={openWhatsApp} activeOpacity={0.85}>
+      <TouchableOpacity
+        style={styles.fab}
+        onPress={openWhatsApp}
+        activeOpacity={0.85}
+      >
         <Icon name="logo-whatsapp" size={28} color={Colors.white} />
       </TouchableOpacity>
 
@@ -409,6 +1009,133 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
         visible={showSearchModal}
         onClose={() => setShowSearchModal(false)}
       />
+
+      {/* PDF / Document Viewer Modal */}
+      <Modal
+        visible={!!pdfViewerUrl}
+        animationType="slide"
+        onRequestClose={() => setPdfViewerUrl(null)}
+      >
+        <SafeAreaView style={styles.pdfModal}>
+          <View style={styles.pdfModalHeader}>
+            <TouchableOpacity
+              onPress={() => setPdfViewerUrl(null)}
+              style={styles.pdfModalClose}
+              activeOpacity={0.7}
+            >
+              <Icon name="close" size={24} color={Colors.white} />
+            </TouchableOpacity>
+            <Typography
+              variant="p"
+              color={Colors.white}
+              style={styles.pdfModalTitle}
+              numberOfLines={1}
+            >
+              {doc.title}
+            </Typography>
+            <TouchableOpacity
+              onPress={() =>
+                effectiveDownloadUrl && Linking.openURL(effectiveDownloadUrl)
+              }
+              style={styles.pdfModalClose}
+              activeOpacity={0.7}
+            >
+              <Icon name="open-outline" size={22} color={Colors.white} />
+            </TouchableOpacity>
+          </View>
+
+          {pdfViewerError ? (
+            // Error state — shown when PDF.js or network fails
+            <View style={styles.pdfError}>
+              <Icon name="alert-circle-outline" size={48} color="#FF8080" />
+              <Typography
+                variant="p"
+                color={Colors.white}
+                style={styles.pdfErrorText}
+              >
+                Could not load the document.
+              </Typography>
+              <View style={styles.pdfErrorActions}>
+                <TouchableOpacity
+                  style={styles.pdfErrorBtn}
+                  activeOpacity={0.7}
+                  onPress={() => {
+                    setPdfViewerError(false);
+                    setPdfRetryKey(k => k + 1);
+                  }}
+                >
+                  <Icon name="refresh-outline" size={18} color={Colors.white} />
+                  <Typography
+                    variant="span"
+                    color={Colors.white}
+                    style={styles.pdfErrorBtnText}
+                  >
+                    Retry
+                  </Typography>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[
+                    styles.pdfErrorBtn,
+                    { backgroundColor: Colors.accent },
+                  ]}
+                  activeOpacity={0.7}
+                  onPress={() => {
+                    setPdfViewerUrl(null);
+                    if (effectiveDownloadUrl)
+                      Linking.openURL(effectiveDownloadUrl);
+                  }}
+                >
+                  <Icon name="open-outline" size={18} color={Colors.white} />
+                  <Typography
+                    variant="span"
+                    color={Colors.white}
+                    style={styles.pdfErrorBtnText}
+                  >
+                    Open in Browser
+                  </Typography>
+                </TouchableOpacity>
+              </View>
+            </View>
+          ) : pdfViewerUrl ? (
+            <View style={{ flex: 1 }}>
+              <WebView
+                key={pdfRetryKey}
+                source={{ uri: pdfViewerUrl }}
+                style={styles.pdfWebView}
+                allowFileAccess
+                allowFileAccessFromFileURLs
+                allowUniversalAccessFromFileURLs
+                onLoadStart={() => setPdfWebViewLoading(true)}
+                onLoadEnd={() => setPdfWebViewLoading(false)}
+                onError={() => {
+                  setPdfWebViewLoading(false);
+                  setPdfViewerError(true);
+                }}
+                onHttpError={() => {
+                  setPdfWebViewLoading(false);
+                  setPdfViewerError(true);
+                }}
+              />
+              {pdfWebViewLoading && (
+                <View
+                  style={[
+                    styles.pdfLoading,
+                    {
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                    },
+                  ]}
+                >
+                  <ActivityIndicator size="large" color={Colors.accent} />
+                </View>
+              )}
+            </View>
+          ) : null}
+        </SafeAreaView>
+      </Modal>
     </View>
   );
 };
@@ -424,6 +1151,29 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingBottom: 80,
+  },
+  downloadBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: Colors.accent,
+    marginHorizontal: 16,
+    marginTop: 8,
+    marginBottom: 4,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  downloadBannerText: {
+    flex: 1,
+    gap: 2,
+  },
+  downloadBannerTitle: {
+    fontWeight: '700',
+    fontSize: 15,
+  },
+  downloadBannerUrl: {
+    fontSize: 11,
   },
 
   // Search Bar
@@ -703,9 +1453,120 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     gap: 8,
   },
+  saveButtonDisabled: {
+    opacity: 0.7,
+  },
   saveButtonText: {
     fontSize: 14,
     fontWeight: '700',
+  },
+  deleteButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(255,68,68,0.6)',
+    gap: 6,
+    alignSelf: 'flex-start',
+  },
+  deleteButtonText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  offlineActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    flexWrap: 'wrap',
+  },
+  progressBarWrap: {
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    borderRadius: 8,
+    height: 24,
+    marginBottom: 12,
+    overflow: 'hidden',
+    justifyContent: 'center',
+  },
+  progressBarFill: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(255,255,255,0.45)',
+    borderRadius: 8,
+  },
+  progressLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+
+  // PDF Modal
+  pdfModal: {
+    flex: 1,
+    backgroundColor: Colors.primary,
+  },
+  pdfModalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.primary,
+    paddingHorizontal: 8,
+    paddingVertical: 10,
+    gap: 8,
+  },
+  pdfModalClose: {
+    padding: 8,
+  },
+  pdfModalTitle: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  pdfWebView: {
+    flex: 1,
+  },
+  pdfLoading: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pdfError: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 16,
+    padding: 32,
+    backgroundColor: '#2a2a2a',
+  },
+  pdfErrorText: {
+    fontSize: 15,
+    textAlign: 'center',
+    opacity: 0.9,
+  },
+  pdfErrorActions: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 8,
+  },
+  pdfErrorBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 8,
+  },
+  pdfErrorBtnText: {
+    fontSize: 14,
+    fontWeight: '600',
   },
 
   // WhatsApp FAB

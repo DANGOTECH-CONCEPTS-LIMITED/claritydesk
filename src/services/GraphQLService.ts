@@ -801,6 +801,32 @@ export const executeCustomQuery = async <T = any>(query: string, variables?: any
   return executeGraphQL<T>(query, variables);
 };
 
+/**
+ * Fetch a single repository document detail via GraphQL nodeByUri.
+ * Returns the databaseId, title, and metaDebug (which contains the direct file URL).
+ * @param uri - relative URI, e.g. "/repository/jsmc-2026-suspension-letter/"
+ */
+export const fetchRepositoryDetail = async (uri: string): Promise<any> => {
+  const query = `
+    query RepositoryDetail($uri: String!) {
+      nodeByUri(uri: $uri) {
+        ... on Repository {
+          databaseId
+          title
+          metaDebug
+        }
+      }
+    }
+  `;
+  try {
+    const data = await executeGraphQL<any>(query, { uri });
+    return data?.nodeByUri ?? null;
+  } catch (error) {
+    console.error('[fetchRepositoryDetail] failed:', error);
+    return null;
+  }
+};
+
 const REST_ENDPOINT = 'https://claritydesk.org/wp-json/wp/v2';
 
 /**
@@ -828,6 +854,59 @@ export const fetchRepositoryDocuments = async (): Promise<any[]> => {
   } catch (error) {
     console.error('[fetchRepositoryDocuments] fetch failed:', error);
     return [];
+  }
+};
+
+/**
+ * Fetch a single repository document by its numeric post ID via REST API.
+ * Returns the direct PDF/file URL from embedded attachments or post meta.
+ */
+export const fetchDocumentFileUrl = async (postId: string | number): Promise<string | null> => {
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
+    const response = await fetch(
+      `${REST_ENDPOINT}/repository/${postId}?_embed=1`,
+      { method: 'GET', signal: controller.signal },
+    );
+    clearTimeout(timeout);
+    if (!response.ok) return null;
+    const item = await response.json();
+
+    // 1. Check embedded attachments for a PDF
+    const attachments: any[] = item._embedded?.['wp:attachment']?.[0] || [];
+    if (Array.isArray(attachments)) {
+      const pdfAttach = attachments.find(
+        (a: any) =>
+          a.mime_type === 'application/pdf' ||
+          (typeof a.source_url === 'string' && /\.(pdf|docx?|xlsx?|pptx?)$/i.test(a.source_url)),
+      );
+      if (pdfAttach?.source_url) return pdfAttach.source_url;
+    }
+
+    // 2. Check common ACF / post-meta fields in the REST response
+    const meta: Record<string, any> = item.meta || item.acf || {};
+    const priorityKeys = ['_repo_pdf', '_pdf', 'pdf_url', 'file_url', 'download_url', 'attachment_url'];
+    for (const k of priorityKeys) {
+      if (typeof meta[k] === 'string' && meta[k].startsWith('http')) return meta[k];
+    }
+
+    // 3. Scan the entire item for a URL ending in a file extension
+    const scanForUrl = (obj: any): string | null => {
+      if (!obj || typeof obj !== 'object') return null;
+      for (const val of Object.values(obj)) {
+        if (typeof val === 'string') {
+          const m = /https?:\/\/[^\s"']*\.(pdf|docx?|xlsx?|pptx?)/i.exec(val);
+          if (m) return m[0];
+        }
+        const nested = scanForUrl(val);
+        if (nested) return nested;
+      }
+      return null;
+    };
+    return scanForUrl(item);
+  } catch {
+    return null;
   }
 };
 
