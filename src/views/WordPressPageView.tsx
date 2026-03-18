@@ -34,7 +34,7 @@ export const WordPressPageView: React.FC<WordPressPageViewProps> = ({
   onBack,
 }) => {
   const { colors } = useTheme();
-  const { data, actions } = useWordPressPage({ onBack });
+  const { data, actions, isOffline } = useWordPressPage({ onBack });
   const { width } = useWindowDimensions();
 
   React.useEffect(() => {
@@ -45,7 +45,7 @@ export const WordPressPageView: React.FC<WordPressPageViewProps> = ({
     }
   }, [pageId, pagePath, apiUrl]);
 
-  const { page, loading, error } = data;
+  const { page, loading, error, isFromCache } = data;
 
   // Handle link presses
   const handleLinkPress = (event: any, href: string) => {
@@ -169,28 +169,64 @@ export const WordPressPageView: React.FC<WordPressPageViewProps> = ({
     );
   }
 
-  if (error) {
+  if (error && !page) {
     return (
       <View
         style={[
           styles.container,
-          styles.center,
           { backgroundColor: colors.background.primary },
         ]}
       >
         <TouchableOpacity onPress={actions.onBack} style={styles.backButton}>
           <Icon name="arrow-back" size={24} color={colors.text.primary} />
         </TouchableOpacity>
-        <Typography variant="h2" color={colors.text.primary}>
-          Error
-        </Typography>
-        <Typography
-          variant="p"
-          color={colors.text.muted}
-          style={styles.errorText}
-        >
-          {error}
-        </Typography>
+        <View style={styles.center}>
+          {isOffline ? (
+            <>
+              <Icon
+                name="cloud-offline-outline"
+                size={64}
+                color={colors.text.muted}
+              />
+              <Typography
+                variant="h2"
+                color={colors.text.primary}
+                style={styles.errorTitle}
+              >
+                You're Offline
+              </Typography>
+              <Typography
+                variant="p"
+                color={colors.text.muted}
+                style={styles.errorText}
+              >
+                No cached content available. Connect to the internet to load
+                this page.
+              </Typography>
+            </>
+          ) : (
+            <>
+              <Typography variant="h2" color={colors.text.primary}>
+                Error
+              </Typography>
+              <Typography
+                variant="p"
+                color={colors.text.muted}
+                style={styles.errorText}
+              >
+                {error}
+              </Typography>
+              <TouchableOpacity
+                onPress={actions.refresh}
+                style={styles.retryButton}
+              >
+                <Typography variant="p" color="#fff">
+                  Retry
+                </Typography>
+              </TouchableOpacity>
+            </>
+          )}
+        </View>
       </View>
     );
   }
@@ -215,43 +251,83 @@ export const WordPressPageView: React.FC<WordPressPageViewProps> = ({
   }
 
   return (
-    <ScrollView
+    <View
       style={[styles.container, { backgroundColor: colors.background.primary }]}
-      contentContainerStyle={styles.content}
     >
-      <TouchableOpacity onPress={actions.onBack} style={styles.backButton}>
-        <Icon name="arrow-back" size={24} color={colors.text.primary} />
-      </TouchableOpacity>
-      <Typography variant="h1" color={colors.text.primary} style={styles.title}>
-        {page.title?.rendered || 'Untitled Page'}
-      </Typography>
-
-      {page.content?.rendered && (
-        <RenderHtml
-          contentWidth={width - 32}
-          source={{ html: page.content.rendered }}
-          tagsStyles={tagsStyles}
-          classesStyles={classesStyles}
-          defaultTextProps={{
-            selectable: true,
-          }}
-          renderersProps={{
-            a: {
-              onPress: handleLinkPress,
-            },
-            img: {
-              enableExperimentalPercentWidth: true,
-            },
-          }}
-        />
+      {/* Offline / cached data banner */}
+      {(isOffline || isFromCache) && (
+        <View
+          style={[
+            styles.offlineBanner,
+            { backgroundColor: isOffline ? '#E53E3E' : '#DD6B20' },
+          ]}
+        >
+          <Icon
+            name={isOffline ? 'cloud-offline-outline' : 'time-outline'}
+            size={16}
+            color="#fff"
+          />
+          <Typography
+            variant="span"
+            color="#fff"
+            style={styles.offlineBannerText}
+          >
+            {isOffline
+              ? 'Offline — showing cached data'
+              : 'Showing cached data'}
+          </Typography>
+          {!isOffline && (
+            <TouchableOpacity
+              onPress={actions.refresh}
+              style={styles.refreshButton}
+            >
+              <Icon name="refresh-outline" size={16} color="#fff" />
+            </TouchableOpacity>
+          )}
+        </View>
       )}
-
-      {!page.content?.rendered && (
-        <Typography variant="p" color={colors.text.muted}>
-          No content available.
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.content}
+      >
+        <TouchableOpacity onPress={actions.onBack} style={styles.backButton}>
+          <Icon name="arrow-back" size={24} color={colors.text.primary} />
+        </TouchableOpacity>
+        <Typography
+          variant="h1"
+          color={colors.text.primary}
+          style={styles.title}
+        >
+          {page.title?.rendered || 'Untitled Page'}
         </Typography>
-      )}
-    </ScrollView>
+
+        {page.content?.rendered && (
+          <RenderHtml
+            contentWidth={width - 32}
+            source={{ html: page.content.rendered }}
+            tagsStyles={tagsStyles}
+            classesStyles={classesStyles}
+            defaultTextProps={{
+              selectable: true,
+            }}
+            renderersProps={{
+              a: {
+                onPress: handleLinkPress,
+              },
+              img: {
+                enableExperimentalPercentWidth: true,
+              },
+            }}
+          />
+        )}
+
+        {!page.content?.rendered && (
+          <Typography variant="p" color={colors.text.muted}>
+            No content available.
+          </Typography>
+        )}
+      </ScrollView>
+    </View>
   );
 };
 
@@ -259,9 +335,14 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  scrollView: {
+    flex: 1,
+  },
   center: {
+    flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+    paddingHorizontal: 24,
   },
   backButton: {
     alignSelf: 'flex-start',
@@ -271,10 +352,35 @@ const styles = StyleSheet.create({
   loadingText: {
     marginTop: 16,
   },
+  errorTitle: {
+    marginTop: 16,
+    marginBottom: 8,
+  },
   errorText: {
     marginTop: 8,
     textAlign: 'center',
     paddingHorizontal: 24,
+  },
+  retryButton: {
+    backgroundColor: Colors.accent,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 8,
+    marginTop: 12,
+  },
+  offlineBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    gap: 8,
+  },
+  offlineBannerText: {
+    flex: 1,
+    fontSize: 13,
+  },
+  refreshButton: {
+    padding: 4,
   },
   content: {
     paddingHorizontal: 16,
