@@ -5,6 +5,10 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+// Hot in-memory cache to avoid AsyncStorage read/JSON parse latency on tab switches
+// and immediately after prefetch writes within the same app session.
+const memoryCache = new Map<string, CacheData<any>>();
+
 const CACHE_KEYS = {
   ARTICLES: 'cache_articles',
   EXPLAINERS: 'cache_explainers',
@@ -14,6 +18,9 @@ const CACHE_KEYS = {
   MENU_ITEMS: 'cache_menu_items',
   TEAM_MEMBERS: 'cache_team_members',
   LAST_SYNC: 'cache_last_sync',
+  ELECTION_ANNOUNCEMENTS: 'cache_election_announcements',
+  ELECTION_CANDIDATES: 'cache_election_candidates',
+  DOCUMENTS: 'cache_documents',
 } as const;
 
 const CACHE_DURATION = 1000 * 60 * 60 * 24; // 24 hours
@@ -32,6 +39,7 @@ export const saveToCache = async <T>(key: string, data: T): Promise<void> => {
       data,
       timestamp: Date.now(),
     };
+    memoryCache.set(key, cacheData);
     await AsyncStorage.setItem(key, JSON.stringify(cacheData));
    
   } catch (error) {
@@ -44,6 +52,11 @@ export const saveToCache = async <T>(key: string, data: T): Promise<void> => {
  */
 export const getFromCache = async <T>(key: string): Promise<T | null> => {
   try {
+    const inMemory = memoryCache.get(key) as CacheData<T> | undefined;
+    if (inMemory) {
+      return inMemory.data;
+    }
+
     const cached = await AsyncStorage.getItem(key);
     if (!cached) {
    
@@ -51,6 +64,7 @@ export const getFromCache = async <T>(key: string): Promise<T | null> => {
     }
 
     const cacheData: CacheData<T> = JSON.parse(cached);
+    memoryCache.set(key, cacheData);
     const age = Date.now() - cacheData.timestamp;
     
     return cacheData.data;
@@ -82,6 +96,7 @@ export const isCacheValid = async (key: string, maxAge: number = CACHE_DURATION)
  */
 export const clearCache = async (key: string): Promise<void> => {
   try {
+    memoryCache.delete(key);
     await AsyncStorage.removeItem(key);
    
   } catch (error) {
@@ -95,6 +110,7 @@ export const clearCache = async (key: string): Promise<void> => {
 export const clearAllCaches = async (): Promise<void> => {
   try {
     const keys = Object.values(CACHE_KEYS);
+    memoryCache.clear();
     await AsyncStorage.multiRemove(keys);
 
   } catch (error) {
@@ -141,6 +157,14 @@ export const getLastSync = async (): Promise<Date | null> => {
   } catch (error) {
     return null;
   }
+};
+
+/**
+ * Read cached data synchronously from memory only (no AsyncStorage I/O).
+ */
+export const peekFromCache = <T>(key: string): T | null => {
+  const cached = memoryCache.get(key) as CacheData<T> | undefined;
+  return cached?.data ?? null;
 };
 
 // Export cache keys

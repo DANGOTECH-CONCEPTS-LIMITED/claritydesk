@@ -25,6 +25,7 @@ import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 import { HomeService } from '../services/HomeService';
 import { Article } from '../types/home.types';
+import { CACHE_KEYS, peekFromCache } from '../services/CacheService';
 
 const { width } = Dimensions.get('window');
 
@@ -66,35 +67,45 @@ export const ExplainersView: React.FC<ExplainersViewProps> = ({
   const [selectedFilter, setSelectedFilter] = React.useState<FilterOption>(
     initialFilter === 'Explainers' ? 'Explainers' : 'All',
   );
-  const [articles, setArticles] = React.useState<ExplainerArticle[]>([]);
-  const [loading, setLoading] = React.useState(true);
+  const initialArticles = peekFromCache<Article[]>(CACHE_KEYS.ARTICLES) ?? [];
+  const initialExplainers = initialArticles.filter(isExplainerArticle);
+  const [articles, setArticles] =
+    React.useState<ExplainerArticle[]>(initialExplainers);
+  const [loading, setLoading] = React.useState(initialExplainers.length === 0);
   const [refreshing, setRefreshing] = React.useState(false);
   const homeServiceRef = React.useRef(new HomeService());
 
-  const loadArticles = React.useCallback(async (isRefresh = false) => {
-    if (isRefresh) {
-      setRefreshing(true);
-    } else {
-      setLoading(true);
-    }
-
-    try {
-      const allArticles = await homeServiceRef.current.fetchArticlesWithCache(
-        true,
-      );
-      const explainers = allArticles.filter(isExplainerArticle);
-      setArticles(explainers);
-    } catch (error) {
-      console.error('Failed to load explainers:', error);
-      setArticles([]);
-    } finally {
+  const loadArticles = React.useCallback(
+    async (isRefresh = false) => {
       if (isRefresh) {
-        setRefreshing(false);
-      } else {
-        setLoading(false);
+        setRefreshing(true);
+      } else if (articles.length === 0) {
+        setLoading(true);
       }
-    }
-  }, []);
+
+      try {
+        await homeServiceRef.current.fetchArticlesStream(
+          (allArticles, isFresh) => {
+            const explainers = allArticles.filter(isExplainerArticle);
+            setArticles(explainers);
+            if (!isFresh) {
+              setLoading(false);
+            }
+          },
+        );
+      } catch (error) {
+        console.error('Failed to load explainers:', error);
+        setArticles([]);
+      } finally {
+        if (isRefresh) {
+          setRefreshing(false);
+        } else {
+          setLoading(false);
+        }
+      }
+    },
+    [articles.length],
+  );
 
   React.useEffect(() => {
     loadArticles();

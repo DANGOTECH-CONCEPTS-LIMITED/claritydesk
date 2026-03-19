@@ -3,10 +3,14 @@
  * Welcome screen for ClarityDesk news app
  */
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, StyleSheet, Dimensions, StatusBar } from 'react-native';
 import { Button, Typography } from '../components';
 import Logo from '../assets/removebg-preview.svg';
+import {
+  prefetchAllData,
+  type PrefetchStatus,
+} from '../services/PrefetchService';
 
 interface SplashScreenProps {
   onGetStarted: () => void;
@@ -14,7 +18,20 @@ interface SplashScreenProps {
 
 const { width } = Dimensions.get('window');
 
+const STATUS_LABEL: Record<PrefetchStatus, string> = {
+  idle: '',
+  loading: 'Loading content\u2026',
+  done: 'Content ready \u2713',
+  offline: 'Offline \u2014 cached content will be shown',
+};
+
 export const SplashScreen: React.FC<SplashScreenProps> = ({ onGetStarted }) => {
+  const [prefetchStatus, setPrefetchStatus] = useState<PrefetchStatus>('idle');
+
+  useEffect(() => {
+    prefetchAllData(setPrefetchStatus);
+  }, []);
+
   return (
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor="#44ADB5" />
@@ -42,6 +59,16 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onGetStarted }) => {
           style={styles.button}
           textStyle={styles.buttonText}
         />
+
+        {prefetchStatus !== 'idle' && (
+          <Typography
+            variant="span"
+            color={prefetchStatus === 'done' ? '#07273F' : '#2D3035'}
+            style={styles.statusLabel}
+          >
+            {STATUS_LABEL[prefetchStatus]}
+          </Typography>
+        )}
       </View>
     </View>
   );
@@ -90,5 +117,11 @@ const styles = StyleSheet.create({
   buttonText: {
     fontSize: 16,
     fontWeight: '600',
+  },
+  statusLabel: {
+    marginTop: 12,
+    fontSize: 12,
+    opacity: 0.75,
+    textAlign: 'center',
   },
 });

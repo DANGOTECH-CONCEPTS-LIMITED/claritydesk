@@ -33,51 +33,31 @@ export function useDataSojo(filterType: FilterType = 'all'): UseDataSojoResult {
     }
     setError(null);
 
-    try {
-  
-      // Fetch ALL articles (same as FactChecksView does)
-      const allArticles = await homeServiceRef.current.fetchArticlesWithCache(true);
-      
-      
-      // Apply filter based on filterType
-      let filteredArticles: Article[];
-      
+    const applyFilter = (allArticles: Article[]) => {
       if (filterType === 'data-stories') {
-        // Data Stories: only category === 'data stories'
-        filteredArticles = allArticles.filter(article => {
-          const category = article.category?.toLowerCase() || '';
-          return category === 'data stories';
-        });
-   
+        return allArticles.filter(a => (a.category?.toLowerCase() || '') === 'data stories');
       } else if (filterType === 'solution-stories') {
-        // Solution Stories: category === 'data stories' OR category === 'data | sojo'
-        filteredArticles = allArticles.filter(article => {
-          const category = article.category?.toLowerCase() || '';
-          return category.includes('data');
-        });
-
-      } else {
-        // All: both categories
-        filteredArticles = allArticles.filter(article => {
-          const category = article.category?.toLowerCase() || '';
-          return category.includes('data') || category.includes('solution');
-        });
-
+        return allArticles.filter(a => (a.category?.toLowerCase() || '').includes('data'));
       }
-      
-     
-      
-      setArticles(filteredArticles);
+      return allArticles.filter(a => {
+        const cat = a.category?.toLowerCase() || '';
+        return cat.includes('data') || cat.includes('solution');
+      });
+    };
+
+    try {
+      await homeServiceRef.current.fetchArticlesStream((allArticles, isFresh) => {
+        setArticles(applyFilter(allArticles));
+        if (!isFresh && !isRefresh) {
+          setLoading(false);
+        }
+      });
     } catch (err) {
       console.error('Failed to fetch Data/Sojo stories:', err);
       setError('Failed to load articles');
-      setArticles([]);
     } finally {
-      if (isRefresh) {
-        setRefreshing(false);
-      } else {
-        setLoading(false);
-      }
+      setLoading(false);
+      setRefreshing(false);
     }
   };
 

@@ -8,11 +8,13 @@ import { useCallback, useState, useEffect, useRef } from 'react';
 import { Alert } from 'react-native';
 import { HomeData, HomeActions, Article } from '../types/home.types';
 import { HomeService } from '../services/HomeService';
+import { CACHE_KEYS, peekFromCache } from '../services/CacheService';
 
 export function useHome(): { data: HomeData; actions: HomeActions } {
-  const [articles, setArticles] = useState<Article[]>([]);
+  const initialArticles = peekFromCache<Article[]>(CACHE_KEYS.ARTICLES) ?? [];
+  const [articles, setArticles] = useState<Article[]>(initialArticles);
   const [searchQuery, setSearchQuery] = useState('');
-  const [loading, setLoading] = useState(true); // True for initial load
+  const [loading, setLoading] = useState(initialArticles.length === 0);
   const [refreshing, setRefreshing] = useState(false); // Separate state for pull-to-refresh
 
   const homeServiceRef = useRef(new HomeService());
@@ -20,24 +22,22 @@ export function useHome(): { data: HomeData; actions: HomeActions } {
   const loadArticles = async (isRefresh: boolean = false) => {
     if (isRefresh) {
       setRefreshing(true);
-    } else {
+    } else if (articles.length === 0) {
       setLoading(true);
     }
-    
-    try {
-      // Use cached version to support offline viewing
-      // This returns cached data immediately if available
-      const result = await homeServiceRef.current.fetchArticlesWithCache(true);
-      setArticles(result);
-    } catch (error) {
-      console.error('Failed to load articles:', error);
-    } finally {
-      if (isRefresh) {
-        setRefreshing(false);
-      } else {
+
+    await homeServiceRef.current.fetchArticlesStream((data, isFresh) => {
+      setArticles(data);
+      // On initial load: stop the spinner as soon as cached data arrives so
+      // the screen is visible instantly. Fresh data will silently update it.
+      if (!isFresh && !isRefresh) {
         setLoading(false);
       }
-    }
+    });
+
+    // Always clear spinners once the full stream resolves
+    setLoading(false);
+    setRefreshing(false);
   };
 
   useEffect(() => {

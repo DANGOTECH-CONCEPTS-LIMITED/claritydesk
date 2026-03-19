@@ -25,6 +25,7 @@ import { useTheme } from '../utils/ThemeContext';
 import { Article } from '../types/home.types';
 import { HomeService } from '../services/HomeService';
 import { FactChecksGridSkeleton } from '../components/SkeletonLoader';
+import { CACHE_KEYS, peekFromCache } from '../services/CacheService';
 
 const { width } = Dimensions.get('window');
 const CARD_GAP = 12;
@@ -138,10 +139,11 @@ export const FactChecksView: React.FC<FactChecksViewProps> = ({
   initialFilter,
 }) => {
   const { darkMode, colors: themeColors } = useTheme();
-  const [articles, setArticles] = useState<Article[]>([]);
+  const initialArticles = peekFromCache<Article[]>(CACHE_KEYS.ARTICLES) ?? [];
+  const [articles, setArticles] = useState<Article[]>(initialArticles);
   const [activeCategory, setActiveCategory] = useState(initialFilter || 'All');
   const [showSearchModal, setShowSearchModal] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(initialArticles.length === 0);
   const homeServiceRef = useRef(new HomeService());
 
   useEffect(() => {
@@ -152,13 +154,17 @@ export const FactChecksView: React.FC<FactChecksViewProps> = ({
 
   useEffect(() => {
     const load = async () => {
-      setLoading(true);
+      if (initialArticles.length === 0) {
+        setLoading(true);
+      }
       try {
-        // Use cached version to support offline viewing
-        const result = await homeServiceRef.current.fetchArticlesWithCache(
-          true,
-        );
-        setArticles(result);
+        // Cache-first stream: serves cached articles immediately, then refreshes in background
+        await homeServiceRef.current.fetchArticlesStream((data, isFresh) => {
+          setArticles(data);
+          if (!isFresh) {
+            setLoading(false);
+          }
+        });
       } finally {
         setLoading(false);
       }

@@ -5,6 +5,7 @@ A React Native application built with the **add-property architecture pattern** 
 ## 📋 Table of Contents
 
 - [Getting Started](#getting-started)
+- [App Preview](#-app-preview-how-it-works)
 - [For New Developers](#for-new-developers)
 - [Architecture Overview](#architecture-overview)
 - [Project Structure](#project-structure)
@@ -26,28 +27,86 @@ A React Native application built with the **add-property architecture pattern** 
 ### Installation
 
 1. Install dependencies:
+
 ```bash
 npm install
 ```
 
 2. For iOS, install CocoaPods dependencies:
+
 ```bash
 cd ios && pod install && cd ..
 ```
 
 3. Start Metro bundler:
+
 ```bash
 npm start
 ```
 
 4. Run on iOS:
+
 ```bash
 npm run ios
 ```
 
 5. Run on Android:
+
 ```bash
 npm run android
+```
+
+## 📱 App Preview (How It Works)
+
+ClarityDesk is a fact-check and civic information app with an offline-first reading experience.
+
+### User Journey
+
+1. **Splash Screen**
+
+- The app starts on a branded splash screen.
+- Key datasets are prefetched in the background (articles, elections, documents, menu, social links, team).
+
+2. **Home Tab**
+
+- Shows grouped article sections with featured cards and quick metadata.
+- Uses cache-first rendering for fast first paint, then silently refreshes in the background.
+
+3. **View All Articles**
+
+- Opens the Fact Checks grid with category filtering and search.
+- Content appears from cache instantly when available.
+
+4. **Article Details**
+
+- Opens full article view with title, metadata, share, and bookmark actions.
+- Detail content is enhanced progressively when full post data is fetched.
+
+5. **Other Key Tabs**
+
+- **Documents**: official publications with filtering, search, and preview links.
+- **Explainers**: category-focused explanatory stories.
+- **Blog**: non-fact-check editorial content.
+- **Elections**: election-related announcements and updates.
+- **Contact / About / Team**: organizational and outreach information.
+
+### Navigation Model
+
+- Bottom tabs provide primary navigation (Home and major sections).
+- Internal back navigation supports moving between list and detail screens.
+- Search modals are available on major content screens for quick discovery.
+
+### Offline-First Behavior
+
+- App data is cached locally using AsyncStorage.
+- Screens read cached data first, then perform background refresh when online.
+- This minimizes loaders and keeps repeat app opens fast.
+
+### Typical Flow
+
+```text
+Open app -> Splash prefetch starts -> Enter Home -> Open View All ->
+Filter/Search -> Open article detail -> Share/Bookmark -> Navigate to related sections
 ```
 
 ## 👋 For New Developers
@@ -79,16 +138,19 @@ Service (API calls)
 ### Key Principles
 
 1. **Clear Separation of Concerns**
+
    - Screens: UI only, no business logic
    - Hooks: State management and orchestration
    - Services: API calls and external operations
 
 2. **Predictable Structure**
+
    - Every hook returns `{ data, actions }`
    - Screens always consume the same shape
    - Easy to understand at a glance
 
 3. **Type Safety**
+
    - Explicit interfaces for FormData, Errors, Data
    - Strong typing throughout the stack
    - Fewer runtime errors
@@ -148,9 +210,7 @@ export const HomeView: React.FC = () => {
         value={data.formData.message}
         onChangeText={actions.handleMessageChange}
       />
-      {data.errors.message && (
-        <Text>{data.errors.message}</Text>
-      )}
+      {data.errors.message && <Text>{data.errors.message}</Text>}
       <Button
         title="Submit"
         onPress={actions.handleFetchData}
@@ -162,6 +222,7 @@ export const HomeView: React.FC = () => {
 ```
 
 **Rules for Screens:**
+
 - ✅ No business logic
 - ✅ No API calls
 - ✅ No navigation logic (navigation handled in hooks)
@@ -194,18 +255,21 @@ export function useHome(): { data: HomeData; actions: HomeActions } {
   }, []);
 
   // Actions
-  const handleMessageChange = useCallback((message: string) => {
-    setFormData(prev => ({ ...prev, message }));
-    // Field-level validation on change
-    const error = validateMessage(message);
-    setErrors(prev => ({ ...prev, message: error || undefined }));
-  }, [validateMessage]);
+  const handleMessageChange = useCallback(
+    (message: string) => {
+      setFormData(prev => ({ ...prev, message }));
+      // Field-level validation on change
+      const error = validateMessage(message);
+      setErrors(prev => ({ ...prev, message: error || undefined }));
+    },
+    [validateMessage],
+  );
 
   const handleFetchData = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
-      
+
       // Form-level validation on submit
       const messageError = validateMessage(formData.message);
       if (messageError) {
@@ -234,6 +298,7 @@ export function useHome(): { data: HomeData; actions: HomeActions } {
 ```
 
 **Rules for Hooks:**
+
 - ✅ Return `{ data, actions }` structure
 - ✅ Manage UI state (formData, errors, loading, etc.)
 - ✅ Handle validation (field-level on change, form-level on submit)
@@ -259,6 +324,7 @@ export class HomeService extends BaseService {
 ```
 
 **Rules for Services:**
+
 - ✅ Handle API calls only
 - ✅ No UI state
 - ✅ No business logic
@@ -269,6 +335,7 @@ export class HomeService extends BaseService {
 ### Example 1: Creating a New Feature
 
 1. **Define Types** (`src/types/myfeature.types.ts`):
+
 ```typescript
 export interface MyFeatureFormData {
   name: string;
@@ -297,6 +364,7 @@ export interface MyFeatureActions {
 ```
 
 2. **Create Service** (`src/services/MyFeatureService.ts`):
+
 ```typescript
 export class MyFeatureService extends BaseService {
   async submitData(data: MyFeatureFormData): Promise<{ success: boolean }> {
@@ -306,8 +374,12 @@ export class MyFeatureService extends BaseService {
 ```
 
 3. **Create Hook** (`src/hooks/useMyFeature.ts`):
+
 ```typescript
-export function useMyFeature(): { data: MyFeatureData; actions: MyFeatureActions } {
+export function useMyFeature(): {
+  data: MyFeatureData;
+  actions: MyFeatureActions;
+} {
   // State management
   // Validation
   // Actions
@@ -316,6 +388,7 @@ export function useMyFeature(): { data: MyFeatureData; actions: MyFeatureActions
 ```
 
 4. **Create View** (`src/views/MyFeatureView.tsx`):
+
 ```typescript
 export const MyFeatureView: React.FC = () => {
   const { data, actions } = useMyFeature();
@@ -355,7 +428,7 @@ const handleSubmit = useCallback(async () => {
     setLoading(true);
     setError(null);
     setShowErrorCard(false);
-    
+
     await myService.submitData(formData);
   } catch (err: any) {
     setError(err.message || 'An error occurred');
@@ -366,13 +439,15 @@ const handleSubmit = useCallback(async () => {
 }, [formData]);
 
 // In view
-{data?.error && data?.showErrorCard && (
-  <ErrorCard
-    message={data.error}
-    onDismiss={actions.dismissError}
-    visible={data.showErrorCard}
-  />
-)}
+{
+  data?.error && data?.showErrorCard && (
+    <ErrorCard
+      message={data.error}
+      onDismiss={actions.dismissError}
+      visible={data.showErrorCard}
+    />
+  );
+}
 ```
 
 ## 📝 Rules & Standards
@@ -380,11 +455,13 @@ const handleSubmit = useCallback(async () => {
 ### Required for All New Features
 
 1. **Use Hook Pattern**
+
    - Return `{ data, actions }` structure
    - Manage UI state in hooks
    - Keep screens presentational
 
 2. **Type Everything**
+
    - FormData interface
    - Errors interface
    - Data interface
@@ -392,11 +469,13 @@ const handleSubmit = useCallback(async () => {
    - Explicit return types
 
 3. **Validation**
+
    - Field-level validation on change
    - Form-level validation on submit
    - Show errors in UI
 
 4. **Error Handling**
+
    - Use ErrorCard component
    - Set both `error` and `showErrorCard`
    - Provide dismiss functionality
@@ -450,6 +529,7 @@ npm run lint
 3. Build and run (⌘R)
 
 Or use CLI:
+
 ```bash
 npm run ios
 ```
@@ -461,6 +541,7 @@ npm run ios
 3. Build and run
 
 Or use CLI:
+
 ```bash
 npm run android
 ```

@@ -20,6 +20,7 @@ import { WhatsAppFAB } from '../components/WhatsAppFAB';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 import { fetchRepositoryDocuments } from '../services';
+import { getFromCache, saveToCache, CACHE_KEYS } from '../services/CacheService';
 
 interface DocumentsViewProps {
   onBack?: () => void;
@@ -320,6 +321,18 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
+      // 1. Serve prefetched cache immediately so the loading state clears
+      //    without waiting for the network.
+      const cachedRaw = await getFromCache<any[]>(CACHE_KEYS.DOCUMENTS);
+      if (cachedRaw && cachedRaw.length > 0 && !cancelled) {
+        const mapped = cachedRaw.flatMap((item: any) => {
+          try { return [mapRestDocToDocument(item)]; } catch { return []; }
+        });
+        setDocuments(mapped);
+        setLoading(false);
+      }
+
+      // 2. Background refresh — silently update with fresh data
       try {
         const pages = await fetchRepositoryDocuments();
         if (!cancelled) {
@@ -332,10 +345,11 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
             }
           });
           setDocuments(mapped);
+          saveToCache(CACHE_KEYS.DOCUMENTS, pages);
         }
       } catch (error) {
         console.error('DocumentsView: Error fetching documents:', error);
-        if (!cancelled) setDocuments([]);
+        if (!cancelled && !cachedRaw) setDocuments([]);
       } finally {
         if (!cancelled) setLoading(false);
       }

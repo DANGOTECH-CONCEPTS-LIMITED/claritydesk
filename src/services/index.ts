@@ -27,3 +27,4 @@ export {
   type GraphQLPageInfo 
 } from './GraphQLService';
 export { saveToCache, getFromCache, isCacheValid, clearCache, clearAllCaches, getCacheAge, updateLastSync, getLastSync, CACHE_KEYS, type CacheData } from './CacheService';
+export { prefetchAllData, type PrefetchStatus } from './PrefetchService';

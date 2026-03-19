@@ -24,6 +24,7 @@ import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 import { HomeService } from '../services/HomeService';
 import { Article } from '../types/home.types';
+import { CACHE_KEYS, peekFromCache } from '../services/CacheService';
 
 const { width } = Dimensions.get('window');
 const HORIZONTAL_PADDING = 16;
@@ -52,50 +53,64 @@ const isElectionArticle = (article: Article): boolean =>
 export const BlogView: React.FC<BlogViewProps> = ({ onBack, onPostPress }) => {
   const { colors } = useTheme();
   const [showSearchModal, setShowSearchModal] = React.useState(false);
-  const [posts, setPosts] = React.useState<Article[]>([]);
-  const [loading, setLoading] = React.useState(true);
+  const initialArticles = peekFromCache<Article[]>(CACHE_KEYS.ARTICLES) ?? [];
+  const initialPosts = initialArticles.filter(
+    article =>
+      !isFactCheckArticle(article) &&
+      !isExplainerArticle(article) &&
+      !isDataArticle(article) &&
+      !isElectionArticle(article),
+  );
+  const [posts, setPosts] = React.useState<Article[]>(initialPosts);
+  const [loading, setLoading] = React.useState(initialPosts.length === 0);
   const [refreshing, setRefreshing] = React.useState(false);
   const homeServiceRef = React.useRef(new HomeService());
 
-  const loadPosts = React.useCallback(async (isRefresh = false) => {
-    if (isRefresh) {
-      setRefreshing(true);
-    } else {
-      setLoading(true);
-    }
-
-    try {
-      const allArticles = await homeServiceRef.current.fetchArticlesWithCache(
-        true,
-      );
-
-      let blogArticles = allArticles.filter(
-        article =>
-          !isFactCheckArticle(article) &&
-          !isExplainerArticle(article) &&
-          !isDataArticle(article) &&
-          !isElectionArticle(article),
-      );
-
-      // If category taxonomy is incomplete, fall back to non fact-check content.
-      if (blogArticles.length === 0) {
-        blogArticles = allArticles.filter(
-          article => !isFactCheckArticle(article),
-        );
-      }
-
-      setPosts(blogArticles);
-    } catch (error) {
-      console.error('Failed to load blog posts:', error);
-      setPosts([]);
-    } finally {
+  const loadPosts = React.useCallback(
+    async (isRefresh = false) => {
       if (isRefresh) {
-        setRefreshing(false);
-      } else {
-        setLoading(false);
+        setRefreshing(true);
+      } else if (posts.length === 0) {
+        setLoading(true);
       }
-    }
-  }, []);
+
+      try {
+        await homeServiceRef.current.fetchArticlesStream(
+          (allArticles, isFresh) => {
+            let blogArticles = allArticles.filter(
+              article =>
+                !isFactCheckArticle(article) &&
+                !isExplainerArticle(article) &&
+                !isDataArticle(article) &&
+                !isElectionArticle(article),
+            );
+
+            // If category taxonomy is incomplete, fall back to non fact-check content.
+            if (blogArticles.length === 0) {
+              blogArticles = allArticles.filter(
+                article => !isFactCheckArticle(article),
+              );
+            }
+
+            setPosts(blogArticles);
+            if (!isFresh) {
+              setLoading(false);
+            }
+          },
+        );
+      } catch (error) {
+        console.error('Failed to load blog posts:', error);
+        setPosts([]);
+      } finally {
+        if (isRefresh) {
+          setRefreshing(false);
+        } else {
+          setLoading(false);
+        }
+      }
+    },
+    [posts.length],
+  );
 
   React.useEffect(() => {
     loadPosts();

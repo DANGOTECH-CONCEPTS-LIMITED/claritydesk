@@ -79,6 +79,40 @@ export class HomeService extends BaseService {
   }
 
   /**
+   * Stale-while-revalidate article fetch.
+   * Calls onData immediately with any cached data, then again with fresh network
+   * data once it arrives. This makes screens feel instant on repeat opens.
+   */
+  async fetchArticlesStream(
+    onData: (articles: Article[], isFresh: boolean) => void,
+  ): Promise<void> {
+    // Serve cache FIRST before any network checks — AsyncStorage read is fast (~5 ms)
+    // This ensures prefetched data dismisses the loading state immediately.
+    const cached = await getFromCache<Article[]>(CACHE_KEYS.ARTICLES);
+    if (cached && cached.length > 0) {
+      onData(cached, false);
+    }
+
+    const netState = await NetInfo.fetch();
+    const isOffline =
+      !netState.isConnected || netState.isInternetReachable === false;
+
+    if (isOffline) return;
+
+    // Background network fetch — silently updates the UI when it lands
+    try {
+      const posts = await fetchAllGraphQLPosts();
+      const articles = transformGraphQLPostsToArticles(posts);
+      if (articles.length > 0) {
+        await saveToCache(CACHE_KEYS.ARTICLES, articles);
+        onData(articles, true);
+      }
+    } catch (err) {
+      console.warn('[HomeService] background refresh failed:', err);
+    }
+  }
+
+  /**
    * Fetch fact-check articles from GraphQL API
    * Falls back to cache if API fails, returns empty array if no cache
    * @deprecated Use fetchArticlesWithCache for offline-first support

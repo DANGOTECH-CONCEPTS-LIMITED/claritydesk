@@ -28,6 +28,7 @@ import { fetchPostByNodeUri } from '../services';
 import { Footer } from '../components/Footer';
 import { ArticleDetailSkeleton } from '../components/SkeletonLoader';
 import { useBookmarks } from '../hooks/useBookmarks';
+import { CACHE_KEYS, peekFromCache } from '../services/CacheService';
 
 const HORIZONTAL_PADDING = 16;
 
@@ -92,42 +93,72 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({
 }) => {
   const { colors: themeColors } = useTheme();
   const { width } = useWindowDimensions();
-  const [article, setArticle] = useState<Article | null>(null);
-  const [allArticles, setAllArticles] = useState<Article[]>([]);
+  const initialCachedArticles =
+    peekFromCache<Article[]>(CACHE_KEYS.ARTICLES) ?? [];
+  const initialResolvedArticle =
+    (articleId ? initialCachedArticles.find(a => a.id === articleId) : null) ||
+    (initialPost ? mapPostToArticle(initialPost) : null);
+  const [article, setArticle] = useState<Article | null>(
+    initialResolvedArticle,
+  );
+  const [allArticles, setAllArticles] = useState<Article[]>(
+    initialCachedArticles,
+  );
   const [fullContent, setFullContent] = useState<string | null>(null);
   const [showSearchModal, setShowSearchModal] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(initialResolvedArticle ? false : true);
   const homeServiceRef = useRef(new HomeService());
   const scrollViewRef = useRef<ScrollView>(null);
   const { isBookmarked, toggleBookmark } = useBookmarks();
 
   useEffect(() => {
+    let active = true;
     const load = async () => {
-      setLoading(true);
+      const cachedArticles =
+        peekFromCache<Article[]>(CACHE_KEYS.ARTICLES) ?? [];
+      const cachedFound = articleId
+        ? cachedArticles.find(a => a.id === articleId)
+        : null;
+      const fallbackArticle = initialPost
+        ? mapPostToArticle(initialPost)
+        : null;
+      const immediateArticle = cachedFound || fallbackArticle;
+
+      if (!active) return;
+      setAllArticles(cachedArticles);
+      setArticle(immediateArticle);
+      setLoading(!immediateArticle);
       setFullContent(null);
+
+      let resolvedUri = immediateArticle?.uri;
       try {
-        // Use cached version to support offline viewing
-        const articles = await homeServiceRef.current.fetchArticlesWithCache(
-          true,
+        await homeServiceRef.current.fetchArticlesStream(
+          (articles, isFresh) => {
+            if (!active) return;
+            setAllArticles(articles);
+            const found = articleId
+              ? articles.find(a => a.id === articleId)
+              : null;
+            if (found) {
+              setArticle(found);
+              resolvedUri = found.uri;
+            }
+            if (!isFresh && (found || immediateArticle)) {
+              setLoading(false);
+            }
+          },
         );
-        setAllArticles(articles);
-        const found = articleId ? articles.find(a => a.id === articleId) : null;
-        const fallbackArticle = initialPost
-          ? mapPostToArticle(initialPost)
-          : null;
-        const resolvedArticle = found || fallbackArticle;
 
-        if (resolvedArticle) {
-          setArticle(resolvedArticle);
-        }
-
-        const detailUri = found?.uri || initialPost?.uri;
+        const detailUri = resolvedUri || initialPost?.uri;
         if (detailUri) {
           try {
             const data = await fetchPostByNodeUri(detailUri);
             const post = data?.nodeByUri;
             if (post?.__typename === 'Post') {
-              if (!found) {
+              if (
+                !articleId ||
+                String(post?.id || post?.databaseId) !== articleId
+              ) {
                 setArticle(mapPostToArticle(post));
               }
               if (post.content) {
@@ -139,10 +170,13 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({
           }
         }
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
     load();
+    return () => {
+      active = false;
+    };
   }, [articleId, initialPost]);
 
   // Scroll to top when article changes

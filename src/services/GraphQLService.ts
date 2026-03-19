@@ -988,30 +988,78 @@ export const fetchPageByUri = async (uri: string): Promise<any> => {
 };
 
 /**
- * Fetch team members
- * @returns Promise with team members data
+ * Fetch team members via REST API
+ * (teamMembers custom post type is not registered with WPGraphQL)
+ * @returns Promise with team members data shaped as { teamMembers: { nodes: [...] } }
  */
 export const fetchTeamMembers = async (): Promise<any> => {
   try {
-    const data = await executeGraphQL(GET_TEAM_MEMBERS_QUERY);
-    return data;
+    const response = await fetch(
+      `${REST_ENDPOINT}/team-members?per_page=100&orderby=menu_order&order=asc&_embed=1`,
+      { method: 'GET' },
+    );
+    if (!response.ok) return { teamMembers: { nodes: [] } };
+    const items = await response.json();
+    if (!Array.isArray(items)) return { teamMembers: { nodes: [] } };
+    return {
+      teamMembers: {
+        nodes: items.map((item: any) => ({
+          id: String(item.id),
+          title: item.title?.rendered || '',
+          excerpt: item.excerpt?.rendered || '',
+          content: item.content?.rendered || '',
+          featuredImage: item._embedded?.['wp:featuredmedia']?.[0]?.source_url
+            ? {
+                node: {
+                  sourceUrl: item._embedded['wp:featuredmedia'][0].source_url,
+                  altText: item._embedded['wp:featuredmedia'][0].alt_text || '',
+                },
+              }
+            : undefined,
+          customFields: item.acf || {},
+        })),
+      },
+    };
   } catch (error) {
     console.error('Failed to fetch team members:', error);
-    throw error;
+    return { teamMembers: { nodes: [] } };
   }
 };
 
 /**
- * Fetch social media links
- * @returns Promise with social links data
+ * Fetch social media links via REST API (contact page ACF fields)
+ * (customFields is not exposed on the Page type in WPGraphQL)
+ * @returns Promise with social links data shaped as { socialLinks: { nodes: [...] } }
  */
 export const fetchSocialLinks = async (): Promise<any> => {
   try {
-    const data = await executeGraphQL(GET_SOCIAL_LINKS_QUERY);
-    return data;
+    const response = await fetch(
+      `${REST_ENDPOINT}/pages?slug=contact&_embed=1`,
+      { method: 'GET' },
+    );
+    if (!response.ok) return { socialLinks: { nodes: [] } };
+    const items = await response.json();
+    const page = Array.isArray(items) ? items[0] : null;
+    const acf = page?.acf || {};
+    const rawLinks: any[] =
+      acf.social_links || acf.socialLinks || acf.social_media || [];
+    return {
+      socialLinks: {
+        nodes: rawLinks.map((link: any) => ({
+          id: link.platform || link.name || link.url,
+          title: link.platform || link.name || '',
+          customFields: {
+            platform: link.platform || link.name || '',
+            url: link.url || link.link || '',
+            icon: link.icon || undefined,
+            color: link.color || undefined,
+          },
+        })),
+      },
+    };
   } catch (error) {
     console.error('Failed to fetch social links:', error);
-    throw error;
+    return { socialLinks: { nodes: [] } };
   }
 };
 
