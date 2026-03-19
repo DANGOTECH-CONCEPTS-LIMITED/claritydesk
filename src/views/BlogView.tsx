@@ -12,14 +12,18 @@ import {
   Image,
   Dimensions,
   Linking,
+  RefreshControl,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
 import { SearchBar } from '../components/SearchBar';
 import { SearchModal } from '../components/SearchModal';
 import { Footer } from '../components/Footer';
+import { WhatsAppFAB } from '../components/WhatsAppFAB';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
+import { HomeService } from '../services/HomeService';
+import { Article } from '../types/home.types';
 
 const { width } = Dimensions.get('window');
 const HORIZONTAL_PADDING = 16;
@@ -28,64 +32,75 @@ const CARD_WIDTH = (width - HORIZONTAL_PADDING * 2 - CARD_GAP) / 2;
 
 interface BlogViewProps {
   onBack: () => void;
-  onPostPress?: (post: BlogPost) => void;
+  onPostPress?: (post: Article) => void;
 }
 
-type BlogPost = {
-  id: string;
-  title: string;
-  excerpt: string;
-  date: string;
-  imageUrl: string;
+const isFactCheckArticle = (article: Article): boolean =>
+  (article.category || '').toLowerCase().includes('fact');
+
+const isExplainerArticle = (article: Article): boolean =>
+  (article.category || '').toLowerCase().includes('explainer');
+
+const isDataArticle = (article: Article): boolean => {
+  const category = (article.category || '').toLowerCase();
+  return category.includes('data') || category.includes('solution');
 };
 
-const BLOG_POSTS: BlogPost[] = [
-  {
-    id: '1',
-    title: 'The Future of Fact-Checking: AI and Technology',
-    excerpt: 'How artificial intelligence is transforming the way we verify information...',
-    date: 'Feb 5, 2026',
-    imageUrl:
-      'https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: '2',
-    title: 'Behind the Scenes: A Day in the Life of a Fact-Checker',
-    excerpt: 'An inside look at the rigorous process behind every fact-check...',
-    date: 'Feb 3, 2026',
-    imageUrl:
-      'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: '3',
-    title: 'Why Media Literacy Matters More Than Ever',
-    excerpt: 'In an age of information overload, critical thinking is essential...',
-    date: 'Feb 1, 2026',
-    imageUrl:
-      'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: '4',
-    title: 'Combating Election Misinformation: Best Practices',
-    excerpt: 'Strategies and tools to identify and counter false election claims...',
-    date: 'Jan 29, 2026',
-    imageUrl:
-      'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=800&q=80',
-  },
-];
+const isElectionArticle = (article: Article): boolean =>
+  (article.category || '').toLowerCase().includes('election');
 
-export const BlogView: React.FC<BlogViewProps> = ({ onBack: _onBack, onPostPress }) => {
+export const BlogView: React.FC<BlogViewProps> = ({ onBack, onPostPress }) => {
   const { colors } = useTheme();
   const [showSearchModal, setShowSearchModal] = React.useState(false);
+  const [posts, setPosts] = React.useState<Article[]>([]);
+  const [loading, setLoading] = React.useState(true);
+  const [refreshing, setRefreshing] = React.useState(false);
+  const homeServiceRef = React.useRef(new HomeService());
 
-  const openWhatsApp = () => {
-    const phone = '256726313565';
-    const message = 'Hello ClarityDesk, I would like to inquire about...';
-    const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
-    Linking.openURL(url);
-  };
+  const loadPosts = React.useCallback(async (isRefresh = false) => {
+    if (isRefresh) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+    }
 
-  // Dynamic styles based on theme
+    try {
+      const allArticles = await homeServiceRef.current.fetchArticlesWithCache(
+        true,
+      );
+
+      let blogArticles = allArticles.filter(
+        article =>
+          !isFactCheckArticle(article) &&
+          !isExplainerArticle(article) &&
+          !isDataArticle(article) &&
+          !isElectionArticle(article),
+      );
+
+      // If category taxonomy is incomplete, fall back to non fact-check content.
+      if (blogArticles.length === 0) {
+        blogArticles = allArticles.filter(
+          article => !isFactCheckArticle(article),
+        );
+      }
+
+      setPosts(blogArticles);
+    } catch (error) {
+      console.error('Failed to load blog posts:', error);
+      setPosts([]);
+    } finally {
+      if (isRefresh) {
+        setRefreshing(false);
+      } else {
+        setLoading(false);
+      }
+    }
+  }, []);
+
+  React.useEffect(() => {
+    loadPosts();
+  }, [loadPosts]);
+
   const dynamicStyles = StyleSheet.create({
     container: {
       flex: 1,
@@ -104,6 +119,13 @@ export const BlogView: React.FC<BlogViewProps> = ({ onBack: _onBack, onPostPress
       shadowOpacity: 0.08,
       shadowRadius: 4,
       marginBottom: 2,
+    },
+    imageFallback: {
+      width: '100%',
+      height: 130,
+      backgroundColor: colors.background.tertiary,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     fab: {
       position: 'absolute',
@@ -125,7 +147,6 @@ export const BlogView: React.FC<BlogViewProps> = ({ onBack: _onBack, onPostPress
 
   return (
     <View style={dynamicStyles.container}>
-      {/* Search Bar - Fixed */}
       <View style={styles.searchSection}>
         <SearchBar
           onPress={() => setShowSearchModal(true)}
@@ -133,63 +154,129 @@ export const BlogView: React.FC<BlogViewProps> = ({ onBack: _onBack, onPostPress
         />
       </View>
 
+      <TouchableOpacity
+        onPress={onBack}
+        activeOpacity={0.7}
+        style={[styles.backRow, { backgroundColor: colors.background.primary }]}
+      >
+        <Icon name="arrow-back" size={22} color={colors.text.primary} />
+        <Typography
+          variant="p"
+          color={colors.text.primary}
+          style={styles.backText}
+        >
+          Back
+        </Typography>
+      </TouchableOpacity>
+
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => loadPosts(true)}
+            tintColor={colors.text.muted}
+            colors={[Colors.primary]}
+          />
+        }
       >
-        {/* Title */}
         <View style={styles.titleSection}>
-          <Typography variant="h2" color={colors.text.primary} style={styles.title}>
+          <Typography
+            variant="h2"
+            color={colors.text.primary}
+            style={styles.title}
+          >
             Blog
+          </Typography>
+          <Typography
+            variant="span"
+            color={colors.text.muted}
+            style={styles.subtitle}
+          >
+            {posts.length} post{posts.length === 1 ? '' : 's'}
           </Typography>
         </View>
 
-        {/* Blog Grid */}
+        <View
+          style={[
+            styles.divider,
+            { backgroundColor: colors.background.tertiary },
+          ]}
+        />
+
         <View style={styles.grid}>
-          {BLOG_POSTS.map(post => (
-            <TouchableOpacity
-              key={post.id}
-              style={dynamicStyles.card}
-              activeOpacity={0.85}
-              onPress={() => onPostPress?.(post)}
-            >
-              <Image source={{ uri: post.imageUrl }} style={styles.cardImage} />
-              <View style={styles.cardContent}>
-                <Typography
-                  variant="p"
-                  color={colors.text.primary}
-                  style={styles.cardTitle}
-                  numberOfLines={2}
-                >
-                  {post.title}
-                </Typography>
-                <Typography
-                  variant="span"
-                  color={colors.text.muted}
-                  style={styles.cardExcerpt}
-                  numberOfLines={1}
-                >
-                  {post.excerpt}
-                </Typography>
-                <View style={styles.dateBadge}>
-                  <Typography variant="span" color={colors.accent} style={styles.dateText}>
-                    {post.date}
+          {loading && posts.length === 0 ? (
+            <View style={styles.emptyState}>
+              <Typography variant="p" color={colors.text.muted}>
+                Loading blog posts...
+              </Typography>
+            </View>
+          ) : posts.length === 0 ? (
+            <View style={styles.emptyState}>
+              <Typography variant="p" color={colors.text.muted}>
+                No blog posts found.
+              </Typography>
+            </View>
+          ) : (
+            posts.map(post => (
+              <TouchableOpacity
+                key={post.id}
+                style={dynamicStyles.card}
+                activeOpacity={0.85}
+                onPress={() => onPostPress?.(post)}
+              >
+                {post.imageUrl ? (
+                  <Image
+                    source={{ uri: post.imageUrl }}
+                    style={styles.cardImage}
+                  />
+                ) : (
+                  <View style={dynamicStyles.imageFallback}>
+                    <Icon
+                      name="image-outline"
+                      size={24}
+                      color={colors.text.muted}
+                    />
+                  </View>
+                )}
+                <View style={styles.cardContent}>
+                  <Typography
+                    variant="p"
+                    color={colors.text.primary}
+                    style={styles.cardTitle}
+                    numberOfLines={2}
+                  >
+                    {post.title}
                   </Typography>
+                  <Typography
+                    variant="span"
+                    color={colors.text.muted}
+                    style={styles.cardExcerpt}
+                    numberOfLines={1}
+                  >
+                    {post.excerpt || 'Read full story on ClarityDesk.'}
+                  </Typography>
+                  <View style={styles.dateBadge}>
+                    <Typography
+                      variant="span"
+                      color={colors.accent}
+                      style={styles.dateText}
+                    >
+                      {post.date}
+                    </Typography>
+                  </View>
                 </View>
-              </View>
-            </TouchableOpacity>
-          ))}
+              </TouchableOpacity>
+            ))
+          )}
         </View>
         <Footer />
       </ScrollView>
 
-      {/* WhatsApp FAB */}
-      <TouchableOpacity style={dynamicStyles.fab} onPress={openWhatsApp} activeOpacity={0.8}>
-        <Icon name="logo-whatsapp" size={28} color={colors.white} />
-      </TouchableOpacity>
+      <WhatsAppFAB style={dynamicStyles.fab} iconColor={colors.white} />
 
-      {/* Search Modal */}
       <SearchModal
         visible={showSearchModal}
         onClose={() => setShowSearchModal(false)}
@@ -206,35 +293,48 @@ const styles = StyleSheet.create({
   content: {
     paddingBottom: 80,
   },
-
-  // Search
   searchSection: {
     backgroundColor: Colors.primary,
     paddingHorizontal: 16,
     paddingTop: 14,
     paddingBottom: 20,
   },
-
-  // Title
+  backRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: HORIZONTAL_PADDING,
+    paddingTop: 16,
+    paddingBottom: 8,
+    gap: 4,
+  },
+  backText: {
+    fontSize: 15,
+    fontWeight: '500',
+  },
   titleSection: {
     paddingHorizontal: HORIZONTAL_PADDING,
     paddingTop: 20,
-    marginBottom: 20,
+    marginBottom: 12,
   },
   title: {
     fontSize: 26,
     fontWeight: '700',
   },
-
-  // Grid
+  subtitle: {
+    fontSize: 14,
+    marginTop: 4,
+  },
+  divider: {
+    height: 1,
+    marginHorizontal: HORIZONTAL_PADDING,
+    marginBottom: 16,
+  },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     paddingHorizontal: HORIZONTAL_PADDING,
     gap: CARD_GAP,
   },
-
-  // Card
   cardImage: {
     width: '100%',
     height: 130,
@@ -258,10 +358,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: 5,
-    backgroundColor: '#E8F6F7',
+    backgroundColor: 'rgba(139, 0, 0, 0.08)',
   },
   dateText: {
     fontSize: 11,
     fontWeight: '600',
+  },
+  emptyState: {
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 32,
   },
 });

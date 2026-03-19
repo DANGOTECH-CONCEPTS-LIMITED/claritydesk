@@ -19,6 +19,7 @@ import { FilterChips } from '../components/FilterChips';
 import { SearchBar } from '../components/SearchBar';
 import { SearchModal } from '../components/SearchModal';
 import { Footer } from '../components/Footer';
+import { WhatsAppFAB } from '../components/WhatsAppFAB';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 import { Article } from '../types/home.types';
@@ -36,19 +37,25 @@ interface FactChecksViewProps {
   initialFilter?: string;
 }
 
-const VerdictBadge: React.FC<{ verdict: Article['verdict'] }> = ({ verdict }) => {
+const VerdictBadge: React.FC<{ verdict: Article['verdict'] }> = ({
+  verdict,
+}) => {
   const bgColor =
     verdict === 'False'
       ? '#1B3A4B'
       : verdict === 'Misleading'
-        ? '#FF9900'
-        : verdict === 'True'
-          ? Colors.accent
-          : Colors.text.muted;
+      ? '#FF9900'
+      : verdict === 'True'
+      ? Colors.accent
+      : Colors.text.muted;
 
   return (
     <View style={[styles.verdictBadge, { backgroundColor: bgColor }]}>
-      <Typography variant="span" color={Colors.white} style={styles.verdictText}>
+      <Typography
+        variant="span"
+        color={Colors.white}
+        style={styles.verdictText}
+      >
         {verdict}
       </Typography>
     </View>
@@ -83,7 +90,12 @@ const ArticleCard: React.FC<{
         resizeMode="cover"
       />
     ) : (
-      <View style={[styles.cardImage, { backgroundColor: article.imageColor || Colors.text.muted }]} />
+      <View
+        style={[
+          styles.cardImage,
+          { backgroundColor: article.imageColor || Colors.text.muted },
+        ]}
+      />
     )}
 
     {/* Card Content */}
@@ -100,11 +112,19 @@ const ArticleCard: React.FC<{
       >
         {article.title}
       </Typography>
-      <Typography variant="span" color={mutedColor || Colors.text.muted} style={styles.cardMeta}>
-        {article.date}  •  {article.readTime}
+      <Typography
+        variant="span"
+        color={mutedColor || Colors.text.muted}
+        style={styles.cardMeta}
+      >
+        {article.date} • {article.readTime}
       </Typography>
-      <Typography variant="span" color={mutedColor || Colors.text.muted} >
-        <Icon name="person-outline" size={12} color={mutedColor || Colors.text.muted} />
+      <Typography variant="span" color={mutedColor || Colors.text.muted}>
+        <Icon
+          name="person-outline"
+          size={12}
+          color={mutedColor || Colors.text.muted}
+        />
         {'  '}
         {article.source}
       </Typography>
@@ -112,7 +132,11 @@ const ArticleCard: React.FC<{
   </TouchableOpacity>
 );
 
-export const FactChecksView: React.FC<FactChecksViewProps> = ({ onBack, onArticlePress, initialFilter }) => {
+export const FactChecksView: React.FC<FactChecksViewProps> = ({
+  onBack,
+  onArticlePress,
+  initialFilter,
+}) => {
   const { darkMode, colors: themeColors } = useTheme();
   const [articles, setArticles] = useState<Article[]>([]);
   const [activeCategory, setActiveCategory] = useState(initialFilter || 'All');
@@ -131,7 +155,9 @@ export const FactChecksView: React.FC<FactChecksViewProps> = ({ onBack, onArticl
       setLoading(true);
       try {
         // Use cached version to support offline viewing
-        const result = await homeServiceRef.current.fetchArticlesWithCache(true);
+        const result = await homeServiceRef.current.fetchArticlesWithCache(
+          true,
+        );
         setArticles(result);
       } finally {
         setLoading(false);
@@ -156,17 +182,15 @@ export const FactChecksView: React.FC<FactChecksViewProps> = ({ onBack, onArticl
       ? articles
       : articles.filter(a => a.category === activeCategory);
 
-  const openWhatsApp = () => {
-    const phone = '256726313565';
-    const message = 'Hello ClarityDesk, I would like to inquire about...';
-    const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
-    Linking.openURL(url);
-  };
-
   const cardBg = { backgroundColor: themeColors.background.primary };
 
   return (
-    <View style={[styles.container, { backgroundColor: themeColors.background.secondary }]}>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: themeColors.background.secondary },
+      ]}
+    >
       {/* Search Bar - Fixed */}
       <View style={styles.searchSection}>
         <SearchBar
@@ -176,14 +200,23 @@ export const FactChecksView: React.FC<FactChecksViewProps> = ({ onBack, onArticl
       </View>
 
       {/* Back - Fixed */}
-      <View style={[styles.header, { backgroundColor: themeColors.background.secondary }]}>
+      <View
+        style={[
+          styles.header,
+          { backgroundColor: themeColors.background.secondary },
+        ]}
+      >
         <TouchableOpacity
           onPress={onBack}
           activeOpacity={0.7}
           style={styles.backButton}
         >
           <Icon name="arrow-back" size={22} color={themeColors.text.primary} />
-          <Typography variant="p" color={themeColors.text.primary} style={styles.backText}>
+          <Typography
+            variant="p"
+            color={themeColors.text.primary}
+            style={styles.backText}
+          >
             Back
           </Typography>
         </TouchableOpacity>
@@ -196,16 +229,31 @@ export const FactChecksView: React.FC<FactChecksViewProps> = ({ onBack, onArticl
       >
         {/* Title */}
         <View style={styles.titleSection}>
-          <Typography variant="h3" color={themeColors.text.primary} style={styles.title}>
-            {activeCategory === 'All' ? 'ALL ARTICLES' : activeCategory.toUpperCase()}
+          <Typography
+            variant="h3"
+            color={themeColors.text.primary}
+            style={styles.title}
+          >
+            {activeCategory === 'All'
+              ? 'ALL ARTICLES'
+              : activeCategory.toUpperCase()}
           </Typography>
-          <Typography variant="span" color={themeColors.text.muted} style={styles.articleCount}>
+          <Typography
+            variant="span"
+            color={themeColors.text.muted}
+            style={styles.articleCount}
+          >
             {filteredArticles.length} articles
           </Typography>
         </View>
 
         {/* Divider */}
-        <View style={[styles.divider, { backgroundColor: themeColors.background.tertiary }]} />
+        <View
+          style={[
+            styles.divider,
+            { backgroundColor: themeColors.background.tertiary },
+          ]}
+        />
 
         {/* Category Filters */}
         <View style={styles.filtersSection}>
@@ -217,7 +265,12 @@ export const FactChecksView: React.FC<FactChecksViewProps> = ({ onBack, onArticl
         </View>
 
         {/* Divider */}
-        <View style={[styles.divider, { backgroundColor: themeColors.background.tertiary }]} />
+        <View
+          style={[
+            styles.divider,
+            { backgroundColor: themeColors.background.tertiary },
+          ]}
+        />
 
         {/* Article Grid */}
         {loading && articles.length === 0 ? (
@@ -240,13 +293,7 @@ export const FactChecksView: React.FC<FactChecksViewProps> = ({ onBack, onArticl
       </ScrollView>
 
       {/* WhatsApp FAB */}
-      <TouchableOpacity
-        style={styles.fab}
-        onPress={openWhatsApp}
-        activeOpacity={0.8}
-      >
-        <Icon name="logo-whatsapp" size={28} color={Colors.white} />
-      </TouchableOpacity>
+      <WhatsAppFAB style={styles.fab} />
 
       {/* Search Modal */}
       <SearchModal

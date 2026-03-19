@@ -154,7 +154,7 @@ export function useMenu(): UseMenuResult {
       const cachedMenu = await getFromCache<MenuItem[]>(CACHE_KEYS.MENU_ITEMS);
       
       if (cachedMenu) {
-        console.log('Loaded menu from cache');
+       
         // Add children to data-sojo menu item if not already present
         const dataSojoItem = cachedMenu.find(item => 
           item.path === '/data-sojo/' || item.label.includes('Data') || item.label.includes('Sojo')
@@ -190,7 +190,7 @@ export function useMenu(): UseMenuResult {
         setMenuItems(transformedMenu);
         // Cache the fresh menu data
         await saveToCache(CACHE_KEYS.MENU_ITEMS, transformedMenu);
-        console.log('Cached fresh menu data');
+     
       } else if (!cachedMenu) {
         // Use default menu only if no cache and no API data
         setMenuItems(DEFAULT_MENU);
@@ -201,7 +201,7 @@ export function useMenu(): UseMenuResult {
       // Use cached menu if available, otherwise default menu
       const cachedMenu = await getFromCache<MenuItem[]>(CACHE_KEYS.MENU_ITEMS);
       if (cachedMenu) {
-        console.log('Using cached menu after error');
+       
         // Add children to data-sojo menu item if not already present
         const dataSojoItem = cachedMenu.find(item => 
           item.path === '/data-sojo/' || item.label.includes('Data') || item.label.includes('Sojo')
@@ -215,7 +215,7 @@ export function useMenu(): UseMenuResult {
         }
         setMenuItems(cachedMenu);
       } else {
-        console.log('Using default menu');
+      
         setMenuItems(DEFAULT_MENU);
       }
     } finally {

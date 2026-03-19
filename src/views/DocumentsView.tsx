@@ -16,6 +16,7 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
 import { SearchBar } from '../components/SearchBar';
 import { Footer } from '../components/Footer';
+import { WhatsAppFAB } from '../components/WhatsAppFAB';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 import { fetchRepositoryDocuments } from '../services';
@@ -319,24 +320,21 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
-      console.log('DocumentsView: Starting to load documents...');
       try {
         const pages = await fetchRepositoryDocuments();
-        console.log('DocumentsView: Raw pages fetched:', pages.length);
         if (!cancelled) {
           const mapped = pages.flatMap((item: any) => {
             try {
               return [mapRestDocToDocument(item)];
             } catch (error) {
-              console.log('DocumentsView: Error mapping item:', error);
+              console.error('DocumentsView: Error mapping item:', error);
               return [];
             }
           });
-          console.log('DocumentsView: Documents mapped:', mapped.length);
           setDocuments(mapped);
         }
       } catch (error) {
-        console.log('DocumentsView: Error fetching documents:', error);
+        console.error('DocumentsView: Error fetching documents:', error);
         if (!cancelled) setDocuments([]);
       } finally {
         if (!cancelled) setLoading(false);
@@ -369,13 +367,6 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
     } else if (document.previewUrl) {
       Linking.openURL(document.previewUrl);
     }
-  };
-
-  const openWhatsApp = () => {
-    const phone = '256726313565';
-    const message = 'Hello ClarityDesk, I would like to inquire about...';
-    const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
-    Linking.openURL(url);
   };
 
   const dividerColor =
@@ -558,13 +549,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
       </ScrollView>
 
       {/* WhatsApp FAB */}
-      <TouchableOpacity
-        style={styles.fab}
-        onPress={openWhatsApp}
-        activeOpacity={0.85}
-      >
-        <Icon name="logo-whatsapp" size={28} color={Colors.white} />
-      </TouchableOpacity>
+      <WhatsAppFAB style={styles.fab} activeOpacity={0.85} />
     </View>
   );
 };

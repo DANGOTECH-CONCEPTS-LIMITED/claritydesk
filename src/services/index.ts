@@ -9,6 +9,7 @@ export { fetchWordPressPages, fetchWordPressPage, fetchWordPressMenus, fetchWord
 export { 
   fetchGraphQLPosts, 
   fetchGraphQLPostByUri, 
+  fetchPostByNodeUri,
   fetchAllGraphQLPosts, 
   fetchElectionAnnouncements,
   fetchAllElectionAnnouncements,

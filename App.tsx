@@ -155,6 +155,32 @@ function AppContent() {
   >(undefined);
   const [activeMenuPath, setActiveMenuPath] = useState<string>('/');
 
+  const normalizeTaxonomyValue = (value?: string) =>
+    (value || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+
+  const isElectionFactCheckPost = (post: any) => {
+    const tagValues = (post?.tags?.nodes || []).flatMap((tag: any) => [
+      normalizeTaxonomyValue(tag.slug),
+      normalizeTaxonomyValue(tag.name),
+    ]);
+    const categoryValues = (post?.categories?.nodes || []).flatMap(
+      (category: any) => [
+        normalizeTaxonomyValue(category.slug),
+        normalizeTaxonomyValue(category.name),
+      ],
+    );
+
+    return [...tagValues, ...categoryValues].some(
+      value =>
+        value.includes('fact check') ||
+        value.includes('factcheck') ||
+        value.startsWith('fc '),
+    );
+  };
+
   const handleGetStarted = () => {
     setShowSplash(false);
   };
@@ -634,10 +660,18 @@ function AppContent() {
         );
       case 'electionDetail':
         return selectedElectionPost ? (
-          <BlogDetailView
-            post={selectedElectionPost}
-            onBack={handleBackToElections}
-          />
+          isElectionFactCheckPost(selectedElectionPost) ? (
+            <FactCheckDetailView
+              initialPost={selectedElectionPost}
+              onBack={handleBackToElections}
+              onArticlePress={handleArticlePress}
+            />
+          ) : (
+            <BlogDetailView
+              post={selectedElectionPost}
+              onBack={handleBackToElections}
+            />
+          )
         ) : (
           <ElectionsView
             onBack={handleBackToHome}

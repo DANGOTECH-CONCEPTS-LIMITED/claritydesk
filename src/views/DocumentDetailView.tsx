@@ -1,6 +1,6 @@
 /**
  * Document Detail View Component
- * Displays a single document with metadata, page viewer, and offline save option.
+ * Displays a single document with metadata, page viewer, and device download option.
  */
 
 import React, { useEffect, useState } from 'react';
@@ -13,7 +13,6 @@ import {
   Share,
   Alert,
   ActivityIndicator,
-  Clipboard,
   Modal,
   SafeAreaView,
   Platform,
@@ -23,6 +22,7 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
 import { SearchBar } from '../components/SearchBar';
 import { SearchModal } from '../components/SearchModal';
+import { WhatsAppFAB } from '../components/WhatsAppFAB';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 import { Footer } from '../components/Footer';
@@ -32,6 +32,7 @@ import {
   getSavedDocument,
   deleteSavedDocument,
   localPathToUri,
+  savedDocumentExists,
   type SavedDocument,
 } from '../services/OfflineStorageService';
 
@@ -96,10 +97,12 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
   const [savedDoc, setSavedDoc] = useState<SavedDocument | null>(null);
   const [downloading, setDownloading] = useState(false);
   const [downloadProgress, setDownloadProgress] = useState(0); // 0–100
+  const [downloadedBytes, setDownloadedBytes] = useState(0);
+  const [downloadTotalBytes, setDownloadTotalBytes] = useState(0);
 
   const categoryBgColor = getCategoryBgColor(doc.category);
 
-  // Check if this document is already saved offline
+  // Check if this document is already saved on the device
   useEffect(() => {
     getSavedDocument(doc.id).then(setSavedDoc);
   }, [doc.id]);
@@ -110,14 +113,9 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
     let cancelled = false;
 
     const resolveFileUrl = async () => {
-      console.log('[DocumentDetail] previewUrl:', doc.previewUrl);
-
       // 1. If the previewUrl is already a direct file link, use it immediately.
       const previewPath = (doc.previewUrl || '').split('?')[0].split('#')[0];
       if (/\.(pdf|docx?|xlsx?|pptx?|zip)$/i.test(previewPath)) {
-        console.log(
-          '[DocumentDetail] previewUrl is a direct file — using as-is',
-        );
         if (!cancelled) setResolvedFileUrl(doc.previewUrl);
         return;
       }
@@ -137,10 +135,8 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
       try {
         // 2. Try REST API using the numeric doc ID (most reliable).
         if (doc.id) {
-          console.log('[DocumentDetail] trying REST API for id:', doc.id);
           const restUrl = await fetchDocumentFileUrl(doc.id);
           if (restUrl && !cancelled) {
-            console.log('[DocumentDetail] REST API resolved:', restUrl);
             setResolvedFileUrl(restUrl);
             return;
           }
@@ -154,7 +150,6 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
               ? url.pathname
               : url.pathname + '/';
             if (uri.includes('/repository/')) {
-              console.log('[DocumentDetail] trying GraphQL for uri:', uri);
               const detail = await fetchRepositoryDetail(uri);
               if (detail?.metaDebug && !cancelled) {
                 let meta = detail.metaDebug;
@@ -206,7 +201,6 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
                   if (!fileUrl) fileUrl = findFileUrl(meta);
                 }
                 if (fileUrl) {
-                  console.log('[DocumentDetail] GraphQL resolved:', fileUrl);
                   setResolvedFileUrl(fileUrl);
                   return;
                 }
@@ -255,74 +249,53 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
     }
   };
 
-  // const handleDownloadLongPress = () => {
-  //   const url = effectiveDownloadUrl;
-  //   if (url) {
-  //     Alert.alert('Download URL', url, [
-  //       {
-  //         text: 'Copy',
-  //         onPress: () => {
-  //           Clipboard.setString(url);
-  //           Alert.alert('Copied', 'URL copied to clipboard.');
-  //         },
-  //       },
-  //       { text: 'Open', onPress: () => Linking.openURL(url) },
-  //       { text: 'Close', style: 'cancel' },
-  //     ]);
-  //   } else {
-  //     Alert.alert('No URL', 'No download URL has been resolved yet.');
-  //   }
-  // };
+  const openSavedDocument = async (saved: SavedDocument) => {
+    if (!saved.localPath) {
+      return;
+    }
 
-  const handleDownload = () => {
-    const url = effectiveDownloadUrl;
-    if (!url) {
+    const exists = await savedDocumentExists(saved.localPath);
+    if (!exists) {
+      await deleteSavedDocument(doc.id);
+      setSavedDoc(null);
       Alert.alert(
-        'No file available',
-        resolvingUrl
-          ? 'Still resolving the document link — please wait a moment.'
-          : 'A download link could not be found for this document.',
+        'File Missing',
+        'The downloaded copy is no longer on this device. Please download it again.',
       );
       return;
     }
 
-    // Local offline copy — open in in-app WebView
-    if (url.startsWith('file://')) {
-      setPdfViewerError(false);
-      setPdfRetryKey(0);
-      setPdfViewerUrl(url);
+    const fileUri = localPathToUri(saved.localPath);
+
+    if (Platform.OS === 'ios') {
+      Linking.openURL(fileUri).catch(() => {
+        Alert.alert(
+          'Could Not Open File',
+          'This downloaded file could not be opened on your device.',
+        );
+      });
       return;
     }
 
-    // Remote URL — open in system browser (Safari / Chrome handle PDFs natively).
-    // Using Linking.openURL avoids the "Content-Disposition: attachment" → file:// crash
-    // that happens when WebView tries to render a PDF served as a download.
-    Linking.openURL(url).catch(err => {
-      console.warn('[DocumentDetail] Linking.openURL failed:', err);
-      // If the system browser can't open it, offer options
-      Alert.alert(
-        'Could not open link',
-        'Your device could not open this document automatically.',
-        [
-          {
-            text: 'Copy Link',
-            onPress: () => {
-              Clipboard.setString(url);
-              Alert.alert('Copied', 'Link copied to clipboard.');
-            },
-          },
-          {
-            text: 'Share',
-            onPress: () =>
-              Share.share({ message: url, title: doc.title }).catch(() => {}),
-          },
-          { text: 'Cancel', style: 'cancel' },
-        ],
-      );
-    });
+    if (!/\.pdf$/i.test(saved.localPath)) {
+      Linking.openURL(fileUri).catch(() => {
+        Alert.alert(
+          'Could Not Open File',
+          'This downloaded file type is not supported in the in-app viewer.',
+        );
+      });
+      return;
+    }
+
+    setPdfViewerError(false);
+    setPdfRetryKey(0);
+    setPdfWebViewLoading(true);
+    setPdfViewerUrl(fileUri);
   };
 
-  const handleSaveOffline = async () => {
+  const saveDocumentToDevice = async (options?: {
+    openAfterDownload?: boolean;
+  }) => {
     const url = effectiveDownloadUrl;
     if (!url || !isDirectFileUrl(url)) {
       Alert.alert(
@@ -333,8 +306,12 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
       );
       return;
     }
+
     setDownloading(true);
     setDownloadProgress(0);
+    setDownloadedBytes(0);
+    setDownloadTotalBytes(0);
+
     try {
       await downloadDocument(
         {
@@ -346,6 +323,8 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
         },
         url,
         ({ bytesWritten, contentLength }) => {
+          setDownloadedBytes(bytesWritten);
+          setDownloadTotalBytes(contentLength);
           if (contentLength > 0) {
             setDownloadProgress(
               Math.round((bytesWritten / contentLength) * 100),
@@ -353,24 +332,61 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
           }
         },
       );
+
       const record = await getSavedDocument(doc.id);
       setSavedDoc(record);
+
+      if (!record) {
+        Alert.alert(
+          'Download Complete',
+          `"${doc.title}" was downloaded to this device.`,
+        );
+        return;
+      }
+
+      if (options?.openAfterDownload) {
+        await openSavedDocument(record);
+        return;
+      }
+
       Alert.alert(
-        'Saved for Offline',
-        `"${doc.title}" is now available offline.`,
+        'Download Complete',
+        `"${doc.title}" was downloaded to this device.`,
       );
     } catch (err: any) {
       Alert.alert('Download Failed', err?.message ?? 'An error occurred.');
     } finally {
       setDownloading(false);
       setDownloadProgress(0);
+      setDownloadedBytes(0);
+      setDownloadTotalBytes(0);
     }
+  };
+
+  const handleDownload = () => {
+    if (savedDoc) {
+      openSavedDocument(savedDoc).catch(() => {
+        Alert.alert(
+          'Could Not Open File',
+          'This downloaded file could not be opened on your device.',
+        );
+      });
+      return;
+    }
+
+    saveDocumentToDevice({ openAfterDownload: true }).catch(() => {
+      Alert.alert('Download Failed', 'An error occurred while downloading.');
+    });
+  };
+
+  const handleSaveOffline = async () => {
+    await saveDocumentToDevice();
   };
 
   const handleDeleteOffline = () => {
     Alert.alert(
       'Remove Offline Copy',
-      `Delete the offline copy of "${doc.title}"?`,
+      `Delete the downloaded copy of "${doc.title}"?`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -385,32 +401,29 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
     );
   };
 
-  const handleOpenOffline = () => {
-    if (!savedDoc?.localPath) return;
-    const fileUri = localPathToUri(savedDoc.localPath);
-    if (Platform.OS === 'ios') {
-      // iOS Quick Look handles all file types natively — no WebView spinner hang
-      Linking.openURL(fileUri).catch(() =>
-        Alert.alert(
-          'Error',
-          'Could not open the file. It may have been deleted.',
-        ),
-      );
-    } else {
-      // Android: WebView with file access works reliably
-      setPdfViewerError(false);
-      setPdfRetryKey(0);
-      setPdfWebViewLoading(true);
-      setPdfViewerUrl(fileUri);
+  const handleOpenOffline = async () => {
+    if (!savedDoc) {
+      return;
     }
+
+    await openSavedDocument(savedDoc);
   };
 
-  const openWhatsApp = () => {
-    const phone = '256726313565';
-    const message = 'Hello ClarityDesk, I would like to inquire about...';
-    const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
-    Linking.openURL(url);
+  const formatBytes = (bytes: number) => {
+    if (!bytes || bytes <= 0) return '0 KB';
+    if (bytes < 1024 * 1024)
+      return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   };
+
+  const progressLabelText =
+    downloadTotalBytes > 0
+      ? `${downloadProgress}% • ${formatBytes(
+          downloadedBytes,
+        )} of ${formatBytes(downloadTotalBytes)}`
+      : downloadedBytes > 0
+      ? `Downloading… ${formatBytes(downloadedBytes)}`
+      : 'Starting download…';
 
   const goToPrevPage = () => {
     if (currentPage > 1) {
@@ -566,8 +579,10 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
             >
               {resolvingUrl
                 ? 'Resolving download link…'
+                : savedDoc
+                ? 'Open Downloaded File'
                 : effectiveDownloadUrl
-                ? 'View Document'
+                ? 'Download to Phone'
                 : 'No file available'}
             </Typography>
             {effectiveDownloadUrl ? (
@@ -879,14 +894,14 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
           </View>
         )}
 
-        {/* Save for Offline Access Card */}
+        {/* Device download card */}
         <View style={styles.offlineCard}>
           <Typography
             variant="h3"
             color={Colors.white}
             style={styles.offlineTitle}
           >
-            {savedDoc ? 'Available Offline' : 'Save for Offline Access'}
+            {savedDoc ? 'Downloaded to This Device' : 'Download to This Device'}
           </Typography>
           <Typography
             variant="p"
@@ -900,27 +915,38 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
                   0,
                 )} KB`
               : doc.pages > 0
-              ? `Access all ${doc.pages} pages anytime, even without internet connection.`
-              : 'Access this document anytime, even without internet connection.'}
+              ? `Download all ${doc.pages} pages to keep this file on the device.`
+              : 'Download this file so you can open it from the device later.'}
           </Typography>
 
           {/* Progress bar while downloading */}
           {downloading && (
-            <View style={styles.progressBarWrap}>
-              <View
-                style={[
-                  styles.progressBarFill,
-                  { width: `${downloadProgress}%` as any },
-                ]}
-              />
+            <>
+              <View style={styles.progressBarWrap}>
+                <View
+                  style={[
+                    styles.progressBarFill,
+                    {
+                      width: `${Math.max(downloadProgress, 8)}%` as any,
+                    },
+                  ]}
+                />
+                <Typography
+                  variant="span"
+                  color={Colors.white}
+                  style={styles.progressLabel}
+                >
+                  {progressLabelText}
+                </Typography>
+              </View>
               <Typography
                 variant="span"
-                color={Colors.white}
-                style={styles.progressLabel}
+                color="rgba(255,255,255,0.85)"
+                style={styles.progressHint}
               >
-                {downloadProgress}%
+                Please wait while the document is downloaded to this device.
               </Typography>
-            </View>
+            </>
           )}
 
           <View style={styles.offlineActions}>
@@ -941,7 +967,7 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
                     color={Colors.primary}
                     style={styles.saveButtonText}
                   >
-                    Open Offline
+                    Open Downloaded File
                   </Typography>
                 </TouchableOpacity>
                 <TouchableOpacity
@@ -983,7 +1009,7 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
                   color={Colors.primary}
                   style={styles.saveButtonText}
                 >
-                  {downloading ? 'Downloading…' : 'Save Document'}
+                  {downloading ? 'Downloading…' : 'Download Document'}
                 </Typography>
               </TouchableOpacity>
             )}
@@ -993,13 +1019,7 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
       </ScrollView>
 
       {/* WhatsApp FAB */}
-      <TouchableOpacity
-        style={styles.fab}
-        onPress={openWhatsApp}
-        activeOpacity={0.85}
-      >
-        <Icon name="logo-whatsapp" size={28} color={Colors.white} />
-      </TouchableOpacity>
+      <WhatsAppFAB style={styles.fab} activeOpacity={0.85} />
 
       {/* Search Modal */}
       <SearchModal
@@ -1031,9 +1051,12 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
               {doc.title}
             </Typography>
             <TouchableOpacity
-              onPress={() =>
-                effectiveDownloadUrl && Linking.openURL(effectiveDownloadUrl)
-              }
+              onPress={() => {
+                const viewerUrl = pdfViewerUrl || effectiveDownloadUrl;
+                if (viewerUrl) {
+                  Linking.openURL(viewerUrl).catch(() => {});
+                }
+              }}
               style={styles.pdfModalClose}
               activeOpacity={0.7}
             >
@@ -1498,6 +1521,10 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     textAlign: 'center',
+  },
+  progressHint: {
+    fontSize: 12,
+    marginBottom: 12,
   },
 
   // PDF Modal

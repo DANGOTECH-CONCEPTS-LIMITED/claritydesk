@@ -20,8 +20,13 @@ import { Typography } from '../components/Typography';
 import { Footer } from '../components/Footer';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
+import { buildWhatsAppUrl } from '../utils/whatsapp';
 import { fetchContactPage, fetchSocialLinks } from '../services/GraphQLService';
-import { saveToCache, getFromCache, CACHE_KEYS } from '../services/CacheService';
+import {
+  saveToCache,
+  getFromCache,
+  CACHE_KEYS,
+} from '../services/CacheService';
 import type { ContactPageData, SocialLink } from '../types';
 
 // Formspree Configuration (React Native compatible)
@@ -38,38 +43,142 @@ interface ContactViewNewProps {
 
 // Default social media links (fallback if GraphQL fails)
 const DEFAULT_SOCIAL_LINKS: SocialLink[] = [
-  { id: '1', platform: 'X', url: 'https://x.com/claritydesk', icon: 'logo-twitter', color: '#000000' },
-  { id: '2', platform: 'Linktree', url: 'https://linktr.ee/theclaritydesk', icon: 'link-outline', color: '#43E55E' },
-  { id: '3', platform: 'Facebook', url: 'https://facebook.com/claritydesk', icon: 'logo-facebook', color: '#1877F2' },
-  { id: '4', platform: 'WhatsApp', url: 'https://wa.me/256726313565', icon: 'logo-whatsapp', color: '#25D366' },
-  { id: '5', platform: 'Medium', url: 'https://medium.com/@claritydesk', icon: 'logo-medium', color: '#000000' },
-  { id: '6', platform: 'YouTube', url: 'https://youtube.com/@claritydesk', icon: 'logo-youtube', color: '#FF0000' },
-  { id: '7', platform: 'Slideshare', url: 'https://slideshare.net/claritydesk', icon: 'albums-outline', color: '#008ED2' },
-  { id: '8', platform: 'Beacons', url: 'https://beacons.ai/claritydesk', icon: 'radio-outline', color: '#6C63FF' },
-  { id: '9', platform: 'Instagram', url: 'https://instagram.com/claritydesk', icon: 'logo-instagram', color: '#E4405F' },
-  { id: '10', platform: 'LinkedIn', url: 'https://linkedin.com/company/claritydesk', icon: 'logo-linkedin', color: '#0A66C2' },
-  { id: '11', platform: 'Telegram', url: 'https://t.me/claritydesk', icon: 'paper-plane-outline', color: '#0088cc' },
-  { id: '12', platform: 'Scribd', url: 'https://scribd.com/claritydesk', icon: 'document-text-outline', color: '#1E7B85' },
-  { id: '13', platform: 'Vocal Media', url: 'https://vocal.media/authors/claritydesk', icon: 'mic-outline', color: '#FF6A39' },
-  { id: '14', platform: 'Threads', url: 'https://threads.net/@claritydesk', icon: 'at-outline', color: '#000000' },
-  { id: '15', platform: 'Afripods', url: 'https://afripods.com/claritydesk', icon: 'headset-outline', color: '#FF9500' },
-  { id: '16', platform: 'WhatsApp Channel', url: 'https://whatsapp.com/channel/claritydesk', icon: 'chatbubbles-outline', color: '#128C7E' },
+  {
+    id: '1',
+    platform: 'X',
+    url: 'https://x.com/claritydesk',
+    icon: 'logo-twitter',
+    color: '#000000',
+  },
+  {
+    id: '2',
+    platform: 'Linktree',
+    url: 'https://linktr.ee/theclaritydesk',
+    icon: 'link-outline',
+    color: '#43E55E',
+  },
+  {
+    id: '3',
+    platform: 'Facebook',
+    url: 'https://facebook.com/claritydesk',
+    icon: 'logo-facebook',
+    color: '#1877F2',
+  },
+  {
+    id: '4',
+    platform: 'WhatsApp',
+    url: buildWhatsAppUrl(),
+    icon: 'logo-whatsapp',
+    color: '#25D366',
+  },
+  {
+    id: '5',
+    platform: 'Medium',
+    url: 'https://medium.com/@claritydesk',
+    icon: 'logo-medium',
+    color: '#000000',
+  },
+  {
+    id: '6',
+    platform: 'YouTube',
+    url: 'https://youtube.com/@claritydesk',
+    icon: 'logo-youtube',
+    color: '#FF0000',
+  },
+  {
+    id: '7',
+    platform: 'Slideshare',
+    url: 'https://slideshare.net/claritydesk',
+    icon: 'albums-outline',
+    color: '#008ED2',
+  },
+  {
+    id: '8',
+    platform: 'Beacons',
+    url: 'https://beacons.ai/claritydesk',
+    icon: 'radio-outline',
+    color: '#6C63FF',
+  },
+  {
+    id: '9',
+    platform: 'Instagram',
+    url: 'https://instagram.com/claritydesk',
+    icon: 'logo-instagram',
+    color: '#E4405F',
+  },
+  {
+    id: '10',
+    platform: 'LinkedIn',
+    url: 'https://linkedin.com/company/claritydesk',
+    icon: 'logo-linkedin',
+    color: '#0A66C2',
+  },
+  {
+    id: '11',
+    platform: 'Telegram',
+    url: 'https://t.me/claritydesk',
+    icon: 'paper-plane-outline',
+    color: '#0088cc',
+  },
+  {
+    id: '12',
+    platform: 'Scribd',
+    url: 'https://scribd.com/claritydesk',
+    icon: 'document-text-outline',
+    color: '#1E7B85',
+  },
+  {
+    id: '13',
+    platform: 'Vocal Media',
+    url: 'https://vocal.media/authors/claritydesk',
+    icon: 'mic-outline',
+    color: '#FF6A39',
+  },
+  {
+    id: '14',
+    platform: 'Threads',
+    url: 'https://threads.net/@claritydesk',
+    icon: 'at-outline',
+    color: '#000000',
+  },
+  {
+    id: '15',
+    platform: 'Afripods',
+    url: 'https://afripods.com/claritydesk',
+    icon: 'headset-outline',
+    color: '#FF9500',
+  },
+  {
+    id: '16',
+    platform: 'WhatsApp Channel',
+    url: 'https://whatsapp.com/channel/claritydesk',
+    icon: 'chatbubbles-outline',
+    color: '#128C7E',
+  },
 ];
 
-const FormLabel: React.FC<{ text: string; textColor?: string }> = ({ text, textColor }) => (
-  <Typography variant="span" color={textColor || Colors.text.primary} style={styles.label}>
+const FormLabel: React.FC<{ text: string; textColor?: string }> = ({
+  text,
+  textColor,
+}) => (
+  <Typography
+    variant="span"
+    color={textColor || Colors.text.primary}
+    style={styles.label}
+  >
     {text}
   </Typography>
 );
 
 export const ContactViewNew: React.FC<ContactViewNewProps> = ({ onBack }) => {
   const { colors } = useTheme();
-  
+
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [contactData, setContactData] = useState<ContactPageData | null>(null);
-  const [socialLinks, setSocialLinks] = useState<SocialLink[]>(DEFAULT_SOCIAL_LINKS);
-  
+  const [socialLinks, setSocialLinks] =
+    useState<SocialLink[]>(DEFAULT_SOCIAL_LINKS);
+
   // Form state
   const [formData, setFormData] = useState({
     name: '',
@@ -86,27 +195,27 @@ export const ContactViewNew: React.FC<ContactViewNewProps> = ({ onBack }) => {
     setLoading(true);
     try {
       // Try to load from cache first (offline-first approach)
-      const cachedSocialLinks = await getFromCache<SocialLink[]>(CACHE_KEYS.SOCIAL_LINKS);
-      const cachedContactData = await getFromCache<ContactPageData>(CACHE_KEYS.CONTACT_DATA);
+      const cachedSocialLinks = await getFromCache<SocialLink[]>(
+        CACHE_KEYS.SOCIAL_LINKS,
+      );
+      const cachedContactData = await getFromCache<ContactPageData>(
+        CACHE_KEYS.CONTACT_DATA,
+      );
 
       // Use cached data immediately if available
       if (cachedSocialLinks) {
-        console.log('Loaded social links from cache');
         setSocialLinks(cachedSocialLinks);
       }
       if (cachedContactData) {
-        console.log('Loaded contact data from cache');
         setContactData(cachedContactData);
       }
 
       // Try to fetch fresh data from API
       const [contactResponse, socialResponse] = await Promise.all([
-        fetchContactPage().catch((err) => {
-          console.log('Contact page data not available (using cache/defaults):', err.message);
+        fetchContactPage().catch(err => {
           return null;
         }),
-        fetchSocialLinks().catch((err) => {
-          console.log('Social links data not available (using cache/defaults):', err.message);
+        fetchSocialLinks().catch(err => {
           return null;
         }),
       ]);
@@ -116,7 +225,6 @@ export const ContactViewNew: React.FC<ContactViewNewProps> = ({ onBack }) => {
         setContactData(contactResponse.pageBy);
         // Cache the fresh data
         await saveToCache(CACHE_KEYS.CONTACT_DATA, contactResponse.pageBy);
-        console.log('Cached fresh contact data');
       }
 
       if (socialResponse?.socialLinks?.nodes) {
@@ -130,11 +238,9 @@ export const ContactViewNew: React.FC<ContactViewNewProps> = ({ onBack }) => {
         setSocialLinks(links);
         // Cache the fresh social links
         await saveToCache(CACHE_KEYS.SOCIAL_LINKS, links);
-        console.log('Cached fresh social links');
       }
     } catch (error) {
       // Even if everything fails, we fall back to cached data or defaults
-      console.log('Using cached or default data for contact page');
     } finally {
       setLoading(false);
     }
@@ -168,19 +274,24 @@ export const ContactViewNew: React.FC<ContactViewNewProps> = ({ onBack }) => {
       const form = new FormData();
       form.append('name', formData.name);
       form.append('email', formData.email);
-      form.append('subject', formData.subject || 'Contact Form Submission from ClarityDesk App');
+      form.append(
+        'subject',
+        formData.subject || 'Contact Form Submission from ClarityDesk App',
+      );
       form.append('message', formData.message);
 
-      const response = await fetch(`https://formspree.io/f/${FORMSPREE_FORM_ID}`, {
-        method: 'POST',
-        headers: {
-          'Accept': 'application/json',
+      const response = await fetch(
+        `https://formspree.io/f/${FORMSPREE_FORM_ID}`,
+        {
+          method: 'POST',
+          headers: {
+            Accept: 'application/json',
+          },
+          body: form,
         },
-        body: form,
-      });
+      );
 
       const responseData = await response.json();
-      console.log('Formspree Response:', response.status, responseData);
 
       if (!response.ok) {
         throw new Error(responseData.error || 'Failed to send email');
@@ -189,37 +300,40 @@ export const ContactViewNew: React.FC<ContactViewNewProps> = ({ onBack }) => {
       Alert.alert(
         'Success!',
         'Your message has been sent successfully. We will get back to you soon.',
-        [{ text: 'OK' }]
+        [{ text: 'OK' }],
       );
-      
+
       // Clear form after successful submission
       setFormData({ name: '', email: '', subject: '', message: '' });
     } catch (error) {
       console.error('Failed to send email:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-      console.log('Error details:', errorMessage);
+      const errorMessage =
+        error instanceof Error ? error.message : 'Unknown error';
       Alert.alert(
         'Error',
         `Failed to send message. Error: ${errorMessage}\n\nPlease try again or contact us directly at hi@claritydesk.org`,
-        [{ text: 'OK' }]
+        [{ text: 'OK' }],
       );
     } finally {
       setSubmitting(false);
     }
   };
 
-  const openWhatsApp = () => {
-    const phone = '211923500332';
-    const msg = 'Hello ClarityDesk, I would like to inquire about...';
-    const url = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
-    Linking.openURL(url);
-  };
-
   if (loading) {
     return (
-      <View style={[styles.container, styles.center, { backgroundColor: colors.background.primary }]}>
+      <View
+        style={[
+          styles.container,
+          styles.center,
+          { backgroundColor: colors.background.primary },
+        ]}
+      >
         <ActivityIndicator size="large" color={colors.accent} />
-        <Typography variant="p" color={colors.text.primary} style={styles.loadingText}>
+        <Typography
+          variant="p"
+          color={colors.text.primary}
+          style={styles.loadingText}
+        >
           Loading...
         </Typography>
       </View>
@@ -227,7 +341,9 @@ export const ContactViewNew: React.FC<ContactViewNewProps> = ({ onBack }) => {
   }
 
   return (
-    <View style={[styles.screenBg, { backgroundColor: colors.background.primary }]}>
+    <View
+      style={[styles.screenBg, { backgroundColor: colors.background.primary }]}
+    >
       <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
         {/* Header */}
         <View style={styles.headerContainer}>
@@ -241,7 +357,11 @@ export const ContactViewNew: React.FC<ContactViewNewProps> = ({ onBack }) => {
             <Typography variant="h1" color="#fff" style={styles.title}>
               Contact Us
             </Typography>
-            <Typography variant="p" color="rgba(255, 255, 255, 0.9)" style={styles.subtitle}>
+            <Typography
+              variant="p"
+              color="rgba(255, 255, 255, 0.9)"
+              style={styles.subtitle}
+            >
               Contact us with your suggestions
             </Typography>
           </View>
@@ -249,19 +369,33 @@ export const ContactViewNew: React.FC<ContactViewNewProps> = ({ onBack }) => {
 
         {/* Intro Text */}
         <View style={styles.introContainer}>
-          <Typography variant="p" color={colors.text.primary} style={styles.introText}>
-            Get in touch with ClarityDesk for inquiries, support, or partnerships. Our team is ready to help you streamline operations and achieve your goals. Reach out today and let's start the conversation.
+          <Typography
+            variant="p"
+            color={colors.text.primary}
+            style={styles.introText}
+          >
+            Get in touch with ClarityDesk for inquiries, support, or
+            partnerships. Our team is ready to help you streamline operations
+            and achieve your goals. Reach out today and let's start the
+            conversation.
           </Typography>
         </View>
 
         {/* Contact Form */}
         <View style={styles.formContainer}>
-          <Typography variant="h2" color={colors.text.primary} style={styles.formTitle}>
+          <Typography
+            variant="h2"
+            color={colors.text.primary}
+            style={styles.formTitle}
+          >
             E-MAIL FORM
           </Typography>
 
           <View style={styles.formGroup}>
-            <FormLabel text="Your Name (required)" textColor={colors.text.primary} />
+            <FormLabel
+              text="Your Name (required)"
+              textColor={colors.text.primary}
+            />
             <TextInput
               style={[
                 styles.input,
@@ -274,12 +408,15 @@ export const ContactViewNew: React.FC<ContactViewNewProps> = ({ onBack }) => {
               placeholder="Your full name"
               placeholderTextColor={colors.text.muted}
               value={formData.name}
-              onChangeText={(text) => setFormData({ ...formData, name: text })}
+              onChangeText={text => setFormData({ ...formData, name: text })}
             />
           </View>
 
           <View style={styles.formGroup}>
-            <FormLabel text="Your Email (required)" textColor={colors.text.primary} />
+            <FormLabel
+              text="Your Email (required)"
+              textColor={colors.text.primary}
+            />
             <TextInput
               style={[
                 styles.input,
@@ -292,7 +429,7 @@ export const ContactViewNew: React.FC<ContactViewNewProps> = ({ onBack }) => {
               placeholder="your.email@example.com"
               placeholderTextColor={colors.text.muted}
               value={formData.email}
-              onChangeText={(text) => setFormData({ ...formData, email: text })}
+              onChangeText={text => setFormData({ ...formData, email: text })}
               keyboardType="email-address"
               autoCapitalize="none"
             />
@@ -312,15 +449,18 @@ export const ContactViewNew: React.FC<ContactViewNewProps> = ({ onBack }) => {
               placeholder="Tell us more about your inquiry..."
               placeholderTextColor={colors.text.muted}
               value={formData.message}
-              onChangeText={(text) => setFormData({ ...formData, message: text })}
+              onChangeText={text => setFormData({ ...formData, message: text })}
               multiline
               numberOfLines={6}
               textAlignVertical="top"
             />
           </View>
 
-          <TouchableOpacity 
-            style={[styles.submitButton, submitting && styles.submitButtonDisabled]} 
+          <TouchableOpacity
+            style={[
+              styles.submitButton,
+              submitting && styles.submitButtonDisabled,
+            ]}
             onPress={handleSubmit}
             disabled={submitting}
           >
@@ -335,28 +475,68 @@ export const ContactViewNew: React.FC<ContactViewNewProps> = ({ onBack }) => {
         </View>
 
         {/* Donation Section */}
-        <View style={[styles.donationContainer, { backgroundColor: colors.background.secondary }]}>
+        <View
+          style={[
+            styles.donationContainer,
+            { backgroundColor: colors.background.secondary },
+          ]}
+        >
           <Icon name="heart-outline" size={48} color={Colors.accent} />
-          <Typography variant="h3" color={colors.text.primary} style={styles.donationTitle}>
+          <Typography
+            variant="h3"
+            color={colors.text.primary}
+            style={styles.donationTitle}
+          >
             Support Our Mission
           </Typography>
-          <Typography variant="p" color={colors.text.primary} style={styles.donationText}>
-            The ClarityDesk is humbly asking donations from our audience, well-wishers and friends of media integrity. The support will enhance our capacity to build on our existing online content dissemination channels to increase their ability to collect, edit and distribute quality content on fact-checking, information verification, solutions, and data journalism.
+          <Typography
+            variant="p"
+            color={colors.text.primary}
+            style={styles.donationText}
+          >
+            The ClarityDesk is humbly asking donations from our audience,
+            well-wishers and friends of media integrity. The support will
+            enhance our capacity to build on our existing online content
+            dissemination channels to increase their ability to collect, edit
+            and distribute quality content on fact-checking, information
+            verification, solutions, and data journalism.
           </Typography>
-          <Typography variant="p" color={colors.text.primary} style={styles.donationText}>
-            The support will enable us to provide non-biased, factual and informative content that does not lean to any partisan side. This will ensure that we maintain a degree of independence and present all sides to the issues without creating an impression of undue influence from any entities or individuals.
+          <Typography
+            variant="p"
+            color={colors.text.primary}
+            style={styles.donationText}
+          >
+            The support will enable us to provide non-biased, factual and
+            informative content that does not lean to any partisan side. This
+            will ensure that we maintain a degree of independence and present
+            all sides to the issues without creating an impression of undue
+            influence from any entities or individuals.
           </Typography>
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.donateButton}
-            onPress={() => Linking.openURL('https://www.globalgiving.org/donate/102222/excellence-foundation-for-south-sudan/')}
+            onPress={() =>
+              Linking.openURL(
+                'https://www.globalgiving.org/donate/102222/excellence-foundation-for-south-sudan/',
+              )
+            }
           >
             <Icon name="card-outline" size={20} color="#fff" />
-            <Typography variant="p" color="#fff" style={styles.donateButtonText}>
+            <Typography
+              variant="p"
+              color="#fff"
+              style={styles.donateButtonText}
+            >
               Donate Now
             </Typography>
           </TouchableOpacity>
-          <TouchableOpacity onPress={() => Linking.openURL('mailto:editor@claritydesk.org')}>
-            <Typography variant="span" color={colors.accent} style={styles.donationContact}>
+          <TouchableOpacity
+            onPress={() => Linking.openURL('mailto:editor@claritydesk.org')}
+          >
+            <Typography
+              variant="span"
+              color={colors.accent}
+              style={styles.donationContact}
+            >
               Contact: editor@claritydesk.org
             </Typography>
           </TouchableOpacity>
@@ -364,67 +544,103 @@ export const ContactViewNew: React.FC<ContactViewNewProps> = ({ onBack }) => {
 
         {/* Contact Info */}
         <View style={styles.contactInfoContainer}>
-          <Typography variant="h3" color={colors.text.primary} style={styles.contactInfoTitle}>
+          <Typography
+            variant="h3"
+            color={colors.text.primary}
+            style={styles.contactInfoTitle}
+          >
             Location
           </Typography>
-          <Typography variant="p" color={colors.text.primary} style={styles.contactInfoSubtext}>
-            You can always visit our offices and get to know our staff. Just jot down the address.
+          <Typography
+            variant="p"
+            color={colors.text.primary}
+            style={styles.contactInfoSubtext}
+          >
+            You can always visit our offices and get to know our staff. Just jot
+            down the address.
           </Typography>
-          
+
           <View style={styles.contactInfoList}>
             <View style={styles.contactInfoItem}>
               <Icon name="location" size={24} color={Colors.accent} />
-              <Typography variant="p" color={colors.text.primary} style={styles.contactInfoText}>
+              <Typography
+                variant="p"
+                color={colors.text.primary}
+                style={styles.contactInfoText}
+              >
                 South Sudan
               </Typography>
             </View>
-            
-            <TouchableOpacity 
+
+            <TouchableOpacity
               style={styles.contactInfoItem}
               onPress={() => Linking.openURL('mailto:hi@claritydesk.org')}
             >
               <Icon name="mail" size={24} color={Colors.accent} />
-              <Typography variant="p" color={colors.text.primary} style={styles.contactInfoText}>
+              <Typography
+                variant="p"
+                color={colors.text.primary}
+                style={styles.contactInfoText}
+              >
                 hi@claritydesk.org
               </Typography>
             </TouchableOpacity>
-            
-            <TouchableOpacity 
+
+            <TouchableOpacity
               style={styles.contactInfoItem}
               onPress={() => Linking.openURL('tel:+211923500332')}
             >
               <Icon name="call" size={24} color={Colors.accent} />
-              <Typography variant="p" color={colors.text.primary} style={styles.contactInfoText}>
+              <Typography
+                variant="p"
+                color={colors.text.primary}
+                style={styles.contactInfoText}
+              >
                 +211923500332
               </Typography>
             </TouchableOpacity>
-            
-            <TouchableOpacity 
+
+            <TouchableOpacity
               style={styles.contactInfoItem}
               onPress={() => Linking.openURL('tel:+211985987007')}
             >
               <Icon name="call" size={24} color={Colors.accent} />
-              <Typography variant="p" color={colors.text.primary} style={styles.contactInfoText}>
+              <Typography
+                variant="p"
+                color={colors.text.primary}
+                style={styles.contactInfoText}
+              >
                 +211985987007
               </Typography>
             </TouchableOpacity>
           </View>
         </View>
 
-        
         {/* Social Media Links */}
         <View style={styles.socialContainer}>
-          <Typography variant="h3" color={colors.text.primary} style={styles.socialTitle}>
+          <Typography
+            variant="h3"
+            color={colors.text.primary}
+            style={styles.socialTitle}
+          >
             Follow Us
           </Typography>
           <View style={styles.socialGrid}>
-            {socialLinks.map((link) => (
+            {socialLinks.map(link => (
               <TouchableOpacity
                 key={link.id}
-                style={[styles.socialCard, { backgroundColor: colors.background.secondary }]}
+                style={[
+                  styles.socialCard,
+                  { backgroundColor: colors.background.secondary },
+                ]}
                 onPress={() => handleSocialPress(link.url)}
               >
-                <View style={[styles.socialIconContainer, { backgroundColor: link.color }]}>
+                <View
+                  style={[
+                    styles.socialIconContainer,
+                    { backgroundColor: link.color },
+                  ]}
+                >
                   <Icon name={link.icon as any} size={24} color="#fff" />
                 </View>
                 <Typography

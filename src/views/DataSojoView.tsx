@@ -18,6 +18,7 @@ import { Typography } from '../components/Typography';
 import { SearchBar } from '../components/SearchBar';
 import { SearchModal } from '../components/SearchModal';
 import { Footer } from '../components/Footer';
+import { WhatsAppFAB } from '../components/WhatsAppFAB';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 import { useDataSojo } from '../hooks/useDataSojo';
@@ -34,13 +35,19 @@ interface DataSojoViewProps {
   filterType?: 'data-stories' | 'solution-stories' | 'all';
 }
 
-export const DataSojoView: React.FC<DataSojoViewProps> = ({ onBack, onArticlePress, filterType = 'all' }) => {
+export const DataSojoView: React.FC<DataSojoViewProps> = ({
+  onBack,
+  onArticlePress,
+  filterType = 'all',
+}) => {
   const { colors } = useTheme();
   const [showSearchModal, setShowSearchModal] = React.useState(false);
   const { articles, loading, refreshing, refetch } = useDataSojo(filterType);
 
-  const articleCountLabel = `${articles.length} article${articles.length !== 1 ? 's' : ''}`;
-  
+  const articleCountLabel = `${articles.length} article${
+    articles.length !== 1 ? 's' : ''
+  }`;
+
   // Determine title based on filter type
   const getTitle = () => {
     switch (filterType) {
@@ -51,13 +58,6 @@ export const DataSojoView: React.FC<DataSojoViewProps> = ({ onBack, onArticlePre
       default:
         return 'Data | Sojo';
     }
-  };
-
-  const openWhatsApp = () => {
-    const phone = '256726313565';
-    const msg = 'Hello ClarityDesk, I would like to inquire about...';
-    const url = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
-    Linking.openURL(url);
   };
 
   const dynamicStyles = StyleSheet.create({
@@ -107,9 +107,17 @@ export const DataSojoView: React.FC<DataSojoViewProps> = ({ onBack, onArticlePre
       </View>
 
       {/* Back - Fixed */}
-      <TouchableOpacity onPress={onBack} activeOpacity={0.7} style={[styles.backRow, { backgroundColor: colors.background.primary }]}>
+      <TouchableOpacity
+        onPress={onBack}
+        activeOpacity={0.7}
+        style={[styles.backRow, { backgroundColor: colors.background.primary }]}
+      >
         <Icon name="arrow-back" size={22} color={colors.text.primary} />
-        <Typography variant="p" color={colors.text.primary} style={styles.backText}>
+        <Typography
+          variant="p"
+          color={colors.text.primary}
+          style={styles.backText}
+        >
           Back
         </Typography>
       </TouchableOpacity>
@@ -129,15 +137,28 @@ export const DataSojoView: React.FC<DataSojoViewProps> = ({ onBack, onArticlePre
       >
         {/* Title */}
         <View style={styles.titleSection}>
-          <Typography variant="h2" color={colors.text.primary} style={styles.title}>
+          <Typography
+            variant="h2"
+            color={colors.text.primary}
+            style={styles.title}
+          >
             {getTitle()}
           </Typography>
-          <Typography variant="span" color={colors.text.muted} style={styles.subtitle}>
+          <Typography
+            variant="span"
+            color={colors.text.muted}
+            style={styles.subtitle}
+          >
             {articleCountLabel}
           </Typography>
         </View>
 
-        <View style={[styles.divider, { backgroundColor: colors.background.tertiary }]} />
+        <View
+          style={[
+            styles.divider,
+            { backgroundColor: colors.background.tertiary },
+          ]}
+        />
 
         {/* Article Cards */}
         <View style={styles.cardsContainer}>
@@ -161,10 +182,17 @@ export const DataSojoView: React.FC<DataSojoViewProps> = ({ onBack, onArticlePre
                 activeOpacity={0.85}
                 onPress={() => onArticlePress?.(article)}
               >
-                <Image source={{ uri: article.imageUrl }} style={styles.cardImage} />
+                <Image
+                  source={{ uri: article.imageUrl }}
+                  style={styles.cardImage}
+                />
                 <View style={styles.cardContent}>
                   <View style={styles.categoryTag}>
-                    <Typography variant="span" color={Colors.white} style={styles.categoryText}>
+                    <Typography
+                      variant="span"
+                      color={Colors.white}
+                      style={styles.categoryText}
+                    >
                       {article.category}
                     </Typography>
                   </View>
@@ -176,8 +204,12 @@ export const DataSojoView: React.FC<DataSojoViewProps> = ({ onBack, onArticlePre
                   >
                     {article.title}
                   </Typography>
-                  <Typography variant="span" color={colors.text.muted} style={styles.cardMeta}>
-                    {article.date}  •  {article.readTime}
+                  <Typography
+                    variant="span"
+                    color={colors.text.muted}
+                    style={styles.cardMeta}
+                  >
+                    {article.date} • {article.readTime}
                   </Typography>
                 </View>
               </TouchableOpacity>
@@ -187,9 +219,7 @@ export const DataSojoView: React.FC<DataSojoViewProps> = ({ onBack, onArticlePre
       </ScrollView>
 
       {/* WhatsApp FAB */}
-      <TouchableOpacity style={dynamicStyles.fab} onPress={openWhatsApp} activeOpacity={0.8}>
-        <Icon name="logo-whatsapp" size={28} color={Colors.white} />
-      </TouchableOpacity>
+      <WhatsAppFAB style={dynamicStyles.fab} />
 
       {/* Search Modal */}
       <SearchModal

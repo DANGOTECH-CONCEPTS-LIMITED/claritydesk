@@ -16,9 +16,14 @@ import {
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
 import { Footer } from '../components/Footer';
+import { WhatsAppFAB } from '../components/WhatsAppFAB';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
-import { useBookmarks, BookmarkedItem, BookmarkType } from '../hooks/useBookmarks';
+import {
+  useBookmarks,
+  BookmarkedItem,
+  BookmarkType,
+} from '../hooks/useBookmarks';
 
 const HORIZONTAL_PADDING = 16;
 
@@ -51,7 +56,15 @@ const SavedItemCard: React.FC<{
   borderColor: string;
   textColor: string;
   mutedColor: string;
-}> = ({ item, onPress, onRemove, cardBg, borderColor, textColor, mutedColor }) => (
+}> = ({
+  item,
+  onPress,
+  onRemove,
+  cardBg,
+  borderColor,
+  textColor,
+  mutedColor,
+}) => (
   <TouchableOpacity
     style={[styles.itemCard, { backgroundColor: cardBg, borderColor }]}
     onPress={onPress}
@@ -67,21 +80,39 @@ const SavedItemCard: React.FC<{
     <View style={styles.itemContent}>
       <View style={styles.itemMeta}>
         <View style={styles.typeBadge}>
-          <Typography variant="span" color={Colors.white} style={styles.typeBadgeText}>
+          <Typography
+            variant="span"
+            color={Colors.white}
+            style={styles.typeBadgeText}
+          >
             {typeLabel[item.type]}
           </Typography>
         </View>
         {item.category && (
-          <Typography variant="span" color={mutedColor} style={styles.itemCategory}>
+          <Typography
+            variant="span"
+            color={mutedColor}
+            style={styles.itemCategory}
+          >
             {item.category}
           </Typography>
         )}
       </View>
-      <Typography variant="p" color={textColor} style={styles.itemTitle} numberOfLines={2}>
+      <Typography
+        variant="p"
+        color={textColor}
+        style={styles.itemTitle}
+        numberOfLines={2}
+      >
         {item.title}
       </Typography>
       {item.excerpt && (
-        <Typography variant="span" color={mutedColor} style={styles.itemExcerpt} numberOfLines={2}>
+        <Typography
+          variant="span"
+          color={mutedColor}
+          style={styles.itemExcerpt}
+          numberOfLines={2}
+        >
           {item.excerpt}
         </Typography>
       )}
@@ -90,7 +121,7 @@ const SavedItemCard: React.FC<{
           {item.date}
         </Typography>
         <TouchableOpacity
-          onPress={(e) => {
+          onPress={e => {
             e.stopPropagation();
             onRemove();
           }}
@@ -111,14 +142,18 @@ export const SavedForOfflineView: React.FC<SavedForOfflineViewProps> = ({
   const { bookmarks, loading, removeBookmark, count } = useBookmarks();
 
   const handleRemove = (item: BookmarkedItem) => {
-    Alert.alert('Remove Saved Item', `Remove "${item.title}" from saved items?`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Remove',
-        style: 'destructive',
-        onPress: () => removeBookmark(item.id, item.type),
-      },
-    ]);
+    Alert.alert(
+      'Remove Saved Item',
+      `Remove "${item.title}" from saved items?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Remove',
+          style: 'destructive',
+          onPress: () => removeBookmark(item.id, item.type),
+        },
+      ],
+    );
   };
 
   const handleItemPress = (item: BookmarkedItem) => {
@@ -127,34 +162,42 @@ export const SavedForOfflineView: React.FC<SavedForOfflineViewProps> = ({
     }
   };
 
-  const openWhatsApp = () => {
-    const phone = '256726313565';
-    const msg = 'Hello ClarityDesk, I would like to inquire about...';
-    const url = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
-    Linking.openURL(url);
-  };
-
   const cardBg = colors.background.secondary;
   const borderColor = colors.background.tertiary;
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background.primary }]}>
+    <View
+      style={[styles.container, { backgroundColor: colors.background.primary }]}
+    >
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
         {/* Header */}
-        <View style={[styles.header, { backgroundColor: colors.background.primary }]}>
+        <View
+          style={[
+            styles.header,
+            { backgroundColor: colors.background.primary },
+          ]}
+        >
           <View style={styles.headerRow}>
             <TouchableOpacity onPress={onBack} style={styles.backButton}>
               <Icon name="arrow-back" size={24} color={colors.text.primary} />
             </TouchableOpacity>
             <View style={styles.headerTextContainer}>
-              <Typography variant="h2" color={colors.text.primary} style={styles.headerTitle}>
+              <Typography
+                variant="h2"
+                color={colors.text.primary}
+                style={styles.headerTitle}
+              >
                 Saved for Offline
               </Typography>
-              <Typography variant="p" color={colors.text.muted} style={styles.headerSubtitle}>
+              <Typography
+                variant="p"
+                color={colors.text.muted}
+                style={styles.headerSubtitle}
+              >
                 {count} {count === 1 ? 'item' : 'items'} saved
               </Typography>
             </View>
@@ -170,19 +213,33 @@ export const SavedForOfflineView: React.FC<SavedForOfflineViewProps> = ({
           </View>
         ) : count === 0 ? (
           <View style={styles.emptyState}>
-            <View style={[styles.emptyIcon, { backgroundColor: darkMode ? '#1A3A3B' : '#E0F5F6' }]}>
+            <View
+              style={[
+                styles.emptyIcon,
+                { backgroundColor: darkMode ? '#1A3A3B' : '#E0F5F6' },
+              ]}
+            >
               <Icon name="bookmark-outline" size={48} color={Colors.accent} />
             </View>
-            <Typography variant="h3" color={colors.text.primary} style={styles.emptyTitle}>
+            <Typography
+              variant="h3"
+              color={colors.text.primary}
+              style={styles.emptyTitle}
+            >
               No Saved Items
             </Typography>
-            <Typography variant="p" color={colors.text.muted} style={styles.emptyText}>
-              Articles you save for offline reading will appear here. Tap the bookmark icon on any article to save it.
+            <Typography
+              variant="p"
+              color={colors.text.muted}
+              style={styles.emptyText}
+            >
+              Articles you save for offline reading will appear here. Tap the
+              bookmark icon on any article to save it.
             </Typography>
           </View>
         ) : (
           <View style={styles.listContainer}>
-            {bookmarks.map((item) => (
+            {bookmarks.map(item => (
               <SavedItemCard
                 key={`${item.type}-${item.id}`}
                 item={item}
@@ -201,9 +258,7 @@ export const SavedForOfflineView: React.FC<SavedForOfflineViewProps> = ({
       </ScrollView>
 
       {/* WhatsApp FAB */}
-      <TouchableOpacity style={styles.fab} onPress={openWhatsApp} activeOpacity={0.8}>
-        <Icon name="logo-whatsapp" size={28} color={Colors.white} />
-      </TouchableOpacity>
+      <WhatsAppFAB style={styles.fab} />
     </View>
   );
 };

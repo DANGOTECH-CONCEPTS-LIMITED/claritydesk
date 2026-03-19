@@ -21,6 +21,7 @@ import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 import { SearchModal } from '../components/SearchModal';
 import { Footer } from '../components/Footer';
+import { WhatsAppFAB } from '../components/WhatsAppFAB';
 import { Article } from '../types/home.types';
 import { HomeScreenSkeleton } from '../components/SkeletonLoader';
 import { useBookmarks, BookmarkType } from '../hooks/useBookmarks';
@@ -30,29 +31,38 @@ const HORIZONTAL_PADDING = 16;
 // Map article category to bookmark type
 const getBookmarkType = (category: string): BookmarkType => {
   const lowerCategory = category.toLowerCase();
-  if (lowerCategory.includes('fact') || lowerCategory.includes('fc')) return 'fact-check';
+  if (lowerCategory.includes('fact') || lowerCategory.includes('fc'))
+    return 'fact-check';
   if (lowerCategory.includes('blog')) return 'blog';
-  if (lowerCategory.includes('explainer') || lowerCategory.includes('ex')) return 'explainer';
-  if (lowerCategory.includes('data') || lowerCategory.includes('sojo')) return 'data-sojo';
+  if (lowerCategory.includes('explainer') || lowerCategory.includes('ex'))
+    return 'explainer';
+  if (lowerCategory.includes('data') || lowerCategory.includes('sojo'))
+    return 'data-sojo';
   if (lowerCategory.includes('document')) return 'document';
   return 'fact-check'; // default fallback
 };
 
 // --- Shared sub-components ---
 
-const VerdictBadge: React.FC<{ verdict: Article['verdict'] }> = ({ verdict }) => {
+const VerdictBadge: React.FC<{ verdict: Article['verdict'] }> = ({
+  verdict,
+}) => {
   const bgColor =
     verdict === 'False'
       ? '#1B3A4B'
       : verdict === 'Misleading'
-        ? '#FF9900'
-        : verdict === 'True'
-          ? Colors.accent
-          : Colors.text.muted;
+      ? '#FF9900'
+      : verdict === 'True'
+      ? Colors.accent
+      : Colors.text.muted;
 
   return (
     <View style={[styles.verdictBadge, { backgroundColor: bgColor }]}>
-      <Typography variant="span" color={Colors.white} style={styles.verdictText}>
+      <Typography
+        variant="span"
+        color={Colors.white}
+        style={styles.verdictText}
+      >
         {verdict?.toUpperCase()}
       </Typography>
     </View>
@@ -77,7 +87,11 @@ const SectionHeader: React.FC<{
   titleColor?: string;
 }> = ({ title, onViewAll, light, titleColor }) => (
   <View style={styles.sectionHeader}>
-    <Typography variant="h3" color={light ? Colors.white : (titleColor || Colors.primary)} style={styles.sectionTitle}>
+    <Typography
+      variant="h3"
+      color={light ? Colors.white : titleColor || Colors.primary}
+      style={styles.sectionTitle}
+    >
       {title}
     </Typography>
     <TouchableOpacity
@@ -85,14 +99,23 @@ const SectionHeader: React.FC<{
       onPress={onViewAll}
       activeOpacity={0.7}
     >
-      <Typography variant="span" color={light ? Colors.primary : Colors.white} style={styles.viewAllText}>
+      <Typography
+        variant="span"
+        color={light ? Colors.primary : Colors.white}
+        style={styles.viewAllText}
+      >
         View All
       </Typography>
     </TouchableOpacity>
   </View>
 );
 
-const MetadataRow: React.FC<{ date: string; readTime: string; mutedColor?: string; source?: string }> = ({ date, readTime, mutedColor, source }) => {
+const MetadataRow: React.FC<{
+  date: string;
+  readTime: string;
+  mutedColor?: string;
+  source?: string;
+}> = ({ date, readTime, mutedColor, source }) => {
   const color = mutedColor || Colors.text.muted;
   return (
     <View style={styles.metadataRow}>
@@ -126,7 +149,17 @@ const FeaturedCard: React.FC<{
   bookmarked?: boolean;
   onBookmark?: () => void;
   mutedColor?: string;
-}> = ({ article, categoryLabel, categoryColor, onPress, cardStyle, titleColor, bookmarked, onBookmark, mutedColor }) => (
+}> = ({
+  article,
+  categoryLabel,
+  categoryColor,
+  onPress,
+  cardStyle,
+  titleColor,
+  bookmarked,
+  onBookmark,
+  mutedColor,
+}) => (
   <TouchableOpacity
     style={[styles.featuredCard, cardStyle]}
     onPress={() => onPress(article.id)}
@@ -135,7 +168,9 @@ const FeaturedCard: React.FC<{
     {article.imageUrl ? (
       <Image source={{ uri: article.imageUrl }} style={styles.featuredImage} />
     ) : (
-      <View style={[styles.featuredImage, { backgroundColor: article.imageColor }]} />
+      <View
+        style={[styles.featuredImage, { backgroundColor: article.imageColor }]}
+      />
     )}
     {article.verdict && (
       <View style={styles.verdictContainer}>
@@ -144,14 +179,34 @@ const FeaturedCard: React.FC<{
     )}
     <View style={styles.featuredContent}>
       <CategoryTag label={categoryLabel} color={categoryColor} />
-      <Typography variant="p" color={titleColor || Colors.primary} style={styles.featuredTitle}>
+      <Typography
+        variant="p"
+        color={titleColor || Colors.primary}
+        style={styles.featuredTitle}
+      >
         {article.title}
       </Typography>
       <View style={styles.listItemFooter}>
-        <MetadataRow date={article.date} readTime={article.readTime} source={article.source} />
+        <MetadataRow
+          date={article.date}
+          readTime={article.readTime}
+          source={article.source}
+        />
         {onBookmark && (
-          <TouchableOpacity onPress={(e) => { e.stopPropagation(); onBookmark(); }} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-            <Icon name={bookmarked ? 'bookmark' : 'bookmark-outline'} size={20} color={bookmarked ? Colors.accent : (mutedColor || Colors.text.muted)} />
+          <TouchableOpacity
+            onPress={e => {
+              e.stopPropagation();
+              onBookmark();
+            }}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          >
+            <Icon
+              name={bookmarked ? 'bookmark' : 'bookmark-outline'}
+              size={20}
+              color={
+                bookmarked ? Colors.accent : mutedColor || Colors.text.muted
+              }
+            />
           </TouchableOpacity>
         )}
       </View>
@@ -170,7 +225,17 @@ const ArticleListItem: React.FC<{
   mutedColor?: string;
   bookmarked?: boolean;
   onBookmark?: () => void;
-}> = ({ article, categoryLabel, categoryColor, onPress, cardStyle, titleColor, mutedColor, bookmarked, onBookmark }) => (
+}> = ({
+  article,
+  categoryLabel,
+  categoryColor,
+  onPress,
+  cardStyle,
+  titleColor,
+  mutedColor,
+  bookmarked,
+  onBookmark,
+}) => (
   <TouchableOpacity
     style={[styles.listItem, cardStyle]}
     onPress={() => onPress(article.id)}
@@ -179,7 +244,9 @@ const ArticleListItem: React.FC<{
     {article.imageUrl ? (
       <Image source={{ uri: article.imageUrl }} style={styles.thumbnail} />
     ) : (
-      <View style={[styles.thumbnail, { backgroundColor: article.imageColor }]} />
+      <View
+        style={[styles.thumbnail, { backgroundColor: article.imageColor }]}
+      />
     )}
     <View style={styles.listItemContent}>
       <View style={styles.tagsRow}>
@@ -205,9 +272,24 @@ const ArticleListItem: React.FC<{
         </Typography>
       )}
       <View style={styles.listItemFooter}>
-        <MetadataRow date={article.date} readTime={article.readTime} mutedColor={mutedColor} source={article.source} />
-        <TouchableOpacity onPress={(e) => { e.stopPropagation(); onBookmark?.(); }} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-          <Icon name={bookmarked ? 'bookmark' : 'bookmark-outline'} size={18} color={bookmarked ? Colors.accent : (mutedColor || Colors.text.muted)} />
+        <MetadataRow
+          date={article.date}
+          readTime={article.readTime}
+          mutedColor={mutedColor}
+          source={article.source}
+        />
+        <TouchableOpacity
+          onPress={e => {
+            e.stopPropagation();
+            onBookmark?.();
+          }}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        >
+          <Icon
+            name={bookmarked ? 'bookmark' : 'bookmark-outline'}
+            size={18}
+            color={bookmarked ? Colors.accent : mutedColor || Colors.text.muted}
+          />
         </TouchableOpacity>
       </View>
     </View>
@@ -230,7 +312,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [showSearchModal, setShowSearchModal] = React.useState(false);
   const { isBookmarked, toggleBookmark } = useBookmarks();
 
-  console.log('HomeView rendered with articles:', data.articles);
   const handleToggleBookmark = (article: Article, category: string) => {
     const bookmarkType = getBookmarkType(category);
     toggleBookmark({
@@ -258,18 +339,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
     return grouped;
   }, [data.articles]);
 
-  const openWhatsApp = () => {
-    const phone = '256726313565';
-    const message = 'Hello ClarityDesk, I would like to inquire about...';
-    const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
-    Linking.openURL(url);
-  };
-
   const cardBg = { backgroundColor: themeColors.background.primary };
   const borderColor = darkMode ? themeColors.background.tertiary : '#E0E0E0';
 
   return (
-    <View style={[styles.container, { backgroundColor: themeColors.background.secondary }]}>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: themeColors.background.secondary },
+      ]}
+    >
       {/* Search Bar - Fixed */}
       <View style={styles.searchSection}>
         <SearchBar
@@ -297,44 +376,57 @@ export const HomeView: React.FC<HomeViewProps> = ({
         ) : (
           <>
             {/* ===== ARTICLES BY CATEGORY ===== */}
-            {Object.entries(articlesByCategory).map(([category, articles], index) => (
-              <View key={category} style={index > 0 ? styles.categorySection : undefined}>
-                <SectionHeader
-                  title={category.toUpperCase()}
-                  onViewAll={onViewAll || actions.handleViewAll}
-                  titleColor={themeColors.text.primary}
-                />
-
-                {/* Featured article (first in category) */}
-                {articles.length > 0 && (
-                  <FeaturedCard
-                    article={articles[0]}
-                    categoryLabel={category}
-                    onPress={onArticlePress || actions.handleArticlePress}
-                    cardStyle={cardBg}
+            {Object.entries(articlesByCategory).map(
+              ([category, articles], index) => (
+                <View
+                  key={category}
+                  style={index > 0 ? styles.categorySection : undefined}
+                >
+                  <SectionHeader
+                    title={category.toUpperCase()}
+                    onViewAll={onViewAll || actions.handleViewAll}
                     titleColor={themeColors.text.primary}
-                    bookmarked={isBookmarked(articles[0].id, getBookmarkType(category))}
-                    onBookmark={() => handleToggleBookmark(articles[0], category)}
-                    mutedColor={themeColors.text.muted}
                   />
-                )}
 
-                {/* Rest of the articles in list format */}
-                {articles.slice(1).map(article => (
-                  <ArticleListItem
-                    key={article.id}
-                    article={article}
-                    categoryLabel={category}
-                    onPress={onArticlePress || actions.handleArticlePress}
-                    cardStyle={cardBg}
-                    titleColor={themeColors.text.primary}
-                    mutedColor={themeColors.text.muted}
-                    bookmarked={isBookmarked(article.id, getBookmarkType(category))}
-                    onBookmark={() => handleToggleBookmark(article, category)}
-                  />
-                ))}
-              </View>
-            ))}
+                  {/* Featured article (first in category) */}
+                  {articles.length > 0 && (
+                    <FeaturedCard
+                      article={articles[0]}
+                      categoryLabel={category}
+                      onPress={onArticlePress || actions.handleArticlePress}
+                      cardStyle={cardBg}
+                      titleColor={themeColors.text.primary}
+                      bookmarked={isBookmarked(
+                        articles[0].id,
+                        getBookmarkType(category),
+                      )}
+                      onBookmark={() =>
+                        handleToggleBookmark(articles[0], category)
+                      }
+                      mutedColor={themeColors.text.muted}
+                    />
+                  )}
+
+                  {/* Rest of the articles in list format */}
+                  {articles.slice(1).map(article => (
+                    <ArticleListItem
+                      key={article.id}
+                      article={article}
+                      categoryLabel={category}
+                      onPress={onArticlePress || actions.handleArticlePress}
+                      cardStyle={cardBg}
+                      titleColor={themeColors.text.primary}
+                      mutedColor={themeColors.text.muted}
+                      bookmarked={isBookmarked(
+                        article.id,
+                        getBookmarkType(category),
+                      )}
+                      onBookmark={() => handleToggleBookmark(article, category)}
+                    />
+                  ))}
+                </View>
+              ),
+            )}
 
             <Footer />
           </>
@@ -342,9 +434,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       </ScrollView>
 
       {/* WhatsApp FAB */}
-      <TouchableOpacity style={styles.fab} onPress={openWhatsApp} activeOpacity={0.8}>
-        <Icon name="logo-whatsapp" size={28} color={Colors.white} />
-      </TouchableOpacity>
+      <WhatsAppFAB style={styles.fab} />
 
       {/* Search Modal */}
       <SearchModal

@@ -34,10 +34,10 @@ export function useDataSojo(filterType: FilterType = 'all'): UseDataSojoResult {
     setError(null);
 
     try {
-      console.log('>>> DATA SOJO: Fetching all articles with filter:', filterType);
+  
       // Fetch ALL articles (same as FactChecksView does)
       const allArticles = await homeServiceRef.current.fetchArticlesWithCache(true);
-      console.log('>>> Total articles fetched:', allArticles.length);
+      
       
       // Apply filter based on filterType
       let filteredArticles: Article[];
@@ -69,7 +69,7 @@ export function useDataSojo(filterType: FilterType = 'all'): UseDataSojoResult {
       
       setArticles(filteredArticles);
     } catch (err) {
-      console.error('>>> ERROR fetching Data/Solution stories:', err);
+      console.error('Failed to fetch Data/Sojo stories:', err);
       setError('Failed to load articles');
       setArticles([]);
     } finally {

@@ -353,6 +353,8 @@ const GET_ELECTION_CANDIDATES_QUERY = `
         databaseId
         title
         uri
+        date
+        content
         featuredImage {
           node {
             sourceUrl
@@ -858,7 +860,6 @@ export const fetchRepositoryDocuments = async (): Promise<any[]> => {
     }
 
     const items = await response.json();
-    console.log('[fetchRepositoryDocuments] fetched:', Array.isArray(items) ? items.length : items);
     return Array.isArray(items) ? items : [];
   } catch (error) {
     console.error('[fetchRepositoryDocuments] fetch failed:', error);

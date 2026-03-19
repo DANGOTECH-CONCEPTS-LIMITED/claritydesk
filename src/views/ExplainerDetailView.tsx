@@ -12,15 +12,20 @@ import {
   Image,
   Share,
   Linking,
+  ActivityIndicator,
+  useWindowDimensions,
 } from 'react-native';
+import RenderHtml from 'react-native-render-html';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
 import { SearchBar } from '../components/SearchBar';
 import { SearchModal } from '../components/SearchModal';
 import { TagPills } from '../components/TagPills';
+import { WhatsAppFAB } from '../components/WhatsAppFAB';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 import { Footer } from '../components/Footer';
+import { fetchPostByNodeUri } from '../services';
 
 const HORIZONTAL_PADDING = 16;
 
@@ -30,151 +35,142 @@ type ExplainerArticle = {
   category: string;
   date: string;
   readTime: string;
-  imageUrl: string;
+  imageUrl?: string;
+  uri?: string;
+  source?: string;
+  excerpt?: string;
 };
 
-interface ExplainerDetail {
-  author: string;
-  tags: string[];
-  sections: { heading: string; body: string; bullets?: string[] }[];
-  postViews: number;
+interface PostDetail {
+  __typename?: string;
+  databaseId?: number;
+  title?: string;
+  uri?: string;
+  date?: string;
+  content?: string;
+  excerpt?: string;
+  featuredImage?: {
+    node?: {
+      sourceUrl?: string;
+      altText?: string;
+    };
+  };
+  author?: {
+    node?: {
+      name?: string;
+    };
+  };
+  categories?: {
+    nodes?: Array<{
+      name: string;
+      slug?: string;
+    }>;
+  };
 }
-
-const EXPLAINER_DETAILS: Record<string, ExplainerDetail> = {
-  '1': {
-    author: 'Sarah Nalubega',
-    tags: ['Economy', 'Inflation', 'Finance'],
-    sections: [
-      {
-        heading: 'Why It Matters',
-        body: 'Inflation affects every aspect of daily life, from the price of food to transportation costs. Understanding how it works helps citizens make better financial decisions.',
-      },
-      {
-        heading: 'Key Concepts',
-        body: 'Here are the core concepts to understand about inflation:',
-        bullets: [
-          'Consumer Price Index (CPI) - Measures average price changes over time',
-          'Demand-pull inflation - When demand exceeds supply',
-          'Cost-push inflation - When production costs rise',
-          'Monetary policy - How central banks control money supply',
-          'Real vs nominal wages - The difference inflation makes to your pay',
-        ],
-      },
-    ],
-    postViews: 1024,
-  },
-  '2': {
-    author: 'James Wilson',
-    tags: ['Elections', 'Misinformation', 'Verification'],
-    sections: [
-      {
-        heading: 'Why It Matters',
-        body: 'During election periods, misinformation spreads rapidly. Learning to verify information is crucial for making informed decisions.',
-      },
-      {
-        heading: 'Verification Steps',
-        body: '',
-        bullets: [
-          'Check the source - Is it credible and authoritative?',
-          'Cross-reference - Do multiple reliable sources confirm it?',
-          'Look for evidence - Are claims backed by data or documents?',
-          'Check the date - Is the information current and relevant?',
-          'Consult fact-checkers - What do established fact-checking organizations say?',
-        ],
-      },
-    ],
-    postViews: 456,
-  },
-  '3': {
-    author: 'David Okello',
-    tags: ['Civic Education', 'Community', 'Democracy'],
-    sections: [
-      {
-        heading: 'Why It Matters',
-        body: 'Civic engagement is the foundation of a healthy democracy. When citizens participate actively, communities become stronger and more resilient.',
-      },
-      {
-        heading: 'Ways to Get Involved',
-        body: '',
-        bullets: [
-          'Attend community meetings and town halls',
-          'Volunteer for local organizations',
-          'Stay informed about local policies and decisions',
-          'Exercise your right to vote in every election',
-          'Engage with elected representatives on issues that matter',
-        ],
-      },
-    ],
-    postViews: 312,
-  },
-};
-
-const SOCIAL_ICONS = [
-  { id: 'fb', icon: 'logo-facebook', color: '#1877F2' },
-  { id: 'tw', icon: 'logo-twitter', color: '#1DA1F2' },
-  { id: 'li', icon: 'logo-linkedin', color: '#0A66C2' },
-  { id: 'vk', icon: 'logo-vk', color: '#4C75A3' },
-  { id: 'wa', icon: 'logo-whatsapp', color: '#25D366' },
-];
-
-const RELATED_ARTICLES: ExplainerArticle[] = [
-  {
-    id: 'r1',
-    title: 'Election Commission Confirms New Voter Registration Dates',
-    category: 'EX Politics',
-    date: 'Jan 28, 2026',
-    readTime: '5 min read',
-    imageUrl: 'https://images.unsplash.com/photo-1573497491765-dccce02c3021?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 'r2',
-    title: 'Understanding Budget Allocations for Healthcare',
-    category: 'EX Health',
-    date: 'Jan 20, 2026',
-    readTime: '6 min read',
-    imageUrl: 'https://images.unsplash.com/photo-1520607162513-77705c0f0d4a?auto=format&fit=crop&w=800&q=80',
-  },
-];
 
 interface ExplainerDetailViewProps {
   article: ExplainerArticle;
   onBack: () => void;
 }
 
-export const ExplainerDetailView: React.FC<ExplainerDetailViewProps> = ({ article, onBack }) => {
-  const { colors: themeColors } = useTheme();
-  const [showSearchModal, setShowSearchModal] = React.useState(false);
+const stripHtml = (html: string | undefined): string => {
+  if (!html) return '';
+  return html.replace(/<[^>]*>/g, '').trim();
+};
 
-  const detail = EXPLAINER_DETAILS[article.id] || EXPLAINER_DETAILS['2'];
+const calculateReadTime = (
+  content: string | undefined,
+  excerpt: string | undefined,
+): string => {
+  const text = stripHtml(content) || stripHtml(excerpt);
+  const words = text ? text.split(/\s+/).length : 0;
+  return `${Math.max(1, Math.ceil(words / 200))} min read`;
+};
+
+const formatDate = (dateString?: string): string => {
+  if (!dateString) return 'Recent';
+  const date = new Date(dateString);
+  if (Number.isNaN(date.getTime())) return dateString;
+  return date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+};
+
+export const ExplainerDetailView: React.FC<ExplainerDetailViewProps> = ({
+  article,
+  onBack,
+}) => {
+  const { colors: themeColors } = useTheme();
+  const { width } = useWindowDimensions();
+  const [showSearchModal, setShowSearchModal] = React.useState(false);
+  const [postDetail, setPostDetail] = React.useState<PostDetail | null>(null);
+  const [loadingDetail, setLoadingDetail] = React.useState(false);
+
+  React.useEffect(() => {
+    let cancelled = false;
+
+    const loadDetail = async () => {
+      if (!article.uri) {
+        setPostDetail(null);
+        return;
+      }
+
+      setLoadingDetail(true);
+      try {
+        const data = await fetchPostByNodeUri(article.uri);
+        const post = data?.nodeByUri;
+        if (!cancelled && post?.__typename === 'Post') {
+          setPostDetail(post);
+        }
+      } catch (error) {
+        console.error('Failed to load explainer detail:', error);
+      } finally {
+        if (!cancelled) {
+          setLoadingDetail(false);
+        }
+      }
+    };
+
+    loadDetail();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [article.uri]);
+
+  const displayTitle = postDetail?.title || article.title;
+  const displayDate = formatDate(postDetail?.date || article.date);
+  const displayReadTime =
+    calculateReadTime(postDetail?.content, postDetail?.excerpt) ||
+    article.readTime;
+  const displayAuthor =
+    postDetail?.author?.node?.name || article.source || 'ClarityDesk';
+  const displayImageUrl =
+    postDetail?.featuredImage?.node?.sourceUrl || article.imageUrl;
+  const displayTags = postDetail?.categories?.nodes
+    ?.map(category => category.name)
+    .filter(Boolean) || [article.category || 'Explainers'];
+  const displayContent =
+    postDetail?.content || article.excerpt || '<p>No content available.</p>';
+  const displayCategory =
+    postDetail?.categories?.nodes?.[0]?.name ||
+    article.category ||
+    'Explainers';
 
   const handleShare = async () => {
-    const shareMessage = `${article.title}\n\nRead more on ClarityDesk\nhttps://claritydesk.com/explainers/${article.id}`;
+    const shareMessage = `${displayTitle}\n\nRead more on ClarityDesk`;
     await Share.share({
-      title: article.title,
+      title: displayTitle,
       message: shareMessage,
     });
-  };
-
-  const openWhatsApp = () => {
-    const phone = '256726313565';
-    const msg = 'Hello ClarityDesk, I would like to inquire about...';
-    const url = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
-    Linking.openURL(url);
   };
 
   const dynamicStyles = StyleSheet.create({
     container: {
       flex: 1,
       backgroundColor: themeColors.background.primary,
-    },
-    relatedCard: {
-      flexDirection: 'row',
-      backgroundColor: themeColors.background.secondary,
-      borderRadius: 12,
-      overflow: 'hidden',
-      borderWidth: 0.5,
-      borderColor: themeColors.background.tertiary,
-      marginBottom: 12,
     },
     fab: {
       position: 'absolute',
@@ -196,7 +192,6 @@ export const ExplainerDetailView: React.FC<ExplainerDetailViewProps> = ({ articl
 
   return (
     <View style={dynamicStyles.container}>
-      {/* Search Bar */}
       <View style={styles.searchSection}>
         <SearchBar
           onPress={() => setShowSearchModal(true)}
@@ -204,20 +199,40 @@ export const ExplainerDetailView: React.FC<ExplainerDetailViewProps> = ({ articl
         />
       </View>
 
-      {/* Back Row + Actions */}
-      <View style={[styles.actionBar, { backgroundColor: themeColors.background.primary }]}>
-        <TouchableOpacity onPress={onBack} activeOpacity={0.7} style={styles.backRow}>
+      <View
+        style={[
+          styles.actionBar,
+          { backgroundColor: themeColors.background.primary },
+        ]}
+      >
+        <TouchableOpacity
+          onPress={onBack}
+          activeOpacity={0.7}
+          style={styles.backRow}
+        >
           <Icon name="arrow-back" size={22} color={themeColors.text.primary} />
-          <Typography variant="p" color={themeColors.text.primary} style={styles.backText}>
+          <Typography
+            variant="p"
+            color={themeColors.text.primary}
+            style={styles.backText}
+          >
             Back
           </Typography>
         </TouchableOpacity>
         <View style={styles.actionIcons}>
           <TouchableOpacity onPress={handleShare} activeOpacity={0.7}>
-            <Icon name="share-social-outline" size={22} color={themeColors.text.primary} />
+            <Icon
+              name="share-social-outline"
+              size={22}
+              color={themeColors.text.primary}
+            />
           </TouchableOpacity>
           <TouchableOpacity activeOpacity={0.7}>
-            <Icon name="bookmark-outline" size={22} color={themeColors.text.primary} />
+            <Icon
+              name="bookmark-outline"
+              size={22}
+              color={themeColors.text.primary}
+            />
           </TouchableOpacity>
         </View>
       </View>
@@ -229,116 +244,89 @@ export const ExplainerDetailView: React.FC<ExplainerDetailViewProps> = ({ articl
       >
         <View style={styles.thinDivider} />
 
-        {/* Category Tag */}
         <View style={styles.articleHeader}>
           <View style={styles.categoryTag}>
-            <Typography variant="span" color={Colors.white} style={styles.categoryText}>
-              Explainers
+            <Typography
+              variant="span"
+              color={Colors.white}
+              style={styles.categoryText}
+            >
+              {displayCategory}
             </Typography>
           </View>
 
-          {/* Title */}
-          <Typography variant="h2" color={themeColors.text.primary} style={styles.articleTitle}>
-            {article.title}
+          <Typography
+            variant="h2"
+            color={themeColors.text.primary}
+            style={styles.articleTitle}
+          >
+            {displayTitle}
           </Typography>
 
-          {/* Author & Meta */}
           <View style={styles.metaRow}>
-            <Typography variant="span" color={themeColors.text.muted} style={styles.metaText}>
-              By {detail.author}
+            <Typography
+              variant="span"
+              color={themeColors.text.muted}
+              style={styles.metaText}
+            >
+              By {displayAuthor}
             </Typography>
-            <Typography variant="span" color={themeColors.text.muted} style={styles.metaText}>
-              {article.date}
+            <Typography
+              variant="span"
+              color={themeColors.text.muted}
+              style={styles.metaText}
+            >
+              {displayDate}
             </Typography>
             <View style={styles.readTimeChip}>
-              <Icon name="time-outline" size={13} color={themeColors.text.muted} />
-              <Typography variant="span" color={themeColors.text.muted} style={styles.metaText}>
-                {article.readTime}
+              <Icon
+                name="time-outline"
+                size={13}
+                color={themeColors.text.muted}
+              />
+              <Typography
+                variant="span"
+                color={themeColors.text.muted}
+                style={styles.metaText}
+              >
+                {displayReadTime}
               </Typography>
             </View>
           </View>
         </View>
 
-        {/* Hero Image */}
-        <Image source={{ uri: article.imageUrl }} style={styles.heroImage} />
+        {displayImageUrl ? (
+          <Image source={{ uri: displayImageUrl }} style={styles.heroImage} />
+        ) : null}
 
-        {/* Tags */}
-        <TagPills tags={detail.tags} />
+        <TagPills tags={displayTags} />
 
-        {/* Content Sections */}
-        {detail.sections.map((section, idx) => (
-          <View key={idx} style={styles.bodySection}>
-            <Typography variant="h3" color={themeColors.text.primary} style={styles.sectionHeading}>
-              {section.heading}
-            </Typography>
-            {section.body ? (
-              <Typography variant="p" color={themeColors.text.primary} style={styles.bodyText}>
-                {section.body}
-              </Typography>
-            ) : null}
-            {section.bullets?.map((item, i) => (
-              <Typography key={i} variant="p" color={themeColors.text.primary} style={styles.bodyText}>
-                {item}
-              </Typography>
-            ))}
+        {loadingDetail ? (
+          <ActivityIndicator
+            size="small"
+            color={Colors.accent}
+            style={styles.loader}
+          />
+        ) : (
+          <View style={styles.bodySection}>
+            <RenderHtml
+              contentWidth={width - HORIZONTAL_PADDING * 2}
+              source={{ html: displayContent }}
+              baseStyle={{
+                color: themeColors.text.primary,
+                fontSize: 16,
+                lineHeight: 26,
+              }}
+            />
           </View>
-        ))}
-
-        {/* Post Views */}
-        <View style={styles.postViewsRow}>
-          <Icon name="bar-chart-outline" size={18} color={themeColors.text.muted} />
-          <Typography variant="span" color={themeColors.text.muted} style={styles.postViewsText}>
-            Post Views: {detail.postViews.toLocaleString()}
-          </Typography>
-        </View>
-
-        {/* Social Share Icons */}
-        {/* <View style={styles.socialRow}>
-          {SOCIAL_ICONS.map(s => (
-            <TouchableOpacity key={s.id} style={[styles.socialCircle, { backgroundColor: s.color }]} activeOpacity={0.7}>
-              <Icon name={s.icon} size={20} color={Colors.white} />
-            </TouchableOpacity>
-          ))}
-        </View> */}
+        )}
 
         <View style={styles.thinDivider} />
-
-        {/* Related Articles */}
-        <View style={styles.relatedSection}>
-          <Typography variant="h3" color={themeColors.text.primary} style={styles.relatedTitle}>
-            Related Articles
-          </Typography>
-
-          {RELATED_ARTICLES.map(ra => (
-            <View key={ra.id} style={dynamicStyles.relatedCard}>
-              <Image source={{ uri: ra.imageUrl }} style={styles.relatedImage} />
-              <View style={styles.relatedContent}>
-                <View style={styles.relatedTag}>
-                  <Typography variant="span" color={Colors.white} style={styles.relatedTagText}>
-                    {ra.category}
-                  </Typography>
-                </View>
-                <Typography
-                  variant="p"
-                  color={themeColors.text.primary}
-                  style={styles.relatedCardTitle}
-                  numberOfLines={2}
-                >
-                  {ra.title}
-                </Typography>
-              </View>
-            </View>
-          ))}
-        </View>
         <Footer />
       </ScrollView>
 
-      {/* WhatsApp FAB */}
-      <TouchableOpacity style={dynamicStyles.fab} onPress={openWhatsApp} activeOpacity={0.8}>
-        <Icon name="logo-whatsapp" size={28} color={Colors.white} />
-      </TouchableOpacity>
+      <WhatsAppFAB style={dynamicStyles.fab} />
 
-      {/* Search Modal */}
       <SearchModal
         visible={showSearchModal}
         onClose={() => setShowSearchModal(false)}
@@ -431,74 +419,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: HORIZONTAL_PADDING,
     marginBottom: 16,
   },
-  sectionHeading: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 8,
-  },
-  bodyText: {
-    fontSize: 16,
-    lineHeight: 26,
-    marginBottom: 4,
-  },
-  postViewsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: HORIZONTAL_PADDING,
-    marginTop: 16,
-    marginBottom: 16,
-  },
-  postViewsText: {
-    fontSize: 14,
-  },
-  socialRow: {
-    flexDirection: 'row',
-    gap: 12,
-    paddingHorizontal: HORIZONTAL_PADDING,
-    marginBottom: 24,
-  },
-  socialCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  relatedSection: {
-    paddingHorizontal: HORIZONTAL_PADDING,
-    paddingTop: 24,
-    paddingBottom: 16,
-  },
-  relatedTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    marginBottom: 16,
-  },
-  relatedImage: {
-    width: 110,
-    height: 100,
-  },
-  relatedContent: {
-    flex: 1,
-    padding: 12,
-    justifyContent: 'center',
-    gap: 6,
-  },
-  relatedTag: {
-    alignSelf: 'flex-start',
-    backgroundColor: Colors.primary,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 5,
-  },
-  relatedTagText: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  relatedCardTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    lineHeight: 20,
+  loader: {
+    marginVertical: 24,
   },
 });

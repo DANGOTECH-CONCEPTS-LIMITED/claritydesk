@@ -20,6 +20,7 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
 import { SearchModal } from '../components/SearchModal';
 import { Footer } from '../components/Footer';
+import { WhatsAppFAB } from '../components/WhatsAppFAB';
 import { Colors, DarkColors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 import { useElections } from '../hooks';
@@ -40,6 +41,34 @@ interface TimeRemaining {
   minutes: number;
   seconds: number;
 }
+
+const normalizeTaxonomyValue = (value?: string) =>
+  (value || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+const isFactCheckPost = (post: any) => {
+  const tagValues = (post.tags?.nodes || []).flatMap((tag: any) => [
+    normalizeTaxonomyValue(tag.slug),
+    normalizeTaxonomyValue(tag.name),
+  ]);
+  const categoryValues = (post.categories?.nodes || []).flatMap(
+    (category: any) => [
+      normalizeTaxonomyValue(category.slug),
+      normalizeTaxonomyValue(category.name),
+    ],
+  );
+
+  const values = [...tagValues, ...categoryValues];
+
+  return values.some(
+    value =>
+      value.includes('fact check') ||
+      value.includes('factcheck') ||
+      value.startsWith('fc '),
+  );
+};
 
 const getTimeRemaining = (): TimeRemaining => {
   // Get current time in South Sudan (UTC+1)
@@ -65,7 +94,7 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({
 }) => {
   const { colors, darkMode } = useTheme();
   const [showSearchModal, setShowSearchModal] = React.useState(false);
-  const [activeTab, setActiveTab] = React.useState<TabName>('Announcements');
+  const [activeTab, setActiveTab] = React.useState<TabName>('Fact-Checks');
   const [timeRemaining, setTimeRemaining] = React.useState<TimeRemaining>(
     getTimeRemaining(),
   );
@@ -148,22 +177,12 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({
 
   // Fetch election posts (announcements, candidates)
   const { data, actions } = useElections();
-  const { electionAnnouncements, announcements, candidates, loading, error } =
+  const { electionAnnouncements, candidates, announcements, loading, error } =
     data;
 
-  // Filter posts by tags for different tabs
-  const factChecks = electionAnnouncements.filter(post =>
-    post.tags?.nodes?.some(
-      (tag: any) => tag.slug === 'fact-check' || tag.slug === 'factcheck',
-    ),
-  );
+  // Split election posts: fact-checks vs regular announcements
+  const factChecks = electionAnnouncements.filter(isFactCheckPost);
   const regularAnnouncements = announcements;
-  const openWhatsApp = () => {
-    const phone = '256726313565';
-    const message = 'Hello ClarityDesk, I would like to inquire about...';
-    const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
-    Linking.openURL(url);
-  };
 
   // Format date
   const formatDate = (dateString?: string) => {
@@ -189,7 +208,7 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({
       const party =
         post.categories?.nodes?.[0]?.name ||
         post.tags?.nodes?.find((tag: any) => tag.slug !== 'results')?.name ||
-        '';
+        'Party not listed';
 
       const imageUrl = post.featuredImage?.node?.sourceUrl || null;
       const id = (post as any).databaseId || post.id || index;
@@ -795,13 +814,7 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({
       </ScrollView>
 
       {/* WhatsApp FAB */}
-      <TouchableOpacity
-        style={dynamicStyles.fab}
-        onPress={openWhatsApp}
-        activeOpacity={0.8}
-      >
-        <Icon name="logo-whatsapp" size={28} color={colors.white} />
-      </TouchableOpacity>
+      <WhatsAppFAB style={dynamicStyles.fab} iconColor={colors.white} />
 
       {/* Search Modal */}
       <SearchModal

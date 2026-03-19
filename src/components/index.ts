@@ -14,6 +14,7 @@ export { ChatModal } from './ChatModal';
 export { FilterChips } from './FilterChips';
 export { SearchBar } from './SearchBar';
 export { SearchModal } from './SearchModal';
+export { WhatsAppFAB } from './WhatsAppFAB';
 export type { TabName } from './BottomNavbar';
 export type { Notification } from './NotificationDrawer';
 export { TipOfTheDayModal } from './TipOfTheDayModal';

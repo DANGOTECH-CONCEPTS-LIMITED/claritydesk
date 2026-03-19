@@ -141,6 +141,24 @@ export const deleteSavedDocument = async (id: string): Promise<void> => {
   await AsyncStorage.setItem(OFFLINE_DOCS_KEY, JSON.stringify(updated));
 };
 
+/** Returns true when the saved file still exists on disk */
+export const savedDocumentExists = async (localPath: string): Promise<boolean> => {
+  if (!RNFS) {
+    return false;
+  }
+
+  try {
+    return await RNFS.exists(localPath);
+  } catch {
+    return false;
+  }
+};
+
 /** Returns `file://` URI suitable for WebView / Linking from a local path */
-export const localPathToUri = (localPath: string): string =>
-  `file://${localPath}`;
+export const localPathToUri = (localPath: string): string => {
+  if (!localPath) {
+    return '';
+  }
+
+  return localPath.startsWith('file://') ? localPath : `file://${localPath}`;
+};
