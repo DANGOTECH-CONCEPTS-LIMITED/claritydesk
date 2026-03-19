@@ -274,6 +274,27 @@ const GET_ELECTION_ANNOUNCEMENTS_QUERY = `
   }
 `;
 
+// Query to get latest announcements category posts
+const GET_ANNOUNCEMENTS_QUERY = `
+  query Announcements {
+    posts(first: 10, where: { categoryName: "announcements" }) {
+      nodes {
+        databaseId
+        title
+        uri
+        date
+        excerpt
+        featuredImage {
+          node {
+            sourceUrl
+            altText
+          }
+        }
+      }
+    }
+  }
+`;
+
 // Query to get election results (can be filtered by tags)
 const GET_ELECTION_RESULTS_QUERY = `
   query GetElectionResults($after: String, $tag: String) {
@@ -326,42 +347,16 @@ const GET_ELECTION_RESULTS_QUERY = `
 
 // Query to get election candidate results
 const GET_ELECTION_CANDIDATES_QUERY = `
-  query GetElectionCandidates($after: String) {
-    posts(
-      first: 50, 
-      after: $after, 
-      where: { 
-        categoryName: "election-results"
-      }
-    ) {
+  query ElectionResults($after: String) {
+    electionCandidates(first: 20, after: $after) {
       nodes {
-        id
+        databaseId
         title
         uri
-        excerpt
-        date
-        content
-        categories {
-          nodes {
-            name
-            slug
-          }
-        }
-        tags {
-          nodes {
-            name
-            slug
-          }
-        }
         featuredImage {
           node {
             sourceUrl
             altText
-          }
-        }
-        author {
-          node {
-            name
           }
         }
       }
@@ -672,6 +667,20 @@ export const fetchAllElectionAnnouncements = async (): Promise<GraphQLPost[]> =>
 };
 
 /**
+ * Fetch latest announcements posts from announcements category
+ * @returns Promise with announcements posts data
+ */
+export const fetchAnnouncements = async (): Promise<any> => {
+  try {
+    const data = await executeGraphQL(GET_ANNOUNCEMENTS_QUERY);
+    return data;
+  } catch (error) {
+    console.error('Error fetching announcements:', error);
+    throw error;
+  }
+};
+
+/**
  * Fetch election results
  * @param after - Cursor for pagination
  * @param tag - Optional tag filter (e.g., "results", "preliminary", "final")
@@ -750,10 +759,10 @@ export const fetchAllElectionCandidates = async (): Promise<GraphQLPost[]> => {
   try {
     while (hasNextPage) {
       const response = await fetchElectionCandidates(endCursor);
-      if (response?.posts?.nodes) {
-        allPosts = [...allPosts, ...response.posts.nodes];
-        hasNextPage = response.posts.pageInfo?.hasNextPage || false;
-        endCursor = response.posts.pageInfo?.endCursor || null;
+      if (response?.electionCandidates?.nodes) {
+        allPosts = [...allPosts, ...response.electionCandidates.nodes];
+        hasNextPage = response.electionCandidates.pageInfo?.hasNextPage || false;
+        endCursor = response.electionCandidates.pageInfo?.endCursor || null;
       } else {
         hasNextPage = false;
       }

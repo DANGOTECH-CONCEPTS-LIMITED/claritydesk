@@ -5,12 +5,14 @@
 
 import { useState, useEffect } from 'react';
 import { 
+  fetchAnnouncements,
   fetchAllElectionAnnouncements, 
   fetchAllElectionCandidates,
   type GraphQLPost 
 } from '../services';
 
 interface ElectionsData {
+  electionAnnouncements: GraphQLPost[];
   announcements: GraphQLPost[];
   candidates: GraphQLPost[];
   loading: boolean;
@@ -25,6 +27,7 @@ interface ElectionsActions {
 }
 
 export const useElections = () => {
+  const [electionAnnouncements, setElectionAnnouncements] = useState<GraphQLPost[]>([]);
   const [announcements, setAnnouncements] = useState<GraphQLPost[]>([]);
   const [candidates, setCandidates] = useState<GraphQLPost[]>([]);
   const [loading, setLoading] = useState(false);
@@ -34,11 +37,11 @@ export const useElections = () => {
     setLoading(true);
     setError(null);
     try {
-      const posts = await fetchAllElectionAnnouncements();
-      setAnnouncements(posts);
+      const response = await fetchAnnouncements();
+      setAnnouncements(response?.posts?.nodes || []);
     } catch (err) {
-      console.error('Failed to load election announcements:', err);
-      setError('Failed to load election announcements');
+      console.error('Failed to load announcements:', err);
+      setError('Failed to load announcements');
     } finally {
       setLoading(false);
     }
@@ -62,11 +65,13 @@ export const useElections = () => {
     setLoading(true);
     setError(null);
     try {
-      const [announcementsPosts, candidatesPosts] = await Promise.all([
+      const [announcementsResponse, electionAnnouncementsPosts, candidatesPosts] = await Promise.all([
+        fetchAnnouncements(),
         fetchAllElectionAnnouncements(),
         fetchAllElectionCandidates(),
       ]);
-      setAnnouncements(announcementsPosts);
+      setAnnouncements(announcementsResponse?.posts?.nodes || []);
+      setElectionAnnouncements(electionAnnouncementsPosts);
       setCandidates(candidatesPosts);
     } catch (err) {
       console.error('Failed to refresh election data:', err);
@@ -86,6 +91,7 @@ export const useElections = () => {
   }, []);
 
   const data: ElectionsData = {
+    electionAnnouncements,
     announcements,
     candidates,
     loading,

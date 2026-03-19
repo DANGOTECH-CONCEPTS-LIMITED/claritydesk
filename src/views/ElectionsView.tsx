@@ -148,14 +148,14 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({
 
   // Fetch election posts (announcements, candidates)
   const { data, actions } = useElections();
-  const { announcements, candidates, loading, error } = data;
+  const { electionAnnouncements, announcements, candidates, loading, error } =
+    data;
 
   // Filter posts by tags for different tabs
-  const factChecks = announcements.filter(
-    post =>
-      !post.tags?.nodes?.some(
-        (tag: any) => tag.slug === 'fact-check' || tag.slug === 'factcheck',
-      ),
+  const factChecks = electionAnnouncements.filter(post =>
+    post.tags?.nodes?.some(
+      (tag: any) => tag.slug === 'fact-check' || tag.slug === 'factcheck',
+    ),
   );
   const regularAnnouncements = announcements;
   const openWhatsApp = () => {
@@ -178,10 +178,8 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({
 
   // Parse candidate results from posts
   const parseCandidateResults = () => {
-    // Extract candidate data from election-results posts
-    // Each post represents a candidate with vote information in the content/custom fields
     return candidates.map((post, index) => {
-      // Extract vote count from excerpt or content (format: "100 votes")
+      // Extract vote count from excerpt or content if present
       const voteMatch =
         post.excerpt?.match(/(\d+)\s*votes?/i) ||
         post.content?.match(/(\d+)\s*votes?/i);
@@ -191,17 +189,17 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({
       const party =
         post.categories?.nodes?.[0]?.name ||
         post.tags?.nodes?.find((tag: any) => tag.slug !== 'results')?.name ||
-        `Party ${index + 1}`;
+        '';
 
-      // Extract featured image
       const imageUrl = post.featuredImage?.node?.sourceUrl || null;
+      const id = (post as any).databaseId || post.id || index;
 
       return {
-        id: post.id || index,
+        id,
         candidate: post.title || `Candidate ${index + 1}`,
         party,
         votes,
-        percentage: 0, // Will be calculated after getting total
+        percentage: 0,
         imageUrl,
       };
     });
@@ -327,7 +325,7 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({
 
     return (
       <TouchableOpacity
-        key={post.id || index}
+        key={(post as any).databaseId || post.id || index}
         style={[
           styles.postCard,
           { backgroundColor: colors.background.secondary },

@@ -18,7 +18,7 @@ import { SearchBar } from '../components/SearchBar';
 import { Footer } from '../components/Footer';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
-import { fetchRepositoryDocuments } from '../services/GraphQLService';
+import { fetchRepositoryDocuments } from '../services';
 
 interface DocumentsViewProps {
   onBack?: () => void;
@@ -324,7 +324,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
         const pages = await fetchRepositoryDocuments();
         console.log('DocumentsView: Raw pages fetched:', pages.length);
         if (!cancelled) {
-          const mapped = pages.flatMap(item => {
+          const mapped = pages.flatMap((item: any) => {
             try {
               return [mapRestDocToDocument(item)];
             } catch (error) {

@@ -26,10 +26,7 @@ import { SearchModal } from '../components/SearchModal';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 import { Footer } from '../components/Footer';
-import {
-  fetchRepositoryDetail,
-  fetchDocumentFileUrl,
-} from '../services/GraphQLService';
+import { fetchRepositoryDetail, fetchDocumentFileUrl } from '../services';
 import {
   downloadDocument,
   getSavedDocument,
