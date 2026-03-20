@@ -50,7 +50,9 @@ const executeGraphQL = async <T>(query: string, variables?: any): Promise<T> => 
 
 // GraphQL Types
 export interface GraphQLPost {
+  __typename?: string;
   id?: string;
+  databaseId?: number;
   title: string;
   uri: string;
   excerpt?: string;
@@ -88,6 +90,12 @@ export interface GraphQLPostsResponse {
       hasNextPage: boolean;
       endCursor: string | null;
     };
+  };
+}
+
+export interface GraphQLAnnouncementsResponse {
+  announcements: {
+    nodes: GraphQLPost[];
   };
 }
 
@@ -195,6 +203,13 @@ const GET_POST_BY_NODE_URI_QUERY = `
           }
         }
       }
+      ... on Announcement {
+        databaseId
+        title
+        uri
+        date
+        content
+      }
     }
   }
 `;
@@ -276,20 +291,13 @@ const GET_ELECTION_ANNOUNCEMENTS_QUERY = `
 
 // Query to get latest announcements category posts
 const GET_ANNOUNCEMENTS_QUERY = `
-  query Announcements {
-    posts(first: 10, where: { categoryName: "announcements" }) {
+  query AnnouncementList {
+    announcements(first: 10) {
       nodes {
         databaseId
         title
         uri
         date
-        excerpt
-        featuredImage {
-          node {
-            sourceUrl
-            altText
-          }
-        }
       }
     }
   }
@@ -562,10 +570,10 @@ export const fetchGraphQLPostByUri = async (uri: string): Promise<any> => {
 };
 
 /**
- * Fetch full post details by URI using nodeByUri query
- * Returns complete post data including content, tags, modified date and altText
- * @param uri - Post URI slug (e.g., "/post-title/")
- * @returns Promise with nodeByUri data ({ nodeByUri: { __typename, ...Post } })
+ * Fetch full content details by URI using nodeByUri query.
+ * Supports both Post and Announcement nodes.
+ * @param uri - Content URI slug (e.g., "/post-title/" or "/announcements/example/")
+ * @returns Promise with nodeByUri data ({ nodeByUri: { __typename, ...node } })
  */
 export const fetchPostByNodeUri = async (uri: string): Promise<any> => {
   try {
@@ -672,9 +680,9 @@ export const fetchAllElectionAnnouncements = async (): Promise<GraphQLPost[]> =>
  * Fetch latest announcements posts from announcements category
  * @returns Promise with announcements posts data
  */
-export const fetchAnnouncements = async (): Promise<any> => {
+export const fetchAnnouncements = async (): Promise<GraphQLAnnouncementsResponse> => {
   try {
-    const data = await executeGraphQL(GET_ANNOUNCEMENTS_QUERY);
+    const data = await executeGraphQL<GraphQLAnnouncementsResponse>(GET_ANNOUNCEMENTS_QUERY);
     return data;
   } catch (error) {
     console.error('Error fetching announcements:', error);

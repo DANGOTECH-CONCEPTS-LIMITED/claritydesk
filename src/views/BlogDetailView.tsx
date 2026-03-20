@@ -10,7 +10,6 @@ import {
   ScrollView,
   TouchableOpacity,
   Image,
-  Linking,
   Share,
   ActivityIndicator,
   useWindowDimensions,
@@ -23,8 +22,14 @@ import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 import { Footer } from '../components/Footer';
 import { fetchPostByNodeUri } from '../services';
+import { useBookmarks } from '../hooks/useBookmarks';
 
 const HORIZONTAL_PADDING = 16;
+
+const stripHtml = (html: string | undefined): string => {
+  if (!html) return '';
+  return html.replace(/<[^>]*>/g, '').trim();
+};
 
 interface BlogPost {
   id: string;
@@ -86,9 +91,9 @@ export const BlogDetailView: React.FC<BlogDetailViewProps> = ({
 }) => {
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
-  const [liked, setLiked] = React.useState(false);
   const [postDetail, setPostDetail] = React.useState<PostDetail | null>(null);
   const [loadingDetail, setLoadingDetail] = React.useState(false);
+  const { isBookmarked, toggleBookmark } = useBookmarks();
 
   React.useEffect(() => {
     let cancelled = false;
@@ -103,7 +108,11 @@ export const BlogDetailView: React.FC<BlogDetailViewProps> = ({
       try {
         const data = await fetchPostByNodeUri(post.uri);
         const detail = data?.nodeByUri;
-        if (!cancelled && detail?.__typename === 'Post') {
+        if (
+          !cancelled &&
+          (detail?.__typename === 'Post' ||
+            detail?.__typename === 'Announcement')
+        ) {
           setPostDetail(detail);
         }
       } catch (error) {
@@ -130,20 +139,51 @@ export const BlogDetailView: React.FC<BlogDetailViewProps> = ({
     post.imageUrl ||
     post.featuredImage?.node?.sourceUrl;
   const displayContent = postDetail?.content || post.content || post.excerpt;
-  const displayCategory =
-    postDetail?.categories?.nodes?.[0]?.name ||
-    post.categories?.nodes?.[0]?.name ||
-    'Blog';
+  const isAnnouncement =
+    postDetail?.__typename === 'Announcement' ||
+    post.uri?.includes('/announcements/') ||
+    postDetail?.uri?.includes('/announcements/');
+  const detailUri = postDetail?.uri || post.uri;
+  const shareUrl = detailUri
+    ? `https://claritydesk.org${detailUri}`
+    : undefined;
+  const bookmarkId = String(
+    postDetail?.databaseId || post.id || detailUri || displayTitle,
+  );
+  const displayCategory = isAnnouncement
+    ? 'Announcement'
+    : postDetail?.categories?.nodes?.[0]?.name ||
+      post.categories?.nodes?.[0]?.name ||
+      'Blog';
 
   const handleShare = async () => {
     try {
+      const shareMessage = shareUrl
+        ? `${displayTitle}\n\nRead more on ClarityDesk\n${shareUrl}`
+        : `${displayTitle}\n\nRead more on ClarityDesk`;
+
       await Share.share({
         title: displayTitle,
-        message: `${displayTitle}\n\nRead on ClarityDesk`,
+        message: shareMessage,
+        url: shareUrl,
       });
     } catch {
       // User cancelled
     }
+  };
+
+  const handleToggleBookmark = async () => {
+    await toggleBookmark({
+      id: bookmarkId,
+      uri: detailUri,
+      type: 'blog',
+      title: displayTitle,
+      category: displayCategory,
+      date: bookmarkDate,
+      imageUrl: displayImageUrl,
+      excerpt: stripHtml(postDetail?.excerpt || post.excerpt || displayContent),
+      source: displayAuthor,
+    });
   };
 
   const formatDate = (dateString?: string) => {
@@ -156,6 +196,8 @@ export const BlogDetailView: React.FC<BlogDetailViewProps> = ({
       year: 'numeric',
     });
   };
+
+  const bookmarkDate = formatDate(displayDate);
 
   return (
     <View
@@ -182,26 +224,40 @@ export const BlogDetailView: React.FC<BlogDetailViewProps> = ({
             Back
           </Typography>
         </TouchableOpacity>
-        <View style={styles.actionIcons}>
-          <TouchableOpacity
-            onPress={handleShare}
-            activeOpacity={0.7}
-            style={styles.iconBtn}
-          >
-            <Icon
-              name="share-social-outline"
-              size={22}
-              color={colors.text.primary}
-            />
-          </TouchableOpacity>
-          <TouchableOpacity activeOpacity={0.7} style={styles.iconBtn}>
-            <Icon
-              name="bookmark-outline"
-              size={22}
-              color={colors.text.primary}
-            />
-          </TouchableOpacity>
-        </View>
+        {!isAnnouncement ? (
+          <View style={styles.actionIcons}>
+            <TouchableOpacity
+              onPress={handleShare}
+              activeOpacity={0.7}
+              style={styles.iconBtn}
+            >
+              <Icon
+                name="share-social-outline"
+                size={22}
+                color={colors.text.primary}
+              />
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={handleToggleBookmark}
+              activeOpacity={0.7}
+              style={styles.iconBtn}
+            >
+              <Icon
+                name={
+                  isBookmarked(bookmarkId, 'blog')
+                    ? 'bookmark'
+                    : 'bookmark-outline'
+                }
+                size={22}
+                color={
+                  isBookmarked(bookmarkId, 'blog')
+                    ? Colors.accent
+                    : colors.text.primary
+                }
+              />
+            </TouchableOpacity>
+          </View>
+        ) : null}
       </View>
 
       <ScrollView

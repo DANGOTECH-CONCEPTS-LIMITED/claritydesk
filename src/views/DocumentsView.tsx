@@ -20,11 +20,16 @@ import { WhatsAppFAB } from '../components/WhatsAppFAB';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 import { fetchRepositoryDocuments } from '../services';
-import { getFromCache, saveToCache, CACHE_KEYS } from '../services/CacheService';
+import {
+  getFromCache,
+  saveToCache,
+  CACHE_KEYS,
+} from '../services/CacheService';
 
 interface DocumentsViewProps {
   onBack?: () => void;
   onDocumentPress?: (document: DocumentItem) => void;
+  initialFilter?: FilterOption['key'];
 }
 
 type DocumentCategory =
@@ -311,12 +316,18 @@ const DocumentCard: React.FC<{
 
 export const DocumentsView: React.FC<DocumentsViewProps> = ({
   onDocumentPress,
+  initialFilter = 'all',
 }) => {
   const { colors } = useTheme();
-  const [activeFilter, setActiveFilter] = useState<FilterOption['key']>('all');
+  const [activeFilter, setActiveFilter] =
+    useState<FilterOption['key']>(initialFilter);
   const [searchQuery, setSearchQuery] = useState('');
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    setActiveFilter(initialFilter);
+  }, [initialFilter]);
 
   useEffect(() => {
     let cancelled = false;
@@ -326,7 +337,11 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
       const cachedRaw = await getFromCache<any[]>(CACHE_KEYS.DOCUMENTS);
       if (cachedRaw && cachedRaw.length > 0 && !cancelled) {
         const mapped = cachedRaw.flatMap((item: any) => {
-          try { return [mapRestDocToDocument(item)]; } catch { return []; }
+          try {
+            return [mapRestDocToDocument(item)];
+          } catch {
+            return [];
+          }
         });
         setDocuments(mapped);
         setLoading(false);

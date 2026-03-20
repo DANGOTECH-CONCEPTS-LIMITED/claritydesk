@@ -338,9 +338,24 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({
   };
 
   // Render a post card
-  const renderPostCard = (post: any, index: number) => {
+  const renderPostCard = (
+    post: any,
+    index: number,
+    options?: {
+      showImage?: boolean;
+      showTags?: boolean;
+      showExcerpt?: boolean;
+      showAuthor?: boolean;
+    },
+  ) => {
     const tags = post.tags?.nodes || [];
-    const categories = post.categories?.nodes || [];
+    const showImage = options?.showImage ?? true;
+    const showTags = options?.showTags ?? true;
+    const showExcerpt = options?.showExcerpt ?? true;
+    const showAuthor = options?.showAuthor ?? true;
+    const hasMeta = Boolean(
+      post.date || (showAuthor && post.author?.node?.name),
+    );
 
     return (
       <TouchableOpacity
@@ -356,27 +371,29 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({
           }
         }}
       >
-        {post.featuredImage?.node?.sourceUrl ? (
-          <Image
-            source={{ uri: post.featuredImage.node.sourceUrl }}
-            style={styles.postImage}
-            resizeMode="cover"
-          />
-        ) : (
-          <View
-            style={[
-              styles.postImage,
-              styles.postImagePlaceholder,
-              { backgroundColor: colors.background.tertiary },
-            ]}
-          >
-            <Icon name="image-outline" size={48} color={colors.text.muted} />
-          </View>
-        )}
+        {showImage ? (
+          post.featuredImage?.node?.sourceUrl ? (
+            <Image
+              source={{ uri: post.featuredImage.node.sourceUrl }}
+              style={styles.postImage}
+              resizeMode="cover"
+            />
+          ) : (
+            <View
+              style={[
+                styles.postImage,
+                styles.postImagePlaceholder,
+                { backgroundColor: colors.background.tertiary },
+              ]}
+            >
+              <Icon name="image-outline" size={48} color={colors.text.muted} />
+            </View>
+          )
+        ) : null}
 
         <View style={styles.postContent}>
           {/* Tags/Categories */}
-          {tags.length > 0 && (
+          {showTags && tags.length > 0 && (
             <View style={styles.tagsContainer}>
               {tags.slice(0, 2).map((tag: any, idx: number) => (
                 <View
@@ -410,7 +427,7 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({
             {post.title}
           </Typography>
 
-          {post.excerpt && (
+          {showExcerpt && post.excerpt && (
             <Typography
               variant="span"
               color={colors.text.muted}
@@ -421,31 +438,43 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({
             </Typography>
           )}
 
-          <View style={styles.postMeta}>
-            <Icon name="calendar-outline" size={14} color={colors.text.muted} />
-            <Typography
-              variant="span"
-              color={colors.text.muted}
-              style={styles.postDate}
-            >
-              {formatDate(post.date)}
-            </Typography>
-            {post.author?.node?.name && (
-              <>
-                <Typography variant="span" color={colors.text.muted}>
-                  {' '}
-                  •{' '}
-                </Typography>
-                <Typography
-                  variant="span"
-                  color={colors.text.muted}
-                  style={styles.postAuthor}
-                >
-                  {post.author.node.name}
-                </Typography>
-              </>
-            )}
-          </View>
+          {hasMeta && (
+            <View style={styles.postMeta}>
+              {post.date ? (
+                <>
+                  <Icon
+                    name="calendar-outline"
+                    size={14}
+                    color={colors.text.muted}
+                  />
+                  <Typography
+                    variant="span"
+                    color={colors.text.muted}
+                    style={styles.postDate}
+                  >
+                    {formatDate(post.date)}
+                  </Typography>
+                </>
+              ) : null}
+              {showAuthor && post.author?.node?.name ? (
+                <>
+                  {post.date ? (
+                    <Typography variant="span" color={colors.text.muted}>
+                      {' '}
+                      •{' '}
+                    </Typography>
+                  ) : null}
+                  <Typography
+                    variant="span"
+                    color={colors.text.muted}
+                    style={styles.postAuthor}
+                  >
+                    {post.author.node.name}
+                  </Typography>
+                </>
+              ) : null}
+            </View>
+          )}
         </View>
       </TouchableOpacity>
     );
@@ -740,7 +769,12 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({
             <View style={styles.postsContainer}>
               {regularAnnouncements.length > 0 ? (
                 regularAnnouncements.map((post, index) =>
-                  renderPostCard(post, index),
+                  renderPostCard(post, index, {
+                    showImage: false,
+                    showTags: false,
+                    showExcerpt: false,
+                    showAuthor: false,
+                  }),
                 )
               ) : (
                 <View style={styles.emptyContainer}>
