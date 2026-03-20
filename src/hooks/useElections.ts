@@ -39,7 +39,7 @@ export const useElections = () => {
     setError(null);
     try {
       const response = await fetchAnnouncements();
-      setAnnouncements(response?.posts?.nodes || []);
+      setAnnouncements(response?.announcements?.nodes || []);
     } catch (err) {
       console.error('Failed to load announcements:', err);
       setError('Failed to load announcements');
@@ -71,7 +71,7 @@ export const useElections = () => {
         fetchAllElectionAnnouncements(),
         fetchAllElectionCandidates(),
       ]);
-      setAnnouncements(announcementsResponse?.posts?.nodes || []);
+      setAnnouncements(announcementsResponse?.announcements?.nodes || []);
       setElectionAnnouncements(electionAnnouncementsPosts);
       setCandidates(candidatesPosts);
     } catch (err) {
@@ -90,13 +90,17 @@ export const useElections = () => {
   useEffect(() => {
     const loadFromCacheThenRefresh = async () => {
       // 1. Serve whatever's already cached so screens are instant
-      const [cachedAnnouncements, cachedCandidates] = await Promise.all([
+      const [cachedElectionAnnouncements, cachedAnnouncements, cachedCandidates] = await Promise.all([
         getFromCache<GraphQLPost[]>(CACHE_KEYS.ELECTION_ANNOUNCEMENTS),
+        getFromCache<GraphQLPost[]>(CACHE_KEYS.ELECTION_GENERAL_ANNOUNCEMENTS),
         getFromCache<GraphQLPost[]>(CACHE_KEYS.ELECTION_CANDIDATES),
       ]);
 
+      if (cachedElectionAnnouncements && cachedElectionAnnouncements.length > 0) {
+        setElectionAnnouncements(cachedElectionAnnouncements);
+      }
       if (cachedAnnouncements && cachedAnnouncements.length > 0) {
-        setElectionAnnouncements(cachedAnnouncements);
+        setAnnouncements(cachedAnnouncements);
       }
       if (cachedCandidates && cachedCandidates.length > 0) {
         setCandidates(cachedCandidates);
@@ -110,7 +114,7 @@ export const useElections = () => {
           fetchAllElectionAnnouncements(),
           fetchAllElectionCandidates(),
         ]);
-        const freshAnnouncements = announcementsResponse?.posts?.nodes || [];
+        const freshAnnouncements = announcementsResponse?.announcements?.nodes || [];
         setAnnouncements(freshAnnouncements);
         setElectionAnnouncements(electionAnnouncementsPosts);
         setCandidates(candidatesPosts);
@@ -118,11 +122,14 @@ export const useElections = () => {
         // Update cache with fresh data
         await Promise.all([
           saveToCache(CACHE_KEYS.ELECTION_ANNOUNCEMENTS, electionAnnouncementsPosts),
+          saveToCache(CACHE_KEYS.ELECTION_GENERAL_ANNOUNCEMENTS, freshAnnouncements),
           saveToCache(CACHE_KEYS.ELECTION_CANDIDATES, candidatesPosts),
         ]);
       } catch (err) {
         console.warn('[useElections] background refresh failed:', err);
-        if (!cachedCandidates) setError('Failed to load election data');
+        if (!cachedCandidates && !cachedAnnouncements && !cachedElectionAnnouncements) {
+          setError('Failed to load election data');
+        }
       } finally {
         setLoading(false);
       }

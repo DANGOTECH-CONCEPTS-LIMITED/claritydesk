@@ -107,6 +107,15 @@ type Screen =
   | 'staffNonPartisanshipPolicy'
   | 'correctionsPolicy'
   | 'privacyPolicy';
+
+type DocumentFilterKey =
+  | 'all'
+  | 'Press Releases'
+  | 'Circulars'
+  | 'Legislations'
+  | 'Reports'
+  | 'Other Publications';
+
 function AppContent() {
   const { darkMode, colors } = useTheme();
   const { isOffline } = useNetworkStatus();
@@ -128,6 +137,7 @@ function AppContent() {
   );
   const [articleHistory, setArticleHistory] = useState<string[]>([]); // Track article navigation history
   const [activeTab, setActiveTab] = useState<TabName>('home');
+  const [activeMenuItemId, setActiveMenuItemId] = useState<string>('home');
   const [selectedDocument, setSelectedDocument] = useState<any>(null);
   const [selectedDataSojoArticle, setSelectedDataSojoArticle] =
     useState<any>(null);
@@ -147,6 +157,8 @@ function AppContent() {
   const [dataSojoFilter, setDataSojoFilter] = useState<
     'data-stories' | 'solution-stories' | 'all'
   >('all');
+  const [documentFilter, setDocumentFilter] =
+    useState<DocumentFilterKey>('all');
   const [selectedWordPressPageId, setSelectedWordPressPageId] = useState<
     number | undefined
   >(undefined);
@@ -181,6 +193,36 @@ function AppContent() {
     );
   };
 
+  const getDocumentFilterFromMenuItem = (
+    itemId?: string,
+    path?: string,
+    label?: string,
+  ): DocumentFilterKey | null => {
+    const haystack = [itemId, path, label]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+
+    if (haystack.includes('press')) return 'Press Releases';
+    if (haystack.includes('circular')) return 'Circulars';
+    if (haystack.includes('legisl')) return 'Legislations';
+    if (haystack.includes('report')) return 'Reports';
+    if (haystack.includes('publication') || haystack.includes('other')) {
+      return 'Other Publications';
+    }
+
+    const isRepositoryMenuItem =
+      haystack.includes('repository') ||
+      haystack.includes('/repository') ||
+      haystack.includes('document');
+
+    if (!isRepositoryMenuItem) {
+      return null;
+    }
+
+    return 'all';
+  };
+
   const handleGetStarted = () => {
     setShowSplash(false);
   };
@@ -199,10 +241,19 @@ function AppContent() {
     label?: string,
   ) => {
     setShowMenu(false);
+    setActiveMenuItemId(itemId);
 
     console.log('>>> MENU ITEM PRESSED:', { itemId, path, label });
 
     const labelLower = label?.toLowerCase() ?? '';
+    const repositoryFilter = getDocumentFilterFromMenuItem(itemId, path, label);
+
+    if (repositoryFilter) {
+      setDocumentFilter(repositoryFilter);
+      setActiveMenuPath(path ?? '/documents/');
+      setCurrentScreen('documents');
+      return;
+    }
 
     // Intercept by label first — this works regardless of the WordPress slug
     if (labelLower === 'methodology') {
@@ -295,6 +346,9 @@ function AppContent() {
       } else if (path === '/data-sojo/') {
         setDataSojoFilter('all');
         setCurrentScreen('dataSojo');
+      } else if (path === '/documents/') {
+        setDocumentFilter('all');
+        setCurrentScreen('documents');
       } else if (targetScreen === 'home') {
         setCurrentScreen('home');
         setActiveTab('home');
@@ -415,6 +469,7 @@ function AppContent() {
         break;
       case 'documents':
         setActiveMenuPath('/documents/');
+        setDocumentFilter('all');
         setCurrentScreen('documents');
         break;
       case 'elections':
@@ -492,6 +547,7 @@ function AppContent() {
   const handleBackToHome = () => {
     setSelectedArticleId(null);
     setActiveMenuPath('/');
+    setActiveMenuItemId('home');
     setCurrentScreen('home');
   };
 
@@ -555,12 +611,16 @@ function AppContent() {
     setActiveTab(tab);
     if (tab === 'home') {
       setActiveMenuPath('/');
+      setActiveMenuItemId('home');
       setCurrentScreen('home');
     } else if (tab === 'documents') {
       setActiveMenuPath('/documents/');
+      setActiveMenuItemId('documents');
+      setDocumentFilter('all');
       setCurrentScreen('documents');
     } else if (tab === 'elections') {
       setActiveMenuPath('/elections/');
+      setActiveMenuItemId('elections');
       setCurrentScreen('elections');
     } else if (tab === 'settings') {
       setCurrentScreen('settings');
@@ -642,6 +702,7 @@ function AppContent() {
           <DocumentsView
             onBack={handleBackToHome}
             onDocumentPress={handleDocumentPreview}
+            initialFilter={documentFilter}
           />
         );
       case 'documents':
@@ -649,6 +710,7 @@ function AppContent() {
           <DocumentsView
             onBack={handleBackToHome}
             onDocumentPress={handleDocumentPreview}
+            initialFilter={documentFilter}
           />
         );
       case 'elections':
@@ -788,6 +850,10 @@ function AppContent() {
                     excerpt: item.excerpt || '',
                     date: item.date,
                     imageUrl: item.imageUrl || '',
+                    uri: item.uri,
+                    categories: item.category
+                      ? { nodes: [{ name: item.category }] }
+                      : undefined,
                   });
                   setCurrentScreen('blogDetail');
                   break;
@@ -883,6 +949,7 @@ function AppContent() {
             visible={showMenu}
             onClose={() => setShowMenu(false)}
             activePath={activeMenuPath}
+            activeItemId={activeMenuItemId}
             onItemPress={handleMenuItemPress}
             menuItems={menuItems} // Pass dynamic menu items including WordPress pages
           />

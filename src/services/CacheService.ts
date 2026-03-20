@@ -19,6 +19,7 @@ const CACHE_KEYS = {
   TEAM_MEMBERS: 'cache_team_members',
   LAST_SYNC: 'cache_last_sync',
   ELECTION_ANNOUNCEMENTS: 'cache_election_announcements',
+  ELECTION_GENERAL_ANNOUNCEMENTS: 'cache_election_general_announcements',
   ELECTION_CANDIDATES: 'cache_election_candidates',
   DOCUMENTS: 'cache_documents',
 } as const;

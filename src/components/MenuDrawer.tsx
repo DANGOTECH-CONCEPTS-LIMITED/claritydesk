@@ -30,6 +30,7 @@ interface MenuDrawerProps {
   visible: boolean;
   onClose: () => void;
   activePath?: string;
+  activeItemId?: string;
   onItemPress: (itemId: string, path?: string, label?: string) => void;
   menuItems?: MenuItem[];
 }
@@ -115,6 +116,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
   visible,
   onClose,
   activePath = '/',
+  activeItemId,
   onItemPress,
   menuItems = MENU_ITEMS,
 }) => {
@@ -223,8 +225,17 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
           >
             {menuItems.map((item, index) => {
               const hasChildren = item.children && item.children.length > 0;
-              const isExpanded = expandedGroups[item.id] ?? false;
-              const isActive = activePath === item.path;
+              const hasActiveChild = Boolean(
+                item.children?.some(
+                  child =>
+                    child.id === activeItemId ||
+                    (!!child.path && child.path === activePath),
+                ),
+              );
+              const isExpanded = expandedGroups[item.id] ?? hasActiveChild;
+              const isActive = activeItemId
+                ? activeItemId === item.id
+                : activePath === item.path;
 
               return (
                 <View key={item.id}>
@@ -271,7 +282,9 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                         <Icon
                           name={isExpanded ? 'chevron-up' : 'chevron-down'}
                           size={18}
-                          color={themeColors.text.muted}
+                          color={
+                            isActive ? Colors.white : themeColors.text.muted
+                          }
                         />
                       </TouchableOpacity>
                     )}
@@ -280,7 +293,9 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                   {hasChildren &&
                     isExpanded &&
                     item.children!.map(child => {
-                      const isChildActive = activePath === child.path;
+                      const isChildActive = activeItemId
+                        ? activeItemId === child.id
+                        : activePath === child.path;
                       return (
                         <TouchableOpacity
                           key={child.id}

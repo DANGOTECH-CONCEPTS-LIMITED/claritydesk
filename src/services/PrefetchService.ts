@@ -65,7 +65,10 @@ export const prefetchAllData = async (
 
     // 3. Election general announcements
     settle(fetchAnnouncements().then(data =>
-      saveToCache(CACHE_KEYS.ELECTION_CANDIDATES, data),
+      saveToCache(
+        CACHE_KEYS.ELECTION_GENERAL_ANNOUNCEMENTS,
+        data?.announcements?.nodes || [],
+      ),
     )),
 
     // 4. Election candidates
