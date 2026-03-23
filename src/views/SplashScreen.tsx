@@ -3,9 +3,9 @@
  * Welcome screen for ClarityDesk news app
  */
 
-import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, Dimensions, StatusBar } from 'react-native';
-import { Button, Typography } from '../components';
+import React, { useEffect, useRef, useState } from 'react';
+import { View, StyleSheet, StatusBar } from 'react-native';
+import { Typography } from '../components';
 import Logo from '../assets/removebg-preview.svg';
 import {
   prefetchAllData,
@@ -16,8 +16,6 @@ interface SplashScreenProps {
   onGetStarted: () => void;
 }
 
-const { width } = Dimensions.get('window');
-
 const STATUS_LABEL: Record<PrefetchStatus, string> = {
   idle: '',
   loading: 'Loading content\u2026',
@@ -27,10 +25,38 @@ const STATUS_LABEL: Record<PrefetchStatus, string> = {
 
 export const SplashScreen: React.FC<SplashScreenProps> = ({ onGetStarted }) => {
   const [prefetchStatus, setPrefetchStatus] = useState<PrefetchStatus>('idle');
+  const hasAdvancedRef = useRef(false);
+  const onGetStartedRef = useRef(onGetStarted);
+
+  useEffect(() => {
+    onGetStartedRef.current = onGetStarted;
+  }, [onGetStarted]);
 
   useEffect(() => {
     prefetchAllData(setPrefetchStatus);
+    const fallbackTimer = setTimeout(() => {
+      if (hasAdvancedRef.current) {
+        return;
+      }
+
+      hasAdvancedRef.current = true;
+      onGetStartedRef.current();
+    }, 2200);
+
+    return () => {
+      clearTimeout(fallbackTimer);
+    };
   }, []);
+
+  useEffect(() => {
+    if (
+      (prefetchStatus === 'done' || prefetchStatus === 'offline') &&
+      !hasAdvancedRef.current
+    ) {
+      hasAdvancedRef.current = true;
+      onGetStartedRef.current();
+    }
+  }, [prefetchStatus]);
 
   return (
     <View style={styles.container}>
@@ -41,24 +67,16 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onGetStarted }) => {
         <Logo width={130} height={130} />
       </View>
 
-      {/* Text & Button Section */}
+      {/* Text Section */}
       <View style={styles.bottomSection}>
         <Typography variant="h2" color="#07273F" style={styles.tagline}>
-          See the facts, Find the fix
+          See the Facts. Find the Fix.
         </Typography>
 
         <Typography variant="p" color="#2D3035" style={styles.description}>
           We verify claims, explain complex issues and promote accurate
           information to support informed public discourse.
         </Typography>
-
-        <Button
-          title="Getting Started"
-          onPress={onGetStarted}
-          variant="primary"
-          style={styles.button}
-          textStyle={styles.buttonText}
-        />
 
         {prefetchStatus !== 'idle' && (
           <Typography
@@ -104,22 +122,11 @@ const styles = StyleSheet.create({
   description: {
     textAlign: 'center',
     lineHeight: 22,
-    marginBottom: 32,
+    marginBottom: 12,
     fontSize: 14,
   },
-  button: {
-    backgroundColor: '#09324C',
-    borderRadius: 10,
-    paddingVertical: 16,
-    width: width - 64,
-    marginTop: 200,
-  },
-  buttonText: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
   statusLabel: {
-    marginTop: 12,
+    marginTop: 8,
     fontSize: 12,
     opacity: 0.75,
     textAlign: 'center',
