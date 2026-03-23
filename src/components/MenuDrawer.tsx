@@ -11,6 +11,7 @@ import {
   Modal,
   ScrollView,
   Animated,
+  Linking,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from './Typography';
@@ -18,6 +19,24 @@ import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 
 const DRAWER_WIDTH = 260;
+
+const FORM_LINKS = [
+  {
+    id: 'submit-claim',
+    label: 'SUBMIT CLAIM',
+    url: 'https://docs.google.com/forms/d/e/1FAIpQLSf92pH_02rAkYtdN2lTK0gCpc8jG17LjjPRJIcM-iikwHhJTA/viewform',
+  },
+  {
+    id: 'pitch-story',
+    label: 'PITCH A STORY',
+    url: 'https://docs.google.com/forms/d/e/1FAIpQLScWWMUMb7TgknW2HPLYV1MEwKQ2OrexB2mx8Mjkk04UU6rGsA/viewform',
+  },
+  {
+    id: 'report-suspicious-content',
+    label: 'REPORT SUSPICIOUS CONTENT',
+    url: 'https://docs.google.com/forms/d/e/1FAIpQLSfni7gpHfer9_UEjrSEhFqkJWQGcUSOyfvULSr9YpRSlV5RLw/viewform',
+  },
+] as const;
 
 export interface MenuItem {
   id: string;
@@ -172,6 +191,15 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
     ]).start(() => onClose());
   };
 
+  const handleOpenForm = (url: string) => {
+    handleClose();
+    setTimeout(() => {
+      Linking.openURL(url).catch(error => {
+        console.error('Failed to open form:', error);
+      });
+    }, 220);
+  };
+
   return (
     <Modal
       visible={visible}
@@ -222,6 +250,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
           <ScrollView
             style={styles.menuList}
             showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.menuListContent}
           >
             {menuItems.map((item, index) => {
               const hasChildren = item.children && item.children.length > 0;
@@ -325,6 +354,43 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                 </View>
               );
             })}
+
+            <View style={styles.formsSection}>
+              <View style={styles.footerContent}>
+                <Icon name="calendar-outline" size={28} color={Colors.accent} />
+                <Typography
+                  variant="span"
+                  color={themeColors.text.primary}
+                  style={styles.yearText}
+                >
+                  {new Date()
+                    .toLocaleDateString('en-GB', {
+                      day: '2-digit',
+                      month: 'long',
+                      year: 'numeric',
+                    })
+                    .replace(/^(\d+)\s/, '$1. ')}
+                </Typography>
+              </View>
+
+              {FORM_LINKS.map(form => (
+                <TouchableOpacity
+                  key={form.id}
+                  style={styles.formButton}
+                  onPress={() => handleOpenForm(form.url)}
+                  activeOpacity={0.8}
+                >
+                  <Typography
+                    variant="span"
+                    color={Colors.white}
+                    style={styles.formButtonText}
+                    numberOfLines={1}
+                  >
+                    {form.label}
+                  </Typography>
+                </TouchableOpacity>
+              ))}
+            </View>
           </ScrollView>
 
           {/* Footer with Calendar & Year */}
@@ -334,22 +400,6 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
               { borderTopColor: themeColors.background.tertiary },
             ]}
           >
-            <View style={styles.footerContent}>
-              <Icon name="calendar-outline" size={28} color={Colors.accent} />
-              <Typography
-                variant="span"
-                color={themeColors.text.primary}
-                style={styles.yearText}
-              >
-                {new Date()
-                  .toLocaleDateString('en-GB', {
-                    day: '2-digit',
-                    month: 'long',
-                    year: 'numeric',
-                  })
-                  .replace(/^(\d+)\s/, '$1. ')}
-              </Typography>
-            </View>
             <View style={styles.copyrightContainer}>
               <Typography
                 variant="span"
@@ -391,6 +441,9 @@ const styles = StyleSheet.create({
   menuList: {
     flex: 1,
   },
+  menuListContent: {
+    paddingBottom: 16,
+  },
   menuItem: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -427,6 +480,30 @@ const styles = StyleSheet.create({
     height: 1,
     marginBottom: 8,
   },
+  formsSection: {
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    gap: 10,
+  },
+  formsHeading: {
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 1,
+    marginBottom: 4,
+  },
+  formButton: {
+    backgroundColor: Colors.primary,
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  formButtonText: {
+    fontSize: 11,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
   footer: {
     borderTopWidth: 1,
     borderTopColor: Colors.background.tertiary,
@@ -434,9 +511,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   footerContent: {
-    flexDirection: 'column',
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 20,
   },
   copyrightContainer: {
     marginTop: 8,
