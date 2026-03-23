@@ -283,54 +283,54 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({
                 {candidate.party}
               </Typography>
             </View>
-          </View>
-        </View>
 
-        {/* Progress Bar */}
-        <View
-          style={[
-            styles.progressBar,
-            { backgroundColor: colors.background.tertiary },
-          ]}
-        >
-          <View
-            style={[
-              styles.progressFill,
-              {
-                width: `${Math.max(candidate.percentage, 0)}%`,
-                backgroundColor: colors.accent,
-              },
-            ]}
-          />
-        </View>
+            <View
+              style={[
+                styles.progressBar,
+                {
+                  backgroundColor: colors.background.tertiary,
+                },
+              ]}
+            >
+              <View
+                style={[
+                  styles.progressFill,
+                  {
+                    width: `${Math.max(candidate.percentage, 0)}%`,
+                    backgroundColor: colors.accent,
+                  },
+                ]}
+              />
+            </View>
 
-        {/* Vote Stats Below Progress Bar */}
-        <View style={styles.candidateStats}>
-          <View style={styles.statItem}>
-            <Typography
-              variant="h2"
-              color={colors.text.primary}
-              style={styles.voteCount}
-            >
-              {candidate.votes}
-            </Typography>
-            <Typography
-              variant="span"
-              color={colors.text.muted}
-              style={styles.voteLabel}
-            >
-              votes
-            </Typography>
-          </View>
+            <View style={styles.candidateStats}>
+              <View style={styles.statItem}>
+                <Typography
+                  variant="h2"
+                  color={colors.text.primary}
+                  style={styles.voteCount}
+                >
+                  {candidate.votes}
+                </Typography>
+                <Typography
+                  variant="span"
+                  color={colors.text.muted}
+                  style={styles.voteLabel}
+                >
+                  votes
+                </Typography>
+              </View>
 
-          <View style={styles.statItem}>
-            <Typography
-              variant="h2"
-              color={colors.accent}
-              style={styles.percentage}
-            >
-              {candidate.percentage.toFixed(1)}%
-            </Typography>
+              <View style={styles.statItem}>
+                <Typography
+                  variant="h2"
+                  color={colors.accent}
+                  style={styles.percentage}
+                >
+                  {candidate.percentage.toFixed(1)}%
+                </Typography>
+              </View>
+            </View>
           </View>
         </View>
       </View>
@@ -878,7 +878,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     lineHeight: 32,
     marginBottom: 8,
-    marginTop: 10,
+    marginTop: 0,
   },
   heroSubtitle: {
     fontSize: 14,
@@ -1009,14 +1009,13 @@ const styles = StyleSheet.create({
 
   // Candidate Result Cards
   candidateCard: {
-    padding: 20,
+    padding: 12,
     borderRadius: 12,
     marginBottom: 16,
   },
   candidateRow: {
     flexDirection: 'row',
     gap: 16,
-    marginBottom: 16,
   },
   candidateImage: {
     width: 80,
@@ -1030,45 +1029,55 @@ const styles = StyleSheet.create({
   candidateInfo: {
     flex: 1,
     justifyContent: 'center',
+    minWidth: 0,
   },
   candidateHeader: {
-    marginBottom: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    marginBottom: 6,
   },
   candidateName: {
+    flex: 1,
     fontSize: 20,
     fontWeight: '700',
-    marginBottom: 4,
   },
   candidateParty: {
     fontSize: 14,
     fontStyle: 'italic',
+    flexShrink: 1,
+    textAlign: 'right',
   },
   candidateStats: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: 12,
+    gap: 12,
+    marginTop: 8,
   },
   statItem: {
     flexDirection: 'row',
     alignItems: 'baseline',
     gap: 6,
+    flexShrink: 1,
   },
   voteCount: {
-    fontSize: 32,
+    fontSize: 24,
     fontWeight: '700',
   },
   voteLabel: {
-    fontSize: 14,
+    fontSize: 12,
   },
   percentage: {
-    fontSize: 32,
+    fontSize: 22,
     fontWeight: '700',
   },
   progressBar: {
     height: 8,
     borderRadius: 4,
     overflow: 'hidden',
+    marginTop: 2,
   },
   progressFill: {
     height: '100%',
