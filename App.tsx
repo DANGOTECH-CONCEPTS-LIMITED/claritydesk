@@ -37,6 +37,7 @@ import { EditorialPolicyView } from './src/views';
 import { StaffNonPartisanshipPolicyView } from './src/views';
 import { CorrectionsPolicyView } from './src/views';
 import { PrivacyPolicyView } from './src/views';
+import { OwnershipFundingView } from './src/views';
 import { DocumentsView } from './src/views/DocumentsView';
 import { DocumentDetailView } from './src/views/DocumentDetailView';
 import { DataSojoDetailView } from './src/views/DataSojoDetailView';
@@ -107,7 +108,8 @@ type Screen =
   | 'editorialPolicy'
   | 'staffNonPartisanshipPolicy'
   | 'correctionsPolicy'
-  | 'privacyPolicy';
+  | 'privacyPolicy'
+  | 'ownershipFunding';
 
 type DocumentFilterKey =
   | 'all'
@@ -300,6 +302,14 @@ function AppContent() {
       setCurrentScreen('privacyPolicy');
       return;
     }
+    if (
+      labelLower === 'ownership & funding information' ||
+      (labelLower.includes('ownership') && labelLower.includes('funding'))
+    ) {
+      setActiveMenuPath(path ?? '/ownership-funding-information/');
+      setCurrentScreen('ownershipFunding');
+      return;
+    }
 
     // Map paths to internal screens
     const pathToScreenMap: Record<string, Screen> = {
@@ -394,6 +404,14 @@ function AppContent() {
       if (path.toLowerCase().includes('privacy')) {
         setActiveMenuPath(path);
         setCurrentScreen('privacyPolicy');
+        return;
+      }
+      if (
+        path.toLowerCase().includes('ownership') &&
+        path.toLowerCase().includes('funding')
+      ) {
+        setActiveMenuPath(path);
+        setCurrentScreen('ownershipFunding');
         return;
       }
       if (path.toLowerCase().includes('editorial-policy')) {
@@ -694,6 +712,7 @@ function AppContent() {
           case 'staffNonPartisanshipPolicy':
           case 'correctionsPolicy':
           case 'privacyPolicy':
+          case 'ownershipFunding':
           case 'wordpressPage':
             handleBackToHome();
             return true;
@@ -887,6 +906,13 @@ function AppContent() {
       case 'privacyPolicy':
         return (
           <PrivacyPolicyView
+            onBack={handleBackToHome}
+            onNavigateToContact={() => setCurrentScreen('contact')}
+          />
+        );
+      case 'ownershipFunding':
+        return (
+          <OwnershipFundingView
             onBack={handleBackToHome}
             onNavigateToContact={() => setCurrentScreen('contact')}
           />
