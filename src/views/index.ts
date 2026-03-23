@@ -23,3 +23,4 @@ export { EditorialPolicyView } from './EditorialPolicyView';
 export { StaffNonPartisanshipPolicyView } from './StaffNonPartisanshipPolicyView';
 export { CorrectionsPolicyView } from './CorrectionsPolicyView';
 export { PrivacyPolicyView } from './PrivacyPolicyView';
+export { OwnershipFundingView } from './OwnershipFundingView';
