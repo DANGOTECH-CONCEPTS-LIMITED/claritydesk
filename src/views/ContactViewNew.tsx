@@ -21,13 +21,13 @@ import { Footer } from '../components/Footer';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 import { buildWhatsAppUrl } from '../utils/whatsapp';
-import { fetchContactPage, fetchSocialLinks } from '../services/GraphQLService';
+import { fetchSocialLinks } from '../services/GraphQLService';
 import {
   saveToCache,
   getFromCache,
   CACHE_KEYS,
 } from '../services/CacheService';
-import type { ContactPageData, SocialLink } from '../types';
+import type { SocialLink } from '../types';
 
 // Formspree Configuration (React Native compatible)
 // Get your form endpoint from https://formspree.io/
@@ -59,14 +59,14 @@ const DEFAULT_SOCIAL_LINKS: SocialLink[] = [
   },
   {
     id: '3',
-    platform: 'Facebook',
+    platform: 'FaceBook',
     url: 'https://facebook.com/claritydesk',
     icon: 'logo-facebook',
     color: '#1877F2',
   },
   {
     id: '4',
-    platform: 'WhatsApp',
+    platform: 'WhatsApp Link',
     url: buildWhatsAppUrl(),
     icon: 'logo-whatsapp',
     color: '#25D366',
@@ -115,7 +115,7 @@ const DEFAULT_SOCIAL_LINKS: SocialLink[] = [
   },
   {
     id: '11',
-    platform: 'Telegram',
+    platform: 'Telegram Channel',
     url: 'https://t.me/claritydesk',
     icon: 'paper-plane-outline',
     color: '#0088cc',
@@ -150,12 +150,30 @@ const DEFAULT_SOCIAL_LINKS: SocialLink[] = [
   },
   {
     id: '16',
-    platform: 'WhatsApp Channel',
+    platform: 'Whatsapp Channel',
     url: 'https://whatsapp.com/channel/claritydesk',
     icon: 'chatbubbles-outline',
     color: '#128C7E',
   },
 ];
+
+const mergeSocialLinks = (links: SocialLink[]): SocialLink[] => {
+  const merged = new Map<string, SocialLink>();
+
+  DEFAULT_SOCIAL_LINKS.forEach(link => {
+    merged.set(link.platform.toLowerCase(), link);
+  });
+
+  links.forEach(link => {
+    if (!link.url) {
+      return;
+    }
+
+    merged.set(link.platform.toLowerCase(), link);
+  });
+
+  return Array.from(merged.values());
+};
 
 const FormLabel: React.FC<{ text: string; textColor?: string }> = ({
   text,
@@ -175,7 +193,6 @@ export const ContactViewNew: React.FC<ContactViewNewProps> = ({ onBack }) => {
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [contactData, setContactData] = useState<ContactPageData | null>(null);
   const [socialLinks, setSocialLinks] =
     useState<SocialLink[]>(DEFAULT_SOCIAL_LINKS);
 
@@ -194,40 +211,17 @@ export const ContactViewNew: React.FC<ContactViewNewProps> = ({ onBack }) => {
   const loadContactData = async () => {
     setLoading(true);
     try {
-      // Try to load from cache first (offline-first approach)
       const cachedSocialLinks = await getFromCache<SocialLink[]>(
         CACHE_KEYS.SOCIAL_LINKS,
       );
-      const cachedContactData = await getFromCache<ContactPageData>(
-        CACHE_KEYS.CONTACT_DATA,
-      );
 
-      // Use cached data immediately if available
-      if (cachedSocialLinks) {
-        setSocialLinks(cachedSocialLinks);
-      }
-      if (cachedContactData) {
-        setContactData(cachedContactData);
+      if (cachedSocialLinks && cachedSocialLinks.length > 0) {
+        setSocialLinks(mergeSocialLinks(cachedSocialLinks));
       }
 
-      // Try to fetch fresh data from API
-      const [contactResponse, socialResponse] = await Promise.all([
-        fetchContactPage().catch(err => {
-          return null;
-        }),
-        fetchSocialLinks().catch(err => {
-          return null;
-        }),
-      ]);
+      const socialResponse = await fetchSocialLinks().catch(() => null);
 
-      // Update with fresh data if available
-      if (contactResponse?.pageBy) {
-        setContactData(contactResponse.pageBy);
-        // Cache the fresh data
-        await saveToCache(CACHE_KEYS.CONTACT_DATA, contactResponse.pageBy);
-      }
-
-      if (socialResponse?.socialLinks?.nodes) {
+      if (socialResponse?.socialLinks?.nodes?.length) {
         const links = socialResponse.socialLinks.nodes.map((node: any) => ({
           id: node.id,
           platform: node.customFields?.platform || node.title,
@@ -235,12 +229,12 @@ export const ContactViewNew: React.FC<ContactViewNewProps> = ({ onBack }) => {
           icon: node.customFields?.icon || 'link-outline',
           color: node.customFields?.color || Colors.accent,
         }));
-        setSocialLinks(links);
-        // Cache the fresh social links
-        await saveToCache(CACHE_KEYS.SOCIAL_LINKS, links);
+        const mergedLinks = mergeSocialLinks(links);
+        setSocialLinks(mergedLinks);
+        await saveToCache(CACHE_KEYS.SOCIAL_LINKS, mergedLinks);
       }
-    } catch (error) {
-      // Even if everything fails, we fall back to cached data or defaults
+    } catch {
+      // Even if everything fails, we fall back to cached data or defaults.
     } finally {
       setLoading(false);
     }
@@ -625,6 +619,13 @@ export const ContactViewNew: React.FC<ContactViewNewProps> = ({ onBack }) => {
           >
             Follow Us
           </Typography>
+          <Typography
+            variant="p"
+            color={colors.text.muted}
+            style={styles.socialSubtitle}
+          >
+            Stay connected across all our platforms
+          </Typography>
           <View style={styles.socialGrid}>
             {socialLinks.map(link => (
               <TouchableOpacity
@@ -856,8 +857,13 @@ const styles = StyleSheet.create({
     paddingVertical: 24,
   },
   socialTitle: {
-    marginBottom: 16,
+    marginBottom: 8,
     textAlign: 'center',
+  },
+  socialSubtitle: {
+    textAlign: 'center',
+    marginBottom: 16,
+    lineHeight: 20,
   },
   socialGrid: {
     flexDirection: 'row',
