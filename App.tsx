@@ -13,6 +13,7 @@ import {
   Alert,
   Text,
   TextInput,
+  BackHandler,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { ThemeProvider, useTheme } from './src/utils/ThemeContext';
@@ -628,6 +629,101 @@ function AppContent() {
       Alert.alert('Navigation', `Navigating to ${tab}`);
     }
   };
+
+  React.useEffect(() => {
+    const subscription = BackHandler.addEventListener(
+      'hardwareBackPress',
+      () => {
+        if (showMenu) {
+          setShowMenu(false);
+          return true;
+        }
+
+        if (showNotifications) {
+          setShowNotifications(false);
+          return true;
+        }
+
+        if (showTip) {
+          setShowTip(false);
+          return true;
+        }
+
+        if (showSplash) {
+          handleGetStarted();
+          return true;
+        }
+
+        switch (currentScreen) {
+          case 'factCheckDetail':
+            handleBackToFactChecks();
+            return true;
+          case 'explainerDetail':
+            handleBackToExplainers();
+            return true;
+          case 'dataSojoDetail':
+            handleBackToDataSojo();
+            return true;
+          case 'documentDetail':
+            handleBackToDocuments();
+            return true;
+          case 'electionDetail':
+            handleBackToElections();
+            return true;
+          case 'blogDetail':
+            handleBackToBlog();
+            return true;
+          case 'savedForOffline':
+            setCurrentScreen('settings');
+            return true;
+          case 'settings':
+          case 'factChecks':
+          case 'explainers':
+          case 'fcPolitics':
+          case 'dataSojo':
+          case 'documents':
+          case 'elections':
+          case 'blog':
+          case 'about':
+          case 'team':
+          case 'contact':
+          case 'policies':
+          case 'methodology':
+          case 'process':
+          case 'editorialPolicy':
+          case 'staffNonPartisanshipPolicy':
+          case 'correctionsPolicy':
+          case 'privacyPolicy':
+          case 'wordpressPage':
+            handleBackToHome();
+            return true;
+          case 'home':
+            return false;
+          default:
+            handleBackToHome();
+            return true;
+        }
+      },
+    );
+
+    return () => {
+      subscription.remove();
+    };
+  }, [
+    currentScreen,
+    handleBackToBlog,
+    handleBackToDataSojo,
+    handleBackToDocuments,
+    handleBackToElections,
+    handleBackToExplainers,
+    handleBackToFactChecks,
+    handleBackToHome,
+    handleGetStarted,
+    showMenu,
+    showNotifications,
+    showSplash,
+    showTip,
+  ]);
 
   const renderScreen = () => {
     switch (currentScreen) {
