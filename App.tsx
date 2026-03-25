@@ -54,6 +54,7 @@ import { OfflineModal } from './src/components/OfflineModal';
 import { useNetworkStatus } from './src/hooks/useNetworkStatus';
 import { useTipOfTheDay } from './src/hooks/useTipOfTheDay';
 import { useMenu } from './src/hooks/useMenu';
+import { useNotifications } from './src/hooks/useNotifications';
 import type { MenuItem } from './src/types';
 
 const GLOBAL_FONT_FAMILY = 'Inter';
@@ -124,6 +125,7 @@ function AppContent() {
   const { isOffline } = useNetworkStatus();
   const { tip, loading: tipLoading } = useTipOfTheDay();
   const { menuItems } = useMenu();
+  const { notifications, markAllRead, unreadCount } = useNotifications();
 
   // Log menu items to see their structure
   React.useEffect(() => {
@@ -1049,7 +1051,7 @@ function AppContent() {
           <TopNavbar
             onMenuPress={handleMenuPress}
             onNotificationPress={handleNotificationPress}
-            notificationCount={3}
+            notificationCount={unreadCount}
           />
           <View
             style={[
@@ -1065,7 +1067,8 @@ function AppContent() {
           <NotificationDrawer
             visible={showNotifications}
             onClose={() => setShowNotifications(false)}
-            onMarkAllRead={() => {}}
+            notifications={notifications}
+            onMarkAllRead={markAllRead}
           />
           <MenuDrawer
             visible={showMenu}
