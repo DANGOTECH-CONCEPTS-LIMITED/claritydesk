@@ -34,7 +34,7 @@ class NotificationService {
       console.log('[FCM] Device token:', token);
       return token;
     } catch (error) {
-      console.error('[FCM] Failed to get token:', error);
+      console.log('[FCM] Failed to get token (Firebase not configured yet):', error);
       return null;
     }
   }
