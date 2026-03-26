@@ -9,13 +9,16 @@ namespace ClarityDesk.Notifications.Controllers;
 public class NotificationsController : ControllerBase
 {
     private readonly NotificationService _notificationService;
+    private readonly EmailService _emailService;
     private readonly IConfiguration _configuration;
 
     public NotificationsController(
         NotificationService notificationService,
+        EmailService emailService,
         IConfiguration configuration)
     {
         _notificationService = notificationService;
+        _emailService = emailService;
         _configuration = configuration;
     }
 
@@ -45,6 +48,28 @@ public class NotificationsController : ControllerBase
             message = "Notification processed",
             sentCount = sent
         });
+    }
+
+    [HttpPost("send-email")]
+    public async Task<IActionResult> SendEmail([FromBody] SendEmailRequest request)
+    {
+        var apiKey = _configuration["Email:ApiKey"];
+
+        if (string.IsNullOrWhiteSpace(request.ApiKey) || request.ApiKey != apiKey)
+            return Unauthorized(new { message = "Invalid API key" });
+
+        if (string.IsNullOrWhiteSpace(request.To))
+            return BadRequest(new { message = "Recipient email is required" });
+
+        if (string.IsNullOrWhiteSpace(request.Subject))
+            return BadRequest(new { message = "Subject is required" });
+
+        if (string.IsNullOrWhiteSpace(request.Body))
+            return BadRequest(new { message = "Body is required" });
+
+        await _emailService.SendAsync(request);
+
+        return Ok(new { message = "Email sent successfully" });
     }
 
     [HttpGet("health")]

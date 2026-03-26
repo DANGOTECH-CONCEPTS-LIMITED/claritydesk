@@ -1,4 +1,5 @@
 using ClarityDesk.Notifications.Data;
+using ClarityDesk.Notifications.Settings;
 using ClarityDesk.Notifications.Services;
 using FirebaseAdmin;
 using Google.Apis.Auth.OAuth2;
@@ -17,8 +18,11 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
 
+builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("Email"));
+
 // Custom services
 builder.Services.AddScoped<NotificationService>();
+builder.Services.AddScoped<EmailService>();
 
 // CORS
 builder.Services.AddCors(options =>
