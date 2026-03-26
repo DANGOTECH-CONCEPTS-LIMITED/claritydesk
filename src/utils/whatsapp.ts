@@ -1,7 +1,7 @@
 import { Linking } from 'react-native';
 
 export const WHATSAPP_CONFIG = {
-  phone: '211924380378',
+  phone: '211928606958',
   defaultMessage: 'Hello ClarityDesk, I would like to inquire about...',
 } as const;
 

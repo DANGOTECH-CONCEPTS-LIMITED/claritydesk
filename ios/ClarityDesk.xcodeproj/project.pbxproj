@@ -26,7 +26,7 @@
 		86C5B73674884AE6B24367CA /* Ionicons.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8C3DF831287546759B77329D /* Ionicons.ttf */; };
 		99FBBC40B8FE4045AE67E09F /* FontAwesome6_Solid.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BB76FCBDDC794C8992224B28 /* FontAwesome6_Solid.ttf */; };
 		9BC699CFACEFB185ED50F9DD /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
-		AABB1122CC33DD44EE55FF62 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = AABB1122CC33DD44EE55FF61 /* GoogleService-Info.plist */; };
+		AA1B2C3D4E5F67890ABCDEF0 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = AA1B2C3D4E5F67890ABCDEF1 /* GoogleService-Info.plist */; };
 		A641DCBB18BE490A878DB9A5 /* SimpleLineIcons.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 49B11519B06C410CB9DA641B /* SimpleLineIcons.ttf */; };
 		B72A3DEAE8614F13A198769D /* AntDesign.ttf in Resources */ = {isa = PBXBuildFile; fileRef = C4D5A681FC5C4E56B1C70F34 /* AntDesign.ttf */; };
 		C556DD6EE15240B3A5BF504B /* FontAwesome5_Brands.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BA6F1B673C14411D8F535EDD /* FontAwesome5_Brands.ttf */; };
@@ -38,7 +38,9 @@
 		13B07F961A680F5B00A75B9A /* ClarityDesk.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ClarityDesk.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = ClarityDesk/Images.xcassets; sourceTree = "<group>"; };
 		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = ClarityDesk/Info.plist; sourceTree = "<group>"; };
-		13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = PrivacyInfo.xcprivacy; path = ClarityDesk/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };			AABB1122CC33DD44EE55FF61 /* GoogleService-Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = "GoogleService-Info.plist"; path = "ClarityDesk/GoogleService-Info.plist"; sourceTree = "<group>"; };		16982E9F0DD142EF9F4D4B9E /* Foundation.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = Foundation.ttf; path = "../node_modules/react-native-vector-icons/Fonts/Foundation.ttf"; sourceTree = "<group>"; };
+		13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = PrivacyInfo.xcprivacy; path = ClarityDesk/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		AA1B2C3D4E5F67890ABCDEF1 /* GoogleService-Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = "GoogleService-Info.plist"; path = "ClarityDesk/GoogleService-Info.plist"; sourceTree = "<group>"; };
+		16982E9F0DD142EF9F4D4B9E /* Foundation.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = Foundation.ttf; path = "../node_modules/react-native-vector-icons/Fonts/Foundation.ttf"; sourceTree = "<group>"; };
 		3202D98383D94A22AE0C3E74 /* MaterialIcons.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = MaterialIcons.ttf; path = "../node_modules/react-native-vector-icons/Fonts/MaterialIcons.ttf"; sourceTree = "<group>"; };
 		3B4392A12AC88292D35C810B /* Pods-ClarityDesk.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ClarityDesk.debug.xcconfig"; path = "Target Support Files/Pods-ClarityDesk/Pods-ClarityDesk.debug.xcconfig"; sourceTree = "<group>"; };
 		49B11519B06C410CB9DA641B /* SimpleLineIcons.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = SimpleLineIcons.ttf; path = "../node_modules/react-native-vector-icons/Fonts/SimpleLineIcons.ttf"; sourceTree = "<group>"; };
@@ -85,7 +87,7 @@
 				13B07FB61A68108700A75B9A /* Info.plist */,
 				81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */,
 				13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */,
-				AABB1122CC33DD44EE55FF61 /* GoogleService-Info.plist */,
+				AA1B2C3D4E5F67890ABCDEF1 /* GoogleService-Info.plist */,
 			);
 			name = ClarityDesk;
 			sourceTree = "<group>";
@@ -228,7 +230,7 @@
 				81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 				9BC699CFACEFB185ED50F9DD /* PrivacyInfo.xcprivacy in Resources */,
-				AABB1122CC33DD44EE55FF62 /* GoogleService-Info.plist in Resources */,
+				AA1B2C3D4E5F67890ABCDEF0 /* GoogleService-Info.plist in Resources */,
 				B72A3DEAE8614F13A198769D /* AntDesign.ttf in Resources */,
 				3E44CEEF79524A219B2C6F74 /* Entypo.ttf in Resources */,
 				69DB06652F5B410E95CC79BB /* EvilIcons.ttf in Resources */,
