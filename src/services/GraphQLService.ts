@@ -99,6 +99,24 @@ export interface GraphQLAnnouncementsResponse {
   };
 }
 
+export interface ElectionPageCandidate {
+  id: string;
+  candidate: string;
+  party: string;
+  votes: number;
+  percentage: number;
+  imageUrl: string | null;
+  color: string;
+}
+
+export interface ElectionPageAnnouncement {
+  id: string;
+  title: string;
+  uri: string;
+  date: string;
+  badges: string[];
+}
+
 export interface GraphQLPageInfo {
   hasNextPage: boolean;
   endCursor: string | null;
@@ -374,6 +392,17 @@ const GET_ELECTION_CANDIDATES_QUERY = `
         hasNextPage
         endCursor
       }
+    }
+  }
+`;
+
+const GET_ELECTION_PAGE_QUERY = `
+  query GetElectionPage {
+    page(id: "/elections/", idType: URI) {
+      id
+      title
+      uri
+      content
     }
   }
 `;
@@ -782,6 +811,82 @@ export const fetchAllElectionCandidates = async (): Promise<GraphQLPost[]> => {
   } catch (error) {
     console.error('Error fetching all election candidates:', error);
     throw error;
+  }
+};
+
+// --- Election page HTML parsers ---
+
+const parseElectionResultsFromHtml = (html: string): ElectionPageCandidate[] => {
+  const results: ElectionPageCandidate[] = [];
+  const rowParts = html.split('<div class="result-row"');
+  rowParts.slice(1).forEach((part, index) => {
+    const colorMatch = part.match(/style="[^"]*--party-color:([^;"]+)/);
+    const color = colorMatch ? colorMatch[1].trim() : '#007AFF';
+    const imgMatch = part.match(/\bsrc="(https?:\/\/[^"]+\.(?:jpg|jpeg|png|webp|gif)[^"]*)"/);
+    const imageUrl = imgMatch ? imgMatch[1] : null;
+    const nameMatch = part.match(/<h4 class="result-name">([^<]+)<\/h4>/);
+    if (!nameMatch) return;
+    const partyMatch = part.match(/<span class="result-party">([^<]+)<\/span>/);
+    const votesMatch = part.match(/<span>(\d+)\s*votes?<\/span>/i);
+    const percentMatch = part.match(/class="result-bar-fill"\s+style="width:([\d.]+)%"/);
+    results.push({
+      id: String(index),
+      candidate: nameMatch[1].trim(),
+      party: partyMatch?.[1]?.trim() || 'Party not listed',
+      votes: votesMatch ? parseInt(votesMatch[1], 10) : 0,
+      percentage: percentMatch ? parseFloat(percentMatch[1]) : 0,
+      imageUrl,
+      color,
+    });
+  });
+  return results;
+};
+
+const parseElectionAnnouncementsFromHtml = (html: string): ElectionPageAnnouncement[] => {
+  const announcementsIdx = html.indexOf('<div class="announcements">');
+  if (announcementsIdx === -1) return [];
+  const section = html.slice(announcementsIdx);
+  // Split by href="url" class="announcement-card" — capturing group captures the URI
+  const parts = section.split(/href="([^"]+)"[^>]*class="announcement-card"/);
+  const announcements: ElectionPageAnnouncement[] = [];
+  for (let i = 1; i < parts.length; i += 2) {
+    const uri = parts[i];
+    const content = parts[i + 1] || '';
+    const titleMatch = content.match(/<h4>([^<]+)<\/h4>/);
+    if (!titleMatch) continue;
+    const dateMatch = content.match(/<small>([^<]+)<\/small>/);
+    const badgeRegex = /<span class="badge">([^<]+)<\/span>/g;
+    const badgeMatches: string[] = [];
+    let badgeMatch: RegExpExecArray | null;
+    // eslint-disable-next-line no-cond-assign
+    while ((badgeMatch = badgeRegex.exec(content)) !== null) {
+      badgeMatches.push(badgeMatch[1].trim());
+    }
+    announcements.push({
+      id: String(Math.floor(i / 2)),
+      title: titleMatch[1].trim(),
+      uri,
+      date: dateMatch?.[1]?.trim() || '',
+      badges: badgeMatches,
+    });
+  }
+  return announcements;
+};
+
+/**
+ * Fetch elections page and parse structured results and announcements from HTML
+ */
+export const fetchElectionPage = async (): Promise<{ candidates: ElectionPageCandidate[]; announcements: ElectionPageAnnouncement[] }> => {
+  try {
+    const data = await executeGraphQL<{ page: { content: string } | null }>(GET_ELECTION_PAGE_QUERY);
+    const html = data?.page?.content || '';
+    return {
+      candidates: parseElectionResultsFromHtml(html),
+      announcements: parseElectionAnnouncementsFromHtml(html),
+    };
+  } catch (error) {
+    console.error('Error fetching election page:', error);
+    return { candidates: [], announcements: [] };
   }
 };
 

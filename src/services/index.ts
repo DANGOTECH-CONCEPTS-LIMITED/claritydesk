@@ -18,13 +18,16 @@ export {
   fetchAllElectionResults,
   fetchElectionCandidates,
   fetchAllElectionCandidates,
+  fetchElectionPage,
   fetchRepositoryDetail,
   fetchRepositoryDocuments,
   fetchDocumentFileUrl,
   executeCustomQuery, 
   type GraphQLPost, 
   type GraphQLPostsResponse, 
-  type GraphQLPageInfo 
+  type GraphQLPageInfo,
+  type ElectionPageCandidate,
+  type ElectionPageAnnouncement,
 } from './GraphQLService';
 export { saveToCache, getFromCache, isCacheValid, clearCache, clearAllCaches, getCacheAge, updateLastSync, getLastSync, CACHE_KEYS, type CacheData } from './CacheService';
 export { prefetchAllData, type PrefetchStatus } from './PrefetchService';

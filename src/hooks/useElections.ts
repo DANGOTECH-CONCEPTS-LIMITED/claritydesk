@@ -4,18 +4,19 @@
  */
 
 import { useState, useEffect } from 'react';
-import { 
-  fetchAnnouncements,
-  fetchAllElectionAnnouncements, 
-  fetchAllElectionCandidates,
-  type GraphQLPost 
+import {
+  fetchAllElectionAnnouncements,
+  fetchElectionPage,
+  type GraphQLPost,
+  type ElectionPageCandidate,
+  type ElectionPageAnnouncement,
 } from '../services';
 import { getFromCache, saveToCache, CACHE_KEYS } from '../services/CacheService';
 
 interface ElectionsData {
   electionAnnouncements: GraphQLPost[];
-  announcements: GraphQLPost[];
-  candidates: GraphQLPost[];
+  announcements: ElectionPageAnnouncement[];
+  candidates: ElectionPageCandidate[];
   loading: boolean;
   error: string | null;
 }
@@ -29,8 +30,8 @@ interface ElectionsActions {
 
 export const useElections = () => {
   const [electionAnnouncements, setElectionAnnouncements] = useState<GraphQLPost[]>([]);
-  const [announcements, setAnnouncements] = useState<GraphQLPost[]>([]);
-  const [candidates, setCandidates] = useState<GraphQLPost[]>([]);
+  const [announcements, setAnnouncements] = useState<ElectionPageAnnouncement[]>([]);
+  const [candidates, setCandidates] = useState<ElectionPageCandidate[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,11 +39,12 @@ export const useElections = () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetchAnnouncements();
-      setAnnouncements(response?.announcements?.nodes || []);
+      const pageData = await fetchElectionPage();
+      setAnnouncements(pageData.announcements);
+      setCandidates(pageData.candidates);
     } catch (err) {
-      console.error('Failed to load announcements:', err);
-      setError('Failed to load announcements');
+      console.error('Failed to load election page data:', err);
+      setError('Failed to load election data');
     } finally {
       setLoading(false);
     }
@@ -52,8 +54,9 @@ export const useElections = () => {
     setLoading(true);
     setError(null);
     try {
-      const posts = await fetchAllElectionCandidates();
-      setCandidates(posts);
+      const pageData = await fetchElectionPage();
+      setCandidates(pageData.candidates);
+      setAnnouncements(pageData.announcements);
     } catch (err) {
       console.error('Failed to load election candidates:', err);
       setError('Failed to load election candidates');
@@ -66,14 +69,13 @@ export const useElections = () => {
     setLoading(true);
     setError(null);
     try {
-      const [announcementsResponse, electionAnnouncementsPosts, candidatesPosts] = await Promise.all([
-        fetchAnnouncements(),
+      const [electionAnnouncementsPosts, pageData] = await Promise.all([
         fetchAllElectionAnnouncements(),
-        fetchAllElectionCandidates(),
+        fetchElectionPage(),
       ]);
-      setAnnouncements(announcementsResponse?.announcements?.nodes || []);
       setElectionAnnouncements(electionAnnouncementsPosts);
-      setCandidates(candidatesPosts);
+      setAnnouncements(pageData.announcements);
+      setCandidates(pageData.candidates);
     } catch (err) {
       console.error('Failed to refresh election data:', err);
       setError('Failed to refresh election data');
@@ -90,44 +92,38 @@ export const useElections = () => {
   useEffect(() => {
     const loadFromCacheThenRefresh = async () => {
       // 1. Serve whatever's already cached so screens are instant
-      const [cachedElectionAnnouncements, cachedAnnouncements, cachedCandidates] = await Promise.all([
+      const [cachedElectionAnnouncements, cachedPageData] = await Promise.all([
         getFromCache<GraphQLPost[]>(CACHE_KEYS.ELECTION_ANNOUNCEMENTS),
-        getFromCache<GraphQLPost[]>(CACHE_KEYS.ELECTION_GENERAL_ANNOUNCEMENTS),
-        getFromCache<GraphQLPost[]>(CACHE_KEYS.ELECTION_CANDIDATES),
+        getFromCache<{ candidates: ElectionPageCandidate[]; announcements: ElectionPageAnnouncement[] }>(CACHE_KEYS.ELECTION_PAGE),
       ]);
 
       if (cachedElectionAnnouncements && cachedElectionAnnouncements.length > 0) {
         setElectionAnnouncements(cachedElectionAnnouncements);
       }
-      if (cachedAnnouncements && cachedAnnouncements.length > 0) {
-        setAnnouncements(cachedAnnouncements);
-      }
-      if (cachedCandidates && cachedCandidates.length > 0) {
-        setCandidates(cachedCandidates);
+      if (cachedPageData) {
+        if (cachedPageData.candidates.length > 0) setCandidates(cachedPageData.candidates);
+        if (cachedPageData.announcements.length > 0) setAnnouncements(cachedPageData.announcements);
         setLoading(false); // stop spinner as soon as cache lands
       }
 
       // 2. Background network refresh — updates cache and state silently
       try {
-        const [announcementsResponse, electionAnnouncementsPosts, candidatesPosts] = await Promise.all([
-          fetchAnnouncements(),
+        const [electionAnnouncementsPosts, pageData] = await Promise.all([
           fetchAllElectionAnnouncements(),
-          fetchAllElectionCandidates(),
+          fetchElectionPage(),
         ]);
-        const freshAnnouncements = announcementsResponse?.announcements?.nodes || [];
-        setAnnouncements(freshAnnouncements);
         setElectionAnnouncements(electionAnnouncementsPosts);
-        setCandidates(candidatesPosts);
+        setAnnouncements(pageData.announcements);
+        setCandidates(pageData.candidates);
 
         // Update cache with fresh data
         await Promise.all([
           saveToCache(CACHE_KEYS.ELECTION_ANNOUNCEMENTS, electionAnnouncementsPosts),
-          saveToCache(CACHE_KEYS.ELECTION_GENERAL_ANNOUNCEMENTS, freshAnnouncements),
-          saveToCache(CACHE_KEYS.ELECTION_CANDIDATES, candidatesPosts),
+          saveToCache(CACHE_KEYS.ELECTION_PAGE, pageData),
         ]);
       } catch (err) {
         console.warn('[useElections] background refresh failed:', err);
-        if (!cachedCandidates && !cachedAnnouncements && !cachedElectionAnnouncements) {
+        if (!cachedPageData && !cachedElectionAnnouncements) {
           setError('Failed to load election data');
         }
       } finally {
