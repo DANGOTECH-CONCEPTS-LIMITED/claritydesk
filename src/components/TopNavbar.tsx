@@ -60,7 +60,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
       </View>
 
       {/* Notification Icon */}
-      <TouchableOpacity
+      {/* <TouchableOpacity
         style={styles.iconButton}
         onPress={onNotificationPress}
         activeOpacity={0.7}
@@ -73,7 +73,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             </Typography>
           </View>
         )}
-      </TouchableOpacity>
+      </TouchableOpacity> */}
     </View>
   );
 };
