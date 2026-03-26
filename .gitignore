@@ -80,3 +80,10 @@ yarn-error.log
 firebase-service-account.json
 appsettings.Development.json*.xcarchive
 *.dSYM
+
+# Visual Studio
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
