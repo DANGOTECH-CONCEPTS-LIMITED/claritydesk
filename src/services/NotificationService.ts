@@ -1,9 +1,11 @@
 import { FirebaseMessagingTypes } from '@react-native-firebase/messaging';
-import { Platform } from 'react-native';
+import { Platform, PermissionsAndroid } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Notification } from '../components/NotificationDrawer';
+import { NOTIFICATION_ENDPOINTS } from '../config/notificationConfig';
 
 const NOTIFICATIONS_KEY = 'claritydesk_notifications';
+const REGISTERED_TOKEN_KEY = 'claritydesk_fcm_registered_token';
 
 const getMessaging = async () => {
   const mod = await import('@react-native-firebase/messaging');
@@ -21,6 +23,16 @@ class NotificationService {
           authStatus === messaging.AuthorizationStatus.PROVISIONAL
         );
       }
+
+      // Android 13+ (API 33) requires a runtime permission request
+      if (Platform.OS === 'android' && Platform.Version >= 33) {
+        const result = await PermissionsAndroid.request(
+          PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS,
+        );
+        return result === PermissionsAndroid.RESULTS.GRANTED;
+      }
+
+      // Android 12 and below: permission is granted automatically
       return true;
     } catch {
       return false;
@@ -37,6 +49,41 @@ class NotificationService {
       console.error('[FCM] Failed to get token:', error);
       return null;
     }
+  }
+
+  async registerWithBackend(token: string): Promise<void> {
+    try {
+      // Avoid redundant registrations for the same token
+      const lastRegistered = await AsyncStorage.getItem(REGISTERED_TOKEN_KEY);
+      if (lastRegistered === token) {
+        return;
+      }
+
+      const response = await fetch(NOTIFICATION_ENDPOINTS.subscribe, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          token,
+          platform: Platform.OS,
+          subscribePosts: true,
+          subscribeRepositories: true,
+          subscribeDailyTips: true,
+        }),
+      });
+
+      if (response.ok) {
+        await AsyncStorage.setItem(REGISTERED_TOKEN_KEY, token);
+        console.log('[FCM] Token registered with backend');
+      } else {
+        console.warn('[FCM] Backend registration failed:', response.status);
+      }
+    } catch (error) {
+      console.error('[FCM] Failed to register token with backend:', error);
+    }
+  }
+
+  async clearRegisteredToken(): Promise<void> {
+    await AsyncStorage.removeItem(REGISTERED_TOKEN_KEY);
   }
 
   async getStoredNotifications(): Promise<Notification[]> {

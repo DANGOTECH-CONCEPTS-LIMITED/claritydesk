@@ -13,15 +13,27 @@ export function useNotifications() {
   useEffect(() => {
     loadNotifications();
 
-    let unsubscribe: (() => void) | undefined;
+    let unsubscribeMessage: (() => void) | undefined;
+    let unsubscribeTokenRefresh: (() => void) | undefined;
 
     const setup = async () => {
       try {
         const messaging = (await import('@react-native-firebase/messaging')).default;
         await notificationService.requestPermission();
-        await notificationService.getToken();
 
-        unsubscribe = messaging().onMessage(async remoteMessage => {
+        const token = await notificationService.getToken();
+        if (token) {
+          await notificationService.registerWithBackend(token);
+        }
+
+        // Re-register whenever FCM issues a new token
+        unsubscribeTokenRefresh = messaging().onTokenRefresh(async newToken => {
+          console.log('[FCM] Token refreshed');
+          await notificationService.clearRegisteredToken();
+          await notificationService.registerWithBackend(newToken);
+        });
+
+        unsubscribeMessage = messaging().onMessage(async remoteMessage => {
           const notification = notificationService.fromRemoteMessage(remoteMessage);
           await notificationService.saveNotification(notification);
           setNotifications(prev => [notification, ...prev]);
@@ -47,7 +59,8 @@ export function useNotifications() {
     setup();
 
     return () => {
-      if (unsubscribe) {unsubscribe();}
+      if (unsubscribeMessage) { unsubscribeMessage(); }
+      if (unsubscribeTokenRefresh) { unsubscribeTokenRefresh(); }
     };
   }, [loadNotifications]);
 
