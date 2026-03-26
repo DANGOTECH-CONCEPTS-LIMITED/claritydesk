@@ -157,6 +157,9 @@ const DEFAULT_SOCIAL_LINKS: SocialLink[] = [
   },
 ];
 
+// Platforms whose URLs are controlled locally and must not be overridden by CMS data
+const LOCAL_CONTROLLED_PLATFORMS = new Set(['whatsapp link']);
+
 const mergeSocialLinks = (links: SocialLink[]): SocialLink[] => {
   const merged = new Map<string, SocialLink>();
 
@@ -169,7 +172,12 @@ const mergeSocialLinks = (links: SocialLink[]): SocialLink[] => {
       return;
     }
 
-    merged.set(link.platform.toLowerCase(), link);
+    const key = link.platform.toLowerCase();
+    if (LOCAL_CONTROLLED_PLATFORMS.has(key)) {
+      return; // Keep the local whatsapp.ts config as the single source of truth
+    }
+
+    merged.set(key, link);
   });
 
   return Array.from(merged.values());

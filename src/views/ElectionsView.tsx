@@ -24,6 +24,10 @@ import { WhatsAppFAB } from '../components/WhatsAppFAB';
 import { Colors, DarkColors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 import { useElections } from '../hooks';
+import type {
+  ElectionPageCandidate,
+  ElectionPageAnnouncement,
+} from '../services';
 
 interface ElectionsViewProps {
   onBack: () => void;
@@ -182,7 +186,6 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({
 
   // Split election posts: fact-checks vs regular announcements
   const factChecks = electionAnnouncements.filter(isFactCheckPost);
-  const regularAnnouncements = announcements;
 
   // Format date
   const formatDate = (dateString?: string) => {
@@ -195,48 +198,76 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({
     });
   };
 
-  // Parse candidate results from posts
-  const parseCandidateResults = () => {
-    return candidates.map((post, index) => {
-      // Extract vote count from excerpt or content if present
-      const voteMatch =
-        post.excerpt?.match(/(\d+)\s*votes?/i) ||
-        post.content?.match(/(\d+)\s*votes?/i);
-      const votes = voteMatch ? parseInt(voteMatch[1]) : 0;
-
-      // Extract party from categories or tags
-      const party =
-        post.categories?.nodes?.[0]?.name ||
-        post.tags?.nodes?.find((tag: any) => tag.slug !== 'results')?.name ||
-        'Party not listed';
-
-      const imageUrl = post.featuredImage?.node?.sourceUrl || null;
-      const id = (post as any).databaseId || post.id || index;
-
-      return {
-        id,
-        candidate: post.title || `Candidate ${index + 1}`,
-        party,
-        votes,
-        percentage: 0,
-        imageUrl,
-      };
-    });
-  };
-
-  // Calculate percentages for candidates
-  const getCandidateResultsWithPercentages = () => {
-    const candidates = parseCandidateResults();
-    const totalVotes = candidates.reduce((sum, c) => sum + c.votes, 0);
-
-    return candidates.map(candidate => ({
-      ...candidate,
-      percentage: totalVotes > 0 ? (candidate.votes / totalVotes) * 100 : 0,
-    }));
-  };
+  // Render an announcement card (data comes pre-parsed from the election page HTML)
+  const renderAnnouncementCard = (
+    ann: ElectionPageAnnouncement,
+    index: number,
+  ) => (
+    <TouchableOpacity
+      key={ann.id || index}
+      style={[
+        styles.postCard,
+        { backgroundColor: colors.background.secondary },
+      ]}
+      activeOpacity={0.7}
+      onPress={() => ann.uri && Linking.openURL(ann.uri).catch(() => {})}
+    >
+      <View style={styles.postContent}>
+        <Typography
+          variant="p"
+          color={colors.text.primary}
+          style={styles.postTitle}
+        >
+          {ann.title}
+        </Typography>
+        {ann.date ? (
+          <View style={styles.postMeta}>
+            <Icon name="calendar-outline" size={14} color={colors.text.muted} />
+            <Typography
+              variant="span"
+              color={colors.text.muted}
+              style={styles.postDate}
+            >
+              {ann.date}
+            </Typography>
+          </View>
+        ) : null}
+        {ann.badges.length > 0 && (
+          <View style={styles.tagsContainer}>
+            {ann.badges.map((badge, i) => (
+              <View
+                key={i}
+                style={[
+                  styles.tagBadge,
+                  {
+                    backgroundColor: darkMode
+                      ? 'rgba(58, 134, 255, 0.2)'
+                      : '#E8F0FE',
+                  },
+                ]}
+              >
+                <Typography
+                  variant="span"
+                  color={darkMode ? Colors.accent : Colors.primary}
+                  style={styles.tagText}
+                >
+                  {badge}
+                </Typography>
+              </View>
+            ))}
+          </View>
+        )}
+      </View>
+    </TouchableOpacity>
+  );
 
   // Render a candidate result card
-  const renderCandidateResult = (candidate: any, index: number) => {
+  const renderCandidateResult = (
+    candidate: ElectionPageCandidate,
+    index: number,
+    totalVotes: number,
+  ) => {
+    const partyColor = candidate.color || colors.accent;
     return (
       <View
         key={candidate.id || index}
@@ -246,19 +277,29 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({
         ]}
       >
         <View style={styles.candidateRow}>
-          {/* Candidate Image */}
+          {/* Candidate Image with party-color border ring */}
           {candidate.imageUrl ? (
-            <Image
-              source={{ uri: candidate.imageUrl }}
-              style={styles.candidateImage}
-              resizeMode="cover"
-            />
+            <View
+              style={[
+                styles.candidateImageWrapper,
+                { borderColor: partyColor },
+              ]}
+            >
+              <Image
+                source={{ uri: candidate.imageUrl }}
+                style={styles.candidateImage}
+                resizeMode="cover"
+              />
+            </View>
           ) : (
             <View
               style={[
-                styles.candidateImage,
+                styles.candidateImageWrapper,
                 styles.candidateImagePlaceholder,
-                { backgroundColor: colors.background.tertiary },
+                {
+                  backgroundColor: colors.background.tertiary,
+                  borderColor: partyColor,
+                },
               ]}
             >
               <Icon name="person-outline" size={40} color={colors.text.muted} />
@@ -287,9 +328,7 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({
             <View
               style={[
                 styles.progressBar,
-                {
-                  backgroundColor: colors.background.tertiary,
-                },
+                { backgroundColor: colors.background.tertiary },
               ]}
             >
               <View
@@ -297,39 +336,48 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({
                   styles.progressFill,
                   {
                     width: `${Math.max(candidate.percentage, 0)}%`,
-                    backgroundColor: colors.accent,
+                    backgroundColor: partyColor,
                   },
                 ]}
               />
             </View>
 
             <View style={styles.candidateStats}>
-              <View style={styles.statItem}>
-                <Typography
-                  variant="h2"
-                  color={colors.text.primary}
-                  style={styles.voteCount}
-                >
-                  {candidate.votes}
-                </Typography>
-                <Typography
-                  variant="span"
-                  color={colors.text.muted}
-                  style={styles.voteLabel}
-                >
-                  votes
-                </Typography>
-              </View>
-
-              <View style={styles.statItem}>
-                <Typography
-                  variant="h2"
-                  color={colors.accent}
-                  style={styles.percentage}
-                >
-                  {candidate.percentage.toFixed(1)}%
-                </Typography>
-              </View>
+              <Typography
+                variant="h2"
+                color={colors.text.primary}
+                style={styles.voteLabel}
+              >
+                {candidate.votes}
+              </Typography>
+              <Typography
+                variant="span"
+                color={colors.text.primary}
+                style={styles.voteLabel}
+              >
+                votes
+              </Typography>
+              <Typography
+                variant="span"
+                color={colors.text.primary}
+                style={styles.voteLabel}
+              >
+                {'     '}
+              </Typography>
+              <Typography
+                variant="h2"
+                color={colors.text.primary}
+                style={styles.voteLabel}
+              >
+                {candidate.percentage.toFixed(1)}%
+              </Typography>
+              <Typography
+                variant="h2"
+                color={colors.text.primary}
+                style={styles.voteLabel}
+              >
+                {` of ${totalVotes} total`}
+              </Typography>
             </View>
           </View>
         </View>
@@ -767,14 +815,9 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({
 
           {!loading && !error && activeTab === 'Announcements' && (
             <View style={styles.postsContainer}>
-              {regularAnnouncements.length > 0 ? (
-                regularAnnouncements.map((post, index) =>
-                  renderPostCard(post, index, {
-                    showImage: false,
-                    showTags: false,
-                    showExcerpt: false,
-                    showAuthor: false,
-                  }),
+              {announcements.length > 0 ? (
+                announcements.map((ann, index) =>
+                  renderAnnouncementCard(ann, index),
                 )
               ) : (
                 <View style={styles.emptyContainer}>
@@ -798,8 +841,12 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({
           {!loading && !error && activeTab === 'Results' && (
             <View style={styles.postsContainer}>
               {candidates.length > 0 ? (
-                getCandidateResultsWithPercentages().map((candidate, index) =>
-                  renderCandidateResult(candidate, index),
+                candidates.map((candidate, index) =>
+                  renderCandidateResult(
+                    candidate,
+                    index,
+                    candidates.reduce((sum, c) => sum + c.votes, 0),
+                  ),
                 )
               ) : (
                 <View style={styles.emptyContainer}>
@@ -1017,10 +1064,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 16,
   },
+  candidateImageWrapper: {
+    width: 86,
+    height: 86,
+    borderRadius: 43,
+    borderWidth: 3,
+    padding: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
+  },
   candidateImage: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+    width: 78,
+    height: 78,
+    borderRadius: 39,
   },
   candidateImagePlaceholder: {
     alignItems: 'center',
@@ -1034,12 +1091,11 @@ const styles = StyleSheet.create({
   candidateHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-start',
     gap: 10,
     marginBottom: 6,
   },
   candidateName: {
-    flex: 1,
     fontSize: 20,
     fontWeight: '700',
   },
@@ -1051,16 +1107,10 @@ const styles = StyleSheet.create({
   },
   candidateStats: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 12,
-    marginTop: 8,
-  },
-  statItem: {
-    flexDirection: 'row',
     alignItems: 'baseline',
-    gap: 6,
-    flexShrink: 1,
+    flexWrap: 'wrap',
+    gap: 4,
+    marginTop: 8,
   },
   voteCount: {
     fontSize: 24,

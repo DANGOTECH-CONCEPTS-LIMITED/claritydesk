@@ -21,6 +21,7 @@ const CACHE_KEYS = {
   ELECTION_ANNOUNCEMENTS: 'cache_election_announcements',
   ELECTION_GENERAL_ANNOUNCEMENTS: 'cache_election_general_announcements',
   ELECTION_CANDIDATES: 'cache_election_candidates',
+  ELECTION_PAGE: 'cache_election_page',
   DOCUMENTS: 'cache_documents',
 } as const;
 
