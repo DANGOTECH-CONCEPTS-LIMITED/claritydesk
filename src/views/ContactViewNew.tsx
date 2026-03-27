@@ -29,10 +29,11 @@ import {
 } from '../services/CacheService';
 import type { SocialLink } from '../types';
 
-// Formspree Configuration (React Native compatible)
-// Get your form endpoint from https://formspree.io/
-// Create a free account and get your unique form ID
-const FORMSPREE_FORM_ID = 'xlezygkr'; // Replace with your Formspree form ID (e.g., 'mwkzdvzb')
+// Email API Configuration
+const EMAIL_API_URL =
+  'https://api.dangotechconcepts.com/ClarityDeskApi/api/notifications/send-email';
+const EMAIL_API_KEY = 'ssJ0PEmE8ZeoUX8yv4JOtuUXPrP2lCmt';
+const EMAIL_RECIPIENT = 'hi@claritydesk.org';
 
 const { width } = Dimensions.get('window');
 const HORIZONTAL_PADDING = 16;
@@ -272,31 +273,32 @@ export const ContactViewNew: React.FC<ContactViewNewProps> = ({ onBack }) => {
     setSubmitting(true);
 
     try {
-      // Send email using Formspree (React Native compatible)
-      const form = new FormData();
-      form.append('name', formData.name);
-      form.append('email', formData.email);
-      form.append(
-        'subject',
-        formData.subject || 'Contact Form Submission from ClarityDesk App',
-      );
-      form.append('message', formData.message);
+      // Send email using ClarityDesk Notifications API
+      const subject =
+        formData.subject || 'Contact Form Submission from ClarityDesk App';
+      const body = `<p><strong>Name:</strong> ${formData.name}</p><p><strong>Email:</strong> ${formData.email}</p><p><strong>Message:</strong></p><p>${formData.message}</p>`;
 
-      const response = await fetch(
-        `https://formspree.io/f/${FORMSPREE_FORM_ID}`,
-        {
-          method: 'POST',
-          headers: {
-            Accept: 'application/json',
-          },
-          body: form,
+      const response = await fetch(EMAIL_API_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
         },
-      );
-
-      const responseData = await response.json();
+        body: JSON.stringify({
+          apiKey: EMAIL_API_KEY,
+          to: EMAIL_RECIPIENT,
+          subject,
+          body,
+          isHtml: true,
+        }),
+      });
 
       if (!response.ok) {
-        throw new Error(responseData.error || 'Failed to send email');
+        const responseData = await response.json().catch(() => ({}));
+        throw new Error(
+          (responseData as { message?: string }).message ||
+            'Failed to send email',
+        );
       }
 
       Alert.alert(
