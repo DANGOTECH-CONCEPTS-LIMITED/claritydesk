@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("ClarityDesk.Notifications")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+636f28e51cf3f3c7704ef6a35ce3284904a3109b")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+bcfaffe9489dca96c8804081726b739cb3556762")]
 [assembly: System.Reflection.AssemblyProductAttribute("ClarityDesk.Notifications")]
 [assembly: System.Reflection.AssemblyTitleAttribute("ClarityDesk.Notifications")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
