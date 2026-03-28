@@ -20,6 +20,12 @@ import { WhatsAppFAB } from '../components/WhatsAppFAB';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 import { useBookmarks } from '../hooks/useBookmarks';
+import { notificationService } from '../services/NotificationService';
+import { clearAllCaches } from '../services/CacheService';
+import { clearAllDocuments } from '../services/OfflineStorageService';
+
+// Reads at bundle time — always in sync with the version you ship
+const APP_VERSION: string = require('../../package.json').version;
 
 const HORIZONTAL_PADDING = 16;
 
@@ -169,11 +175,82 @@ const ToggleRow: React.FC<{
 export const SettingsView: React.FC<SettingsViewProps> = ({ onNavigate }) => {
   const { count: bookmarkCount, clearAllBookmarks } = useBookmarks();
 
-  // Notification toggles
+  // Notification toggles — persisted via NotificationService prefs
   const [pushNotifications, setPushNotifications] = useState(true);
   const [breakingNews, setBreakingNews] = useState(true);
   const [newFactChecks, setNewFactChecks] = useState(true);
   const [electionUpdates, setElectionUpdates] = useState(true);
+
+  // Load persisted notification preferences on mount
+  React.useEffect(() => {
+    notificationService.getPrefs().then(prefs => {
+      setPushNotifications(prefs.pushEnabled);
+      setBreakingNews(prefs.breakingNews);
+      setNewFactChecks(prefs.newFactChecks);
+      setElectionUpdates(prefs.electionUpdates);
+    });
+  }, []);
+
+  const updateNotificationPrefs = async (
+    patch: Partial<{
+      pushEnabled: boolean;
+      breakingNews: boolean;
+      newFactChecks: boolean;
+      electionUpdates: boolean;
+    }>,
+  ) => {
+    const current = await notificationService.getPrefs();
+    const updated = { ...current, ...patch };
+    await notificationService.savePrefs(updated);
+    if (patch.pushEnabled === false) {
+      await notificationService.unregisterFromBackend();
+    } else {
+      const token = await notificationService.getToken();
+      if (token) {
+        await notificationService.clearRegisteredToken(); // force re-register with new prefs
+        await notificationService.registerWithBackend(token, updated);
+      }
+    }
+  };
+
+  const handlePushToggle = async (val: boolean) => {
+    if (val) {
+      // Ask the OS for notification permission when the user enables the toggle
+      const granted = await notificationService.requestPermission();
+      if (!granted) {
+        // Permission was denied — prompt them to open system settings
+        Alert.alert(
+          'Notifications Blocked',
+          'To receive notifications, please enable them in your device settings.',
+          [
+            { text: 'Cancel', style: 'cancel' },
+            {
+              text: 'Open Settings',
+              onPress: () => Linking.openSettings(),
+            },
+          ],
+        );
+        return; // Do not toggle on if permission not granted
+      }
+    }
+    setPushNotifications(val);
+    updateNotificationPrefs({ pushEnabled: val });
+  };
+
+  const handleBreakingNewsToggle = (val: boolean) => {
+    setBreakingNews(val);
+    updateNotificationPrefs({ breakingNews: val });
+  };
+
+  const handleFactChecksToggle = (val: boolean) => {
+    setNewFactChecks(val);
+    updateNotificationPrefs({ newFactChecks: val });
+  };
+
+  const handleElectionUpdatesToggle = (val: boolean) => {
+    setElectionUpdates(val);
+    updateNotificationPrefs({ electionUpdates: val });
+  };
 
   // Theme context
   const {
@@ -261,19 +338,25 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onNavigate }) => {
             title="Clear offline cache"
             titleColor={themeColors.text.primary}
             onPress={() => {
-              if (bookmarkCount === 0) {
-                Alert.alert('Cache Empty', 'No saved items to clear.');
-                return;
-              }
               Alert.alert(
                 'Clear Cache',
-                'Remove all saved items? This cannot be undone.',
+                'This will remove all saved articles, downloaded documents, and cached data. This cannot be undone.',
                 [
                   { text: 'Cancel', style: 'cancel' },
                   {
                     text: 'Clear All',
                     style: 'destructive',
-                    onPress: clearAllBookmarks,
+                    onPress: async () => {
+                      await Promise.all([
+                        clearAllBookmarks(),
+                        clearAllCaches(),
+                        clearAllDocuments(),
+                      ]);
+                      Alert.alert(
+                        'Done',
+                        'Offline cache cleared successfully.',
+                      );
+                    },
                   },
                 ],
               );
@@ -291,30 +374,30 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onNavigate }) => {
             subtitle="Receive alerts and updates"
             titleColor={themeColors.text.primary}
             value={pushNotifications}
-            onToggle={setPushNotifications}
+            onToggle={handlePushToggle}
           />
           <View style={[styles.rowDivider, dividerColor]} />
           <ToggleRow
             title="Breaking News"
             titleColor={themeColors.text.primary}
-            value={breakingNews}
-            onToggle={setBreakingNews}
+            value={breakingNews && pushNotifications}
+            onToggle={handleBreakingNewsToggle}
             indented
           />
           <View style={[styles.rowDivider, dividerColor]} />
           <ToggleRow
             title="New Fact-Checks"
             titleColor={themeColors.text.primary}
-            value={newFactChecks}
-            onToggle={setNewFactChecks}
+            value={newFactChecks && pushNotifications}
+            onToggle={handleFactChecksToggle}
             indented
           />
           <View style={[styles.rowDivider, dividerColor]} />
           <ToggleRow
             title="Election Updates"
             titleColor={themeColors.text.primary}
-            value={electionUpdates}
-            onToggle={setElectionUpdates}
+            value={electionUpdates && pushNotifications}
+            onToggle={handleElectionUpdatesToggle}
             indented
           />
         </View>
@@ -409,13 +492,45 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onNavigate }) => {
         />
         <View style={[styles.card, cardBg]}>
           <SettingRow
-            icon="help-circle-outline"
+            icon="shield-checkmark-outline"
             iconColor={themeColors.text.primary}
-            title="Help Center"
+            title="Submit Claim"
             titleColor={themeColors.text.primary}
             chevronColor={themeColors.text.muted}
             hasChevron
-            onPress={() => handleNavItem('help')}
+            onPress={() =>
+              Linking.openURL(
+                'https://docs.google.com/forms/d/e/1FAIpQLSf92pH_02rAkYtdN2lTK0gCpc8jG17LjjPRJIcM-iikwHhJTA/viewform',
+              )
+            }
+          />
+          <View style={[styles.rowDivider, dividerColor]} />
+          <SettingRow
+            icon="bulb-outline"
+            iconColor={themeColors.text.primary}
+            title="Pitch a Story"
+            titleColor={themeColors.text.primary}
+            chevronColor={themeColors.text.muted}
+            hasChevron
+            onPress={() =>
+              Linking.openURL(
+                'https://docs.google.com/forms/d/e/1FAIpQLScWWMUMb7TgknW2HPLYV1MEwKQ2OrexB2mx8Mjkk04UU6rGsA/viewform',
+              )
+            }
+          />
+          <View style={[styles.rowDivider, dividerColor]} />
+          <SettingRow
+            icon="warning-outline"
+            iconColor={themeColors.text.primary}
+            title="Report Suspicious Content"
+            titleColor={themeColors.text.primary}
+            chevronColor={themeColors.text.muted}
+            hasChevron
+            onPress={() =>
+              Linking.openURL(
+                'https://docs.google.com/forms/d/e/1FAIpQLSfni7gpHfer9_UEjrSEhFqkJWQGcUSOyfvULSr9YpRSlV5RLw/viewform',
+              )
+            }
           />
           <View style={[styles.rowDivider, dividerColor]} />
           <SettingRow
@@ -426,16 +541,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onNavigate }) => {
             chevronColor={themeColors.text.muted}
             hasChevron
             onPress={() => handleNavItem('contact')}
-          />
-          <View style={[styles.rowDivider, dividerColor]} />
-          <SettingRow
-            icon="chatbubble-outline"
-            iconColor={themeColors.text.primary}
-            title="Submit Feedback"
-            titleColor={themeColors.text.primary}
-            chevronColor={themeColors.text.muted}
-            hasChevron
-            onPress={() => handleNavItem('feedback')}
           />
         </View>
 
@@ -452,17 +557,37 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onNavigate }) => {
             titleColor={themeColors.text.primary}
             chevronColor={themeColors.text.muted}
             hasChevron
-            onPress={() => handleNavItem('policies')}
+            onPress={() => handleNavItem('privacyPolicy')}
           />
           <View style={[styles.rowDivider, dividerColor]} />
           <SettingRow
-            icon="document-text-outline"
+            icon="newspaper-outline"
             iconColor={themeColors.text.primary}
-            title="Terms of Service"
+            title="Editorial Policy"
             titleColor={themeColors.text.primary}
             chevronColor={themeColors.text.muted}
             hasChevron
-            onPress={() => handleNavItem('policies')}
+            onPress={() => handleNavItem('editorialPolicy')}
+          />
+          <View style={[styles.rowDivider, dividerColor]} />
+          <SettingRow
+            icon="people-outline"
+            iconColor={themeColors.text.primary}
+            title="Staff Non-Partisanship Policy"
+            titleColor={themeColors.text.primary}
+            chevronColor={themeColors.text.muted}
+            hasChevron
+            onPress={() => handleNavItem('staffNonPartisanshipPolicy')}
+          />
+          <View style={[styles.rowDivider, dividerColor]} />
+          <SettingRow
+            icon="checkmark-circle-outline"
+            iconColor={themeColors.text.primary}
+            title="Corrections Policy"
+            titleColor={themeColors.text.primary}
+            chevronColor={themeColors.text.muted}
+            hasChevron
+            onPress={() => handleNavItem('correctionsPolicy')}
           />
           <View style={[styles.rowDivider, dividerColor]} />
           <SettingRow
@@ -490,7 +615,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onNavigate }) => {
             color={themeColors.text.muted}
             style={styles.footerVersion}
           >
-            Version 1.0.0
+            Version {APP_VERSION}
           </Typography>
         </View>
       </ScrollView>
