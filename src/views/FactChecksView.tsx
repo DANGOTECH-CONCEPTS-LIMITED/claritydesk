@@ -103,7 +103,6 @@ const ArticleCard: React.FC<{
     <View style={styles.cardContent}>
       <View style={styles.tagsRow}>
         <CategoryTag label={article.category} />
-        {article.verdict && <VerdictBadge verdict={article.verdict} />}
       </View>
       <Typography
         variant="p"
