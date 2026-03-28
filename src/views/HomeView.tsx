@@ -172,11 +172,6 @@ const FeaturedCard: React.FC<{
         style={[styles.featuredImage, { backgroundColor: article.imageColor }]}
       />
     )}
-    {article.verdict && (
-      <View style={styles.verdictContainer}>
-        <VerdictBadge verdict={article.verdict} />
-      </View>
-    )}
     <View style={styles.featuredContent}>
       <CategoryTag label={categoryLabel} color={categoryColor} />
       <Typography
@@ -251,7 +246,6 @@ const ArticleListItem: React.FC<{
     <View style={styles.listItemContent}>
       <View style={styles.tagsRow}>
         <CategoryTag label={categoryLabel} color={categoryColor} />
-        {article.verdict && <VerdictBadge verdict={article.verdict} />}
       </View>
       <Typography
         variant="p"
