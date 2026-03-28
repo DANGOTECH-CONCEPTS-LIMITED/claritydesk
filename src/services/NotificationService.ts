@@ -6,6 +6,21 @@ import { NOTIFICATION_ENDPOINTS } from '../config/notificationConfig';
 
 const NOTIFICATIONS_KEY = 'claritydesk_notifications';
 const REGISTERED_TOKEN_KEY = 'claritydesk_fcm_registered_token';
+const NOTIFICATION_PREFS_KEY = 'claritydesk_notification_prefs';
+
+export interface NotificationPrefs {
+  pushEnabled: boolean;
+  breakingNews: boolean;
+  newFactChecks: boolean;
+  electionUpdates: boolean;
+}
+
+const DEFAULT_PREFS: NotificationPrefs = {
+  pushEnabled: true,
+  breakingNews: true,
+  newFactChecks: true,
+  electionUpdates: true,
+};
 
 const getMessaging = async () => {
   const mod = await import('@react-native-firebase/messaging');
@@ -51,11 +66,14 @@ class NotificationService {
     }
   }
 
-  async registerWithBackend(token: string): Promise<void> {
+  async registerWithBackend(token: string, prefs?: Partial<NotificationPrefs>): Promise<void> {
     try {
       // Avoid redundant registrations for the same token
       const lastRegistered = await AsyncStorage.getItem(REGISTERED_TOKEN_KEY);
-      if (lastRegistered === token) {
+      const currentPrefs = prefs ?? (await this.getPrefs());
+
+      // Force re-register if prefs changed even if token is the same
+      if (lastRegistered === token && !prefs) {
         return;
       }
 
@@ -65,9 +83,9 @@ class NotificationService {
         body: JSON.stringify({
           token,
           platform: Platform.OS,
-          subscribePosts: true,
-          subscribeRepositories: true,
-          subscribeDailyTips: true,
+          subscribeBreakingNews: currentPrefs.breakingNews,
+          subscribeFactChecks: currentPrefs.newFactChecks,
+          subscribeElectionUpdates: currentPrefs.electionUpdates,
         }),
       });
 
@@ -84,6 +102,30 @@ class NotificationService {
 
   async clearRegisteredToken(): Promise<void> {
     await AsyncStorage.removeItem(REGISTERED_TOKEN_KEY);
+  }
+
+  async getPrefs(): Promise<NotificationPrefs> {
+    try {
+      const stored = await AsyncStorage.getItem(NOTIFICATION_PREFS_KEY);
+      return stored ? { ...DEFAULT_PREFS, ...JSON.parse(stored) } : DEFAULT_PREFS;
+    } catch {
+      return DEFAULT_PREFS;
+    }
+  }
+
+  async savePrefs(prefs: NotificationPrefs): Promise<void> {
+    await AsyncStorage.setItem(NOTIFICATION_PREFS_KEY, JSON.stringify(prefs));
+  }
+
+  async unregisterFromBackend(): Promise<void> {
+    try {
+      const messaging = await getMessaging();
+      await messaging().deleteToken();
+      await this.clearRegisteredToken();
+      console.log('[FCM] Token deleted — unsubscribed from notifications');
+    } catch (error) {
+      console.warn('[FCM] Failed to delete token:', error);
+    }
   }
 
   async getStoredNotifications(): Promise<Notification[]> {
