@@ -17,22 +17,27 @@ const extractCategory = (post: GraphQLPost): string => {
 };
 
 /**
- * Extract verdict from post title or category
+ * Extract verdict from post tags, then category, then title as last resort.
+ * Tags set in the CMS (e.g. "True", "False", "Misleading") are the authoritative source.
  */
-const extractVerdict = (title: string, category: string): Article['verdict'] => {
+const extractVerdict = (title: string, category: string, tags?: Array<{ name: string }>): Article['verdict'] => {
+  // 1. Check tags first — most reliable source
+  if (tags && tags.length > 0) {
+    for (const tag of tags) {
+      const t = tag.name.toLowerCase().trim();
+      if (t === 'true' || t === 'verified') { return 'True'; }
+      if (t === 'false') { return 'False'; }
+      if (t === 'misleading') { return 'Misleading'; }
+      if (t === 'unverified') { return 'Unverified'; }
+    }
+  }
+
+  // 2. Fall back to exact-word title matching (more conservative than before)
   const lowerTitle = title.toLowerCase();
-  const lowerCategory = category.toLowerCase();
-  
-  if (lowerTitle.includes('false') || lowerTitle.includes('not') || lowerTitle.includes('hasn\'t')) {
-    return 'False';
-  }
-  if (lowerTitle.includes('misleading') || lowerTitle.includes('altered')) {
-    return 'Misleading';
-  }
-  if (lowerTitle.includes('true') || lowerTitle.includes('verified') || lowerTitle.includes('validated')) {
-    return 'True';
-  }
-  
+  if (/\bfalse\b/.test(lowerTitle) || /\bunverified\b/.test(lowerTitle)) { return 'False'; }
+  if (/\bmisleading\b/.test(lowerTitle) || /\baltered\b/.test(lowerTitle)) { return 'Misleading'; }
+  if (/\btrue\b/.test(lowerTitle) || /\bverified\b/.test(lowerTitle)) { return 'True'; }
+
   return 'Unverified';
 };
 
@@ -87,9 +92,10 @@ const generateIdFromUri = (uri: string): string => {
  */
 export const transformGraphQLPostToArticle = (post: GraphQLPost): Article => {
   const category = extractCategory(post);
-  const verdict = extractVerdict(post.title, category);
+  const tags = post.tags?.nodes ?? [];
+  const verdict = extractVerdict(post.title, category, tags);
   const id = generateIdFromUri(post.uri);
-  
+
   return {
     id,
     uri: post.uri,

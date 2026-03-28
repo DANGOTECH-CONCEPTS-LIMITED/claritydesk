@@ -141,6 +141,24 @@ export const deleteSavedDocument = async (id: string): Promise<void> => {
   await AsyncStorage.setItem(OFFLINE_DOCS_KEY, JSON.stringify(updated));
 };
 
+/** Delete all saved documents from device storage and clear the index */
+export const clearAllDocuments = async (): Promise<void> => {
+  const docs = await getSavedDocuments();
+  if (RNFS) {
+    for (const entry of docs) {
+      try {
+        const fileExists = await RNFS.exists(entry.localPath);
+        if (fileExists) {
+          await RNFS.unlink(entry.localPath);
+        }
+      } catch {
+        // Best-effort: continue even if a single file delete fails
+      }
+    }
+  }
+  await AsyncStorage.removeItem(OFFLINE_DOCS_KEY);
+};
+
 /** Returns true when the saved file still exists on disk */
 export const savedDocumentExists = async (localPath: string): Promise<boolean> => {
   if (!RNFS) {
