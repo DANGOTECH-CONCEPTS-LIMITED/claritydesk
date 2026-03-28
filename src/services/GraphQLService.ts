@@ -136,6 +136,11 @@ const GET_POSTS_QUERY = `
             name
           }
         }
+        tags {
+          nodes {
+            name
+          }
+        }
         featuredImage {
           node {
             sourceUrl
@@ -164,6 +169,11 @@ const GET_POST_BY_URI_QUERY = `
       date
       uri
       categories {
+        nodes {
+          name
+        }
+      }
+      tags {
         nodes {
           name
         }
