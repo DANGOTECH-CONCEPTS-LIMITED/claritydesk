@@ -602,7 +602,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onNavigate }) => {
         </View>
 
         {/* Footer */}
-        <View style={styles.footerContainer}>
+        {/* <View style={styles.footerContainer}>
           <Typography
             variant="span"
             color={themeColors.text.muted}
@@ -617,7 +617,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onNavigate }) => {
           >
             Version {APP_VERSION}
           </Typography>
-        </View>
+        </View> */}
       </ScrollView>
 
       {/* WhatsApp FAB */}
