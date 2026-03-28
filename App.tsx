@@ -948,6 +948,18 @@ function AppContent() {
               } else if (screen === 'policies') {
                 setCurrentScreen('policies');
                 setActiveMenuPath('/policies/');
+              } else if (screen === 'privacyPolicy') {
+                setCurrentScreen('privacyPolicy');
+                setActiveMenuPath('/policies/privacy-policy/');
+              } else if (screen === 'editorialPolicy') {
+                setCurrentScreen('editorialPolicy');
+                setActiveMenuPath('/policies/editorial-policy/');
+              } else if (screen === 'staffNonPartisanshipPolicy') {
+                setCurrentScreen('staffNonPartisanshipPolicy');
+                setActiveMenuPath('/policies/staff-non-partisanship-policy/');
+              } else if (screen === 'correctionsPolicy') {
+                setCurrentScreen('correctionsPolicy');
+                setActiveMenuPath('/policies/corrections-policy/');
               } else if (screen === 'savedForOffline') {
                 setCurrentScreen('savedForOffline');
               } else {
