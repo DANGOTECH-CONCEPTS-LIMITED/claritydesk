@@ -12,6 +12,7 @@ import {
   TouchableWithoutFeedback,
   ActivityIndicator,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from './Typography';
 import { Colors } from '../utils/colors';
@@ -46,6 +47,7 @@ export const TipOfTheDayModal: React.FC<TipOfTheDayModalProps> = ({
   tip,
   loading = false,
 }) => {
+  const insets = useSafeAreaInsets();
   const displayTitle = tip?.title || 'Tip of the Day';
   const displayContent = tip?.content ? stripHtml(tip.content) : '';
 
@@ -57,7 +59,7 @@ export const TipOfTheDayModal: React.FC<TipOfTheDayModalProps> = ({
       onRequestClose={onClose}
     >
       <TouchableWithoutFeedback onPress={onClose}>
-        <View style={styles.overlay}>
+        <View style={[styles.overlay, { paddingTop: insets.top + 10 }]}>
           <TouchableWithoutFeedback>
             <View style={styles.card}>
               {/* Close Button - top right */}
@@ -117,7 +119,6 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-start',
     alignItems: 'center',
     paddingHorizontal: 6,
-    paddingTop: 10,
   },
   card: {
     width: '100%',
