@@ -3,6 +3,7 @@ import React
 import React_RCTAppDelegate
 import ReactAppDependencyProvider
 import Firebase
+import FirebaseMessaging
 import UserNotifications
 
 @main
@@ -19,6 +20,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     if let _ = Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") {
       FirebaseApp.configure()
       UNUserNotificationCenter.current().delegate = self
+      application.registerForRemoteNotifications()
     }
     let delegate = ReactNativeDelegate()
     let factory = RCTReactNativeFactory(delegate: delegate)
@@ -47,6 +49,23 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
     withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
   ) {
     completionHandler([.banner, .sound, .badge])
+  }
+}
+
+extension AppDelegate {
+  // Pass APNs device token to Firebase so FCM tokens are generated correctly
+  func application(
+    _ application: UIApplication,
+    didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
+  ) {
+    Messaging.messaging().apnsToken = deviceToken
+  }
+
+  func application(
+    _ application: UIApplication,
+    didFailToRegisterForRemoteNotificationsWithError error: Error
+  ) {
+    print("Failed to register for remote notifications: \(error)")
   }
 }
 
