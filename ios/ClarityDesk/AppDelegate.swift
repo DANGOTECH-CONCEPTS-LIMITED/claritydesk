@@ -19,6 +19,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
   ) -> Bool {
     if let _ = Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") {
       FirebaseApp.configure()
+      Messaging.messaging().delegate = self
       UNUserNotificationCenter.current().delegate = self
       application.registerForRemoteNotifications()
     }
@@ -66,6 +67,21 @@ extension AppDelegate {
     didFailToRegisterForRemoteNotificationsWithError error: Error
   ) {
     print("Failed to register for remote notifications: \(error)")
+  }
+
+  // Handle background data notifications (required for silent pushes)
+  func application(
+    _ application: UIApplication,
+    didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+    fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+  ) {
+    completionHandler(.newData)
+  }
+}
+
+extension AppDelegate: MessagingDelegate {
+  func messaging(_ messaging: Messaging, didReceiveRegistrationToken fcmToken: String?) {
+    print("[FCM] iOS token refreshed: \(fcmToken ?? "nil")")
   }
 }
 
