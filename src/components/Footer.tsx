@@ -11,13 +11,23 @@ export const Footer = () => {
   const [isExpanded, setIsExpanded] = useState(false);
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background.secondary, borderColor: colors.background.tertiary }]}>
+    <View
+      style={[
+        styles.container,
+        {
+          backgroundColor: colors.background.secondary,
+          borderColor: colors.background.tertiary,
+        },
+      ]}
+    >
       <TouchableOpacity
         style={styles.headerButton}
         onPress={() => setIsExpanded(!isExpanded)}
         activeOpacity={0.7}
       >
-        <Typography variant="bold" color={colors.text.primary}>About This App</Typography>
+        <Typography variant="bold" color={colors.text.primary}>
+          About This App
+        </Typography>
         <Icon
           name={isExpanded ? 'chevron-up' : 'chevron-down'}
           size={18}
@@ -26,13 +36,21 @@ export const Footer = () => {
       </TouchableOpacity>
 
       {isExpanded && (
-        <Typography variant="span" color={colors.text.secondary} style={styles.text}>
+        <Typography
+          variant="span"
+          color={colors.text.secondary}
+          style={styles.text}
+        >
           {footerText}
         </Typography>
       )}
 
-      <Typography variant="span" color={colors.text.muted} style={styles.copyright}>
-        © {new Date().getFullYear()} ClarityDesk. All rights reserved.
+      <Typography
+        variant="span"
+        color={colors.text.muted}
+        style={styles.copyright}
+      >
+        © {new Date().getFullYear()} The ClarityDesk. All rights reserved.
       </Typography>
     </View>
   );
