@@ -168,6 +168,9 @@ class NotificationService {
       description: message.notification?.body || '',
       time: this.formatTimeAgo(Date.now()),
       read: false,
+      notificationType: message.data?.type as string | undefined,
+      postId: message.data?.postId as string | undefined,
+      url: message.data?.url as string | undefined,
     };
   }
 }

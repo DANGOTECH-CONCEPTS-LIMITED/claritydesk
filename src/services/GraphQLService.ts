@@ -1044,6 +1044,26 @@ export const fetchDocumentFileUrl = async (postId: string | number): Promise<str
 };
 
 /**
+ * Fetch a single repository document by its numeric post ID via REST API.
+ * Returns the raw REST item (with _embed) so the caller can map it to DocumentData.
+ */
+export const fetchRepositoryDocumentById = async (postId: string | number): Promise<any | null> => {
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
+    const response = await fetch(
+      `${REST_ENDPOINT}/repository/${postId}?_embed=1`,
+      { method: 'GET', signal: controller.signal },
+    );
+    clearTimeout(timeout);
+    if (!response.ok) return null;
+    return await response.json();
+  } catch {
+    return null;
+  }
+};
+
+/**
  * Fetch the tip of the day
  * @returns Promise with the latest daily tip
  */

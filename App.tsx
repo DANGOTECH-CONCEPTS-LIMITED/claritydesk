@@ -55,6 +55,7 @@ import { useNetworkStatus } from './src/hooks/useNetworkStatus';
 import { useTipOfTheDay } from './src/hooks/useTipOfTheDay';
 import { useMenu } from './src/hooks/useMenu';
 import { useNotifications } from './src/hooks/useNotifications';
+import { fetchRepositoryDocumentById } from './src/services';
 import type { MenuItem } from './src/types';
 
 const GLOBAL_FONT_FAMILY = 'Inter';
@@ -125,7 +126,151 @@ function AppContent() {
   const { isOffline } = useNetworkStatus();
   const { tip, loading: tipLoading } = useTipOfTheDay();
   const { menuItems } = useMenu();
-  const { notifications, markAllRead, unreadCount } = useNotifications();
+
+  const handleNotificationTapped = React.useCallback(
+    ({
+      type,
+      postId,
+      url,
+    }: {
+      type: string;
+      postId?: string;
+      url?: string;
+    }) => {
+      setShowSplash(false);
+
+      if (type === 'post' && postId) {
+        // Extract the WordPress URI path from the full URL (e.g. /fact-checks/some-slug/)
+        const uri = url ? url.replace(/^https?:\/\/[^/]+/, '') : undefined;
+        setPreviousScreen('home');
+        setArticleHistory([]);
+        setSelectedArticleId(postId);
+        if (uri) {
+          setSelectedArticleInitialUri(uri);
+        }
+        setActiveMenuItemId('home');
+        setActiveMenuPath('/');
+        setActiveTab('home');
+        setCurrentScreen('factCheckDetail');
+      } else if (type === 'repository' && postId) {
+        // Navigate to documents immediately, then deep-link to the exact document
+        setDocumentFilter('all');
+        setActiveMenuItemId('documents');
+        setActiveMenuPath('/documents/');
+        setActiveTab('documents');
+        setCurrentScreen('documents');
+        // Async: fetch the document and open its detail view
+        (async () => {
+          try {
+            const item = await fetchRepositoryDocumentById(postId);
+            if (!item) {
+              return;
+            }
+            // Map REST item → DocumentData (mirrors mapRestDocToDocument in DocumentsView)
+            const stripHtmlInline = (html: string) =>
+              (html || '').replace(/<[^>]*>/g, '').trim();
+            const rawTitle =
+              typeof item.title === 'string'
+                ? item.title
+                : item.title?.rendered ?? '';
+            const title =
+              stripHtmlInline(rawTitle)
+                .replace(/&#\d+;|&[a-z]+;/gi, c => {
+                  const map: Record<string, string> = {
+                    '&#8211;': '–',
+                    '&#8212;': '—',
+                    '&amp;': '&',
+                    '&lt;': '<',
+                    '&gt;': '>',
+                    '&quot;': '"',
+                  };
+                  return map[c] ?? c;
+                })
+                .trim() ||
+              item.slug ||
+              'Document';
+            const classList: string[] = item.class_list || [];
+            const pubClass = classList.find((c: string) =>
+              c.startsWith('publication_type-'),
+            );
+            const rawCat = pubClass
+              ? pubClass.replace('publication_type-', '').replace(/-/g, ' ')
+              : '';
+            const mapCat = (raw: string) => {
+              const l = raw.toLowerCase();
+              if (l.includes('press')) {
+                return 'Press Releases' as const;
+              }
+              if (l.includes('circular')) {
+                return 'Circulars' as const;
+              }
+              if (l.includes('legisl')) {
+                return 'Legislations' as const;
+              }
+              if (l.includes('report')) {
+                return 'Reports' as const;
+              }
+              return 'Other Publications' as const;
+            };
+            const attachments: any[] =
+              item._embedded?.['wp:attachment']?.[0] || [];
+            const pdfAttach = Array.isArray(attachments)
+              ? attachments.find(
+                  (a: any) =>
+                    a.mime_type === 'application/pdf' ||
+                    (typeof a.source_url === 'string' &&
+                      a.source_url.endsWith('.pdf')),
+                )
+              : null;
+            const doc = {
+              id: String(item.id),
+              title,
+              description:
+                stripHtmlInline(item.excerpt?.rendered) ||
+                stripHtmlInline(
+                  (item.content?.rendered || '').substring(0, 300),
+                ) ||
+                '',
+              content: stripHtmlInline(item.content?.rendered) || '',
+              category: mapCat(rawCat),
+              source: item._embedded?.author?.[0]?.name || 'ClarityDesk',
+              size: 'N/A',
+              pages: 0,
+              date: item.date
+                ? new Date(item.date).toLocaleDateString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric',
+                  })
+                : 'Recent',
+              verified: true,
+              previewUrl: pdfAttach?.source_url || item.link || '',
+            };
+            setSelectedDocument(doc);
+            setCurrentScreen('documentDetail');
+          } catch (e) {
+            console.log('[Notification] Failed to load document:', e);
+          }
+        })();
+      } else if (type === 'repository') {
+        setDocumentFilter('all');
+        setActiveMenuItemId('documents');
+        setActiveMenuPath('/documents/');
+        setActiveTab('documents');
+        setCurrentScreen('documents');
+      } else {
+        setActiveMenuItemId('home');
+        setActiveMenuPath('/');
+        setActiveTab('home');
+        setCurrentScreen('home');
+      }
+    },
+    [],
+  );
+
+  const { notifications, markAllRead, unreadCount } = useNotifications(
+    handleNotificationTapped,
+  );
 
   // Log menu items to see their structure
   React.useEffect(() => {
@@ -144,6 +289,9 @@ function AppContent() {
   const [activeTab, setActiveTab] = useState<TabName>('home');
   const [activeMenuItemId, setActiveMenuItemId] = useState<string>('home');
   const [selectedDocument, setSelectedDocument] = useState<any>(null);
+  const [selectedArticleInitialUri, setSelectedArticleInitialUri] = useState<
+    string | undefined
+  >(undefined);
   const [selectedDataSojoArticle, setSelectedDataSojoArticle] =
     useState<any>(null);
   const [selectedBlogPost, setSelectedBlogPost] = useState<any>(null);
@@ -561,12 +709,14 @@ function AppContent() {
     } else {
       // No article history, go back to list view
       setSelectedArticleId(null);
+      setSelectedArticleInitialUri(undefined);
       setCurrentScreen(previousScreen); // Go back to previous screen
     }
   };
 
   const handleBackToHome = () => {
     setSelectedArticleId(null);
+    setSelectedArticleInitialUri(undefined);
     setActiveMenuPath('/');
     setActiveMenuItemId('home');
     setCurrentScreen('home');
@@ -752,6 +902,11 @@ function AppContent() {
         return selectedArticleId ? (
           <FactCheckDetailView
             articleId={selectedArticleId}
+            initialPost={
+              selectedArticleInitialUri
+                ? { uri: selectedArticleInitialUri }
+                : undefined
+            }
             onBack={handleBackToFactChecks}
             onArticlePress={handleArticlePress}
           />

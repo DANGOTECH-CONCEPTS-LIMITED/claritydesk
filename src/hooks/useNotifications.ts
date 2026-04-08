@@ -1,9 +1,18 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { notificationService } from '../services/NotificationService';
 import type { Notification } from '../components/NotificationDrawer';
 
-export function useNotifications() {
+export type NotificationTapData = {
+  type: string;
+  postId?: string;
+  url?: string;
+};
+
+export function useNotifications(onNotificationTapped?: (data: NotificationTapData) => void) {
   const [notifications, setNotifications] = useState<Notification[]>([]);
+  // Always call the latest version of the callback without stale closures
+  const onTappedRef = useRef(onNotificationTapped);
+  onTappedRef.current = onNotificationTapped;
 
   const loadNotifications = useCallback(async () => {
     const stored = await notificationService.getStoredNotifications();
@@ -43,6 +52,14 @@ export function useNotifications() {
           const notification = notificationService.fromRemoteMessage(remoteMessage);
           await notificationService.saveNotification(notification);
           await loadNotifications();
+          const type = remoteMessage.data?.type as string | undefined;
+          if (type && onTappedRef.current) {
+            onTappedRef.current({
+              type,
+              postId: remoteMessage.data?.postId as string | undefined,
+              url: remoteMessage.data?.url as string | undefined,
+            });
+          }
         });
 
         const initial = await messaging().getInitialNotification();
@@ -50,6 +67,14 @@ export function useNotifications() {
           const notification = notificationService.fromRemoteMessage(initial);
           await notificationService.saveNotification(notification);
           await loadNotifications();
+          const type = initial.data?.type as string | undefined;
+          if (type && onTappedRef.current) {
+            onTappedRef.current({
+              type,
+              postId: initial.data?.postId as string | undefined,
+              url: initial.data?.url as string | undefined,
+            });
+          }
         }
       } catch (e) {
         console.log('[Notifications] Firebase not configured yet:', e);

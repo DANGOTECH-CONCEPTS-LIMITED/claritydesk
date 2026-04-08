@@ -26,6 +26,9 @@ export interface Notification {
   description: string;
   time: string;
   read: boolean;
+  notificationType?: string;
+  postId?: string;
+  url?: string;
 }
 
 interface NotificationDrawerProps {
@@ -69,8 +72,9 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
   const slideAnim = useRef(new Animated.Value(DRAWER_WIDTH)).current;
   const overlayAnim = useRef(new Animated.Value(0)).current;
   const cardBackground = React.useMemo(
-    () => (themeColors === Colors ? '#F4F7FB' : themeColors.background.secondary),
-    [themeColors]
+    () =>
+      themeColors === Colors ? '#F4F7FB' : themeColors.background.secondary,
+    [themeColors],
   );
 
   useEffect(() => {
@@ -127,9 +131,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
     >
       <View style={styles.container}>
         {/* Overlay */}
-        <Animated.View
-          style={[styles.overlay, { opacity: overlayAnim }]}
-        >
+        <Animated.View style={[styles.overlay, { opacity: overlayAnim }]}>
           <TouchableOpacity
             style={StyleSheet.absoluteFill}
             activeOpacity={1}
@@ -141,14 +143,25 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
         <Animated.View
           style={[
             styles.drawer,
-            { backgroundColor: themeColors.background.primary, transform: [{ translateX: slideAnim }] },
+            {
+              backgroundColor: themeColors.background.primary,
+              transform: [{ translateX: slideAnim }],
+            },
           ]}
         >
           {/* Header */}
           <View style={styles.header}>
             <View style={styles.headerLeft}>
-              <Icon name="notifications-outline" size={22} color={themeColors.text.primary} />
-              <Typography variant="h3" color={themeColors.text.primary} style={styles.headerTitle}>
+              <Icon
+                name="notifications-outline"
+                size={22}
+                color={themeColors.text.primary}
+              />
+              <Typography
+                variant="h3"
+                color={themeColors.text.primary}
+                style={styles.headerTitle}
+              >
                 Notifications
               </Typography>
             </View>
@@ -163,7 +176,11 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
             onPress={onMarkAllRead}
             activeOpacity={0.7}
           >
-            <Typography variant="p" color={Colors.accent} style={styles.markAllText}>
+            <Typography
+              variant="p"
+              color={Colors.accent}
+              style={styles.markAllText}
+            >
               Mark all as read
             </Typography>
           </TouchableOpacity>
@@ -193,42 +210,46 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
                     { backgroundColor: cardBackground },
                   ]}
                 >
-                <View style={styles.notificationContent}>
-                  <View style={styles.textContent}>
-                    <View style={styles.titleRow}>
-                      <View
-                        style={[
-                          styles.leadingIndicator,
-                          notification.read ? styles.leadingIndicatorHidden : undefined,
-                        ]}
-                      >
-                        {!notification.read && <View style={styles.unreadDot} />}
+                  <View style={styles.notificationContent}>
+                    <View style={styles.textContent}>
+                      <View style={styles.titleRow}>
+                        <View
+                          style={[
+                            styles.leadingIndicator,
+                            notification.read
+                              ? styles.leadingIndicatorHidden
+                              : undefined,
+                          ]}
+                        >
+                          {!notification.read && (
+                            <View style={styles.unreadDot} />
+                          )}
+                        </View>
+                        <Typography
+                          variant="p"
+                          color={themeColors.text.primary}
+                          fontWeight="bold"
+                          style={styles.notificationTitle}
+                        >
+                          {notification.title}
+                        </Typography>
                       </View>
                       <Typography
-                        variant="p"
-                        color={themeColors.text.primary}
-                        fontWeight="bold"
-                        style={styles.notificationTitle}
+                        variant="span"
+                        color={themeColors.text.secondary}
+                        style={descriptionStyle}
                       >
-                        {notification.title}
+                        {notification.description}
+                      </Typography>
+                      <Typography
+                        variant="span"
+                        color={themeColors.text.muted}
+                        style={timeStyle}
+                      >
+                        {notification.time}
                       </Typography>
                     </View>
-                    <Typography
-                      variant="span"
-                      color={themeColors.text.secondary}
-                        style={descriptionStyle}
-                    >
-                      {notification.description}
-                    </Typography>
-                    <Typography
-                      variant="span"
-                      color={themeColors.text.muted}
-                        style={timeStyle}
-                    >
-                      {notification.time}
-                    </Typography>
                   </View>
-                </View>
                 </View>
               );
             })}

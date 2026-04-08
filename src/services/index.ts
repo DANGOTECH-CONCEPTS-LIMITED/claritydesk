@@ -21,6 +21,7 @@ export {
   fetchElectionPage,
   fetchRepositoryDetail,
   fetchRepositoryDocuments,
+  fetchRepositoryDocumentById,
   fetchDocumentFileUrl,
   executeCustomQuery, 
   type GraphQLPost, 
