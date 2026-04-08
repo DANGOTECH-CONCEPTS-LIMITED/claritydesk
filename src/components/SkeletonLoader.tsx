@@ -26,7 +26,7 @@ const useShimmer = () => {
           duration: 1200,
           useNativeDriver: true,
         }),
-      ])
+      ]),
     );
     shimmer.start();
     return () => shimmer.stop();
@@ -46,7 +46,12 @@ export const FeaturedCardSkeleton: React.FC = () => {
   const opacity = useShimmer();
 
   return (
-    <View style={[styles.featuredCard, { backgroundColor: colors.background.primary }]}>
+    <View
+      style={[
+        styles.featuredCard,
+        { backgroundColor: colors.background.primary },
+      ]}
+    >
       <Animated.View
         style={[
           styles.featuredImage,
@@ -89,7 +94,9 @@ export const ArticleListSkeleton: React.FC = () => {
   const opacity = useShimmer();
 
   return (
-    <View style={[styles.listItem, { backgroundColor: colors.background.primary }]}>
+    <View
+      style={[styles.listItem, { backgroundColor: colors.background.primary }]}
+    >
       <Animated.View
         style={[
           styles.thumbnail,
@@ -126,13 +133,46 @@ export const ArticleListSkeleton: React.FC = () => {
   );
 };
 
-// Full home screen skeleton
+// Section header skeleton
+export const SectionHeaderSkeleton: React.FC = () => {
+  const { colors } = useTheme();
+  const opacity = useShimmer();
+
+  return (
+    <View style={styles.sectionHeader}>
+      <Animated.View
+        style={[
+          styles.sectionHeaderTitle,
+          { backgroundColor: colors.background.tertiary, opacity },
+        ]}
+      />
+      <Animated.View
+        style={[
+          styles.sectionHeaderBtn,
+          { backgroundColor: colors.background.tertiary, opacity },
+        ]}
+      />
+    </View>
+  );
+};
+
+// Full home screen skeleton — mimics the real category layout
 export const HomeScreenSkeleton: React.FC = () => {
   return (
     <View style={styles.container}>
+      {/* Category 1 */}
+      <SectionHeaderSkeleton />
       <FeaturedCardSkeleton />
       <ArticleListSkeleton />
       <ArticleListSkeleton />
+      <ArticleListSkeleton />
+      {/* Category 2 */}
+      <View style={styles.categoryGap}>
+        <SectionHeaderSkeleton />
+        <FeaturedCardSkeleton />
+        <ArticleListSkeleton />
+        <ArticleListSkeleton />
+      </View>
     </View>
   );
 };
@@ -148,10 +188,14 @@ export const ArticleDetailSkeleton: React.FC = () => {
       <Animated.View
         style={[
           styles.tag,
-          { backgroundColor: colors.background.tertiary, opacity, marginBottom: 12 },
+          {
+            backgroundColor: colors.background.tertiary,
+            opacity,
+            marginBottom: 12,
+          },
         ]}
       />
-      
+
       {/* Title lines */}
       <Animated.View
         style={[
@@ -171,15 +215,19 @@ export const ArticleDetailSkeleton: React.FC = () => {
           { backgroundColor: colors.background.tertiary, opacity },
         ]}
       />
-      
+
       {/* Meta line */}
       <Animated.View
         style={[
           styles.metaLine,
-          { backgroundColor: colors.background.tertiary, opacity, marginTop: 12 },
+          {
+            backgroundColor: colors.background.tertiary,
+            opacity,
+            marginTop: 12,
+          },
         ]}
       />
-      
+
       {/* Hero image */}
       <Animated.View
         style={[
@@ -187,7 +235,7 @@ export const ArticleDetailSkeleton: React.FC = () => {
           { backgroundColor: colors.background.tertiary, opacity },
         ]}
       />
-      
+
       {/* Content paragraphs */}
       <View style={styles.detailContent}>
         <Animated.View
@@ -205,11 +253,15 @@ export const ArticleDetailSkeleton: React.FC = () => {
         <Animated.View
           style={[
             styles.contentLine,
-            { backgroundColor: colors.background.tertiary, opacity, width: '80%' },
+            {
+              backgroundColor: colors.background.tertiary,
+              opacity,
+              width: '80%',
+            },
           ]}
         />
       </View>
-      
+
       {/* Verdict card */}
       <View style={styles.verdictCardSkeleton}>
         <Animated.View
@@ -221,17 +273,25 @@ export const ArticleDetailSkeleton: React.FC = () => {
         <Animated.View
           style={[
             styles.contentLine,
-            { backgroundColor: colors.background.tertiary, opacity, marginTop: 8 },
+            {
+              backgroundColor: colors.background.tertiary,
+              opacity,
+              marginTop: 8,
+            },
           ]}
         />
         <Animated.View
           style={[
             styles.contentLine,
-            { backgroundColor: colors.background.tertiary, opacity, width: '70%' },
+            {
+              backgroundColor: colors.background.tertiary,
+              opacity,
+              width: '70%',
+            },
           ]}
         />
       </View>
-      
+
       {/* More content */}
       <View style={styles.detailContent}>
         <Animated.View
@@ -280,13 +340,21 @@ export const GridCardSkeleton: React.FC = () => {
         <Animated.View
           style={[
             styles.titleLineShort,
-            { backgroundColor: colors.background.tertiary, opacity, marginTop: 6 },
+            {
+              backgroundColor: colors.background.tertiary,
+              opacity,
+              marginTop: 6,
+            },
           ]}
         />
         <Animated.View
           style={[
             styles.metaLine,
-            { backgroundColor: colors.background.tertiary, opacity, marginTop: 6 },
+            {
+              backgroundColor: colors.background.tertiary,
+              opacity,
+              marginTop: 6,
+            },
           ]}
         />
       </View>
@@ -309,6 +377,27 @@ export const FactChecksGridSkeleton: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  categoryGap: {
+    marginTop: 12,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginHorizontal: HORIZONTAL_PADDING,
+    marginTop: 24,
+    marginBottom: 8,
+  },
+  sectionHeaderTitle: {
+    width: 140,
+    height: 20,
+    borderRadius: 4,
+  },
+  sectionHeaderBtn: {
+    width: 68,
+    height: 28,
+    borderRadius: 8,
   },
   featuredCard: {
     marginHorizontal: HORIZONTAL_PADDING,

@@ -22,6 +22,7 @@ import { useTheme } from '../utils/ThemeContext';
 import { SearchModal } from '../components/SearchModal';
 import { Footer } from '../components/Footer';
 import { WhatsAppFAB } from '../components/WhatsAppFAB';
+import { HomeScreenSkeleton } from '../components/SkeletonLoader';
 import { Article } from '../types/home.types';
 import { useBookmarks, BookmarkType } from '../hooks/useBookmarks';
 
@@ -364,56 +365,63 @@ export const HomeView: React.FC<HomeViewProps> = ({
           />
         }
       >
+        {/* ===== SKELETON: shown while initial load, no articles yet ===== */}
+        {data.loading && data.articles.length === 0 && <HomeScreenSkeleton />}
+
         {/* ===== ARTICLES BY CATEGORY ===== */}
-        {Object.entries(articlesByCategory).map(
-          ([category, articles], index) => (
-            <View
-              key={category}
-              style={index > 0 ? styles.categorySection : undefined}
-            >
-              <SectionHeader
-                title={category.toUpperCase()}
-                onViewAll={onViewAll || actions.handleViewAll}
-                titleColor={themeColors.text.primary}
-              />
+        {!data.loading || data.articles.length > 0
+          ? Object.entries(articlesByCategory).map(
+              ([category, articles], index) => (
+                <View
+                  key={category}
+                  style={index > 0 ? styles.categorySection : undefined}
+                >
+                  <SectionHeader
+                    title={category.toUpperCase()}
+                    onViewAll={onViewAll || actions.handleViewAll}
+                    titleColor={themeColors.text.primary}
+                  />
 
-              {/* Featured article (first in category) */}
-              {articles.length > 0 && (
-                <FeaturedCard
-                  article={articles[0]}
-                  categoryLabel={category}
-                  onPress={onArticlePress || actions.handleArticlePress}
-                  cardStyle={cardBg}
-                  titleColor={themeColors.text.primary}
-                  bookmarked={isBookmarked(
-                    articles[0].id,
-                    getBookmarkType(category),
+                  {/* Featured article (first in category) */}
+                  {articles.length > 0 && (
+                    <FeaturedCard
+                      article={articles[0]}
+                      categoryLabel={category}
+                      onPress={onArticlePress || actions.handleArticlePress}
+                      cardStyle={cardBg}
+                      titleColor={themeColors.text.primary}
+                      bookmarked={isBookmarked(
+                        articles[0].id,
+                        getBookmarkType(category),
+                      )}
+                      onBookmark={() =>
+                        handleToggleBookmark(articles[0], category)
+                      }
+                      mutedColor={themeColors.text.muted}
+                    />
                   )}
-                  onBookmark={() => handleToggleBookmark(articles[0], category)}
-                  mutedColor={themeColors.text.muted}
-                />
-              )}
 
-              {/* Rest of the articles in list format */}
-              {articles.slice(1, MAX_ARTICLES_PER_CATEGORY).map(article => (
-                <ArticleListItem
-                  key={article.id}
-                  article={article}
-                  categoryLabel={category}
-                  onPress={onArticlePress || actions.handleArticlePress}
-                  cardStyle={cardBg}
-                  titleColor={themeColors.text.primary}
-                  mutedColor={themeColors.text.muted}
-                  bookmarked={isBookmarked(
-                    article.id,
-                    getBookmarkType(category),
-                  )}
-                  onBookmark={() => handleToggleBookmark(article, category)}
-                />
-              ))}
-            </View>
-          ),
-        )}
+                  {/* Rest of the articles in list format */}
+                  {articles.slice(1, MAX_ARTICLES_PER_CATEGORY).map(article => (
+                    <ArticleListItem
+                      key={article.id}
+                      article={article}
+                      categoryLabel={category}
+                      onPress={onArticlePress || actions.handleArticlePress}
+                      cardStyle={cardBg}
+                      titleColor={themeColors.text.primary}
+                      mutedColor={themeColors.text.muted}
+                      bookmarked={isBookmarked(
+                        article.id,
+                        getBookmarkType(category),
+                      )}
+                      onBookmark={() => handleToggleBookmark(article, category)}
+                    />
+                  ))}
+                </View>
+              ),
+            )
+          : null}
 
         <Footer />
       </ScrollView>
