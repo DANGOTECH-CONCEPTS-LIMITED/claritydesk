@@ -88,6 +88,17 @@ const generateIdFromUri = (uri: string): string => {
 };
 
 /**
+ * Format an authors array into a readable string: "A", "A & B", "A, B & C"
+ */
+export const formatAuthors = (authors: Array<{ name: string }>): string => {
+  if (authors.length === 0) return 'ClarityDesk';
+  if (authors.length === 1) return authors[0].name;
+  if (authors.length === 2) return `${authors[0].name} & ${authors[1].name}`;
+  const allButLast = authors.slice(0, -1).map(a => a.name).join(', ');
+  return `${allButLast} & ${authors[authors.length - 1].name}`;
+};
+
+/**
  * Transform GraphQL post to Article
  */
 export const transformGraphQLPostToArticle = (post: GraphQLPost): Article => {
@@ -107,7 +118,21 @@ export const transformGraphQLPostToArticle = (post: GraphQLPost): Article => {
     excerpt: stripHtml(post.excerpt),
     imageUrl: post.featuredImage?.node?.sourceUrl,
     imageColor: '#5A7D9A', // Default color
-    source: post.author?.node?.name || 'ClarityDesk',
+    ...(() => {
+      const coAuthorNodes = post.coAuthors?.nodes ?? [];
+      const rawAuthors = coAuthorNodes.length > 0
+        ? coAuthorNodes
+        : post.author?.node ? [post.author.node] : [];
+      const authors = rawAuthors.map(a => ({
+        name: a.name || 'ClarityDesk',
+        avatarUrl: a.avatar?.url,
+      }));
+      return {
+        authors,
+        source: formatAuthors(authors),
+        authorAvatarUrl: authors[0]?.avatarUrl,
+      };
+    })(),
   };
 };
 

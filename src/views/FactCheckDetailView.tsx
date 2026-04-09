@@ -12,9 +12,8 @@ import {
   Image,
   Share,
   Linking,
-  useWindowDimensions,
 } from 'react-native';
-import RenderHtml from 'react-native-render-html';
+import { WebView } from 'react-native-webview';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
 import { SearchBar } from '../components/SearchBar';
@@ -25,8 +24,12 @@ import { useTheme } from '../utils/ThemeContext';
 import { Article } from '../types/home.types';
 import { HomeService } from '../services/HomeService';
 import { fetchPostByNodeUri } from '../services';
+import { formatAuthors } from '../utils/graphqlUtils';
 import { Footer } from '../components/Footer';
-import { ArticleDetailSkeleton } from '../components/SkeletonLoader';
+import {
+  ArticleDetailSkeleton,
+  ArticleContentSkeleton,
+} from '../components/SkeletonLoader';
 import { useBookmarks } from '../hooks/useBookmarks';
 import { CACHE_KEYS, peekFromCache } from '../services/CacheService';
 
@@ -71,19 +74,89 @@ const formatDate = (dateString: string | undefined): string => {
   }
 };
 
-const mapPostToArticle = (post: any): Article => ({
-  id: String(post?.id || post?.databaseId || generateIdFromUri(post?.uri)),
-  uri: post?.uri,
-  title: post?.title || 'Untitled',
-  category: post?.categories?.nodes?.[0]?.name || 'Fact-Checks',
-  verdict: 'Unverified',
-  date: formatDate(post?.date),
-  readTime: calculateReadTime(post?.content, post?.excerpt),
-  excerpt: stripHtml(post?.excerpt),
-  imageUrl: post?.imageUrl || post?.featuredImage?.node?.sourceUrl,
-  imageColor: '#5A7D9A',
-  source: post?.source || post?.author?.node?.name || 'ClarityDesk',
-});
+const mapPostToArticle = (post: any): Article => {
+  const coAuthorNodes = post?.coAuthors?.nodes ?? [];
+  const rawAuthors =
+    coAuthorNodes.length > 0
+      ? coAuthorNodes
+      : post?.author?.node
+      ? [post.author.node]
+      : [];
+  const authors: Array<{ name: string; avatarUrl?: string }> = rawAuthors.map(
+    (a: any) => ({
+      name: a?.name || 'ClarityDesk',
+      avatarUrl: a?.avatar?.url,
+    }),
+  );
+  return {
+    id: String(post?.id || post?.databaseId || generateIdFromUri(post?.uri)),
+    uri: post?.uri,
+    title: post?.title || 'Untitled',
+    category: post?.categories?.nodes?.[0]?.name || 'Fact-Checks',
+    verdict: 'Unverified',
+    date: formatDate(post?.date),
+    readTime: calculateReadTime(post?.content, post?.excerpt),
+    excerpt: stripHtml(post?.excerpt),
+    imageUrl: post?.imageUrl || post?.featuredImage?.node?.sourceUrl,
+    imageColor: '#5A7D9A',
+    source: formatAuthors(authors),
+    authorAvatarUrl: authors[0]?.avatarUrl,
+    authors,
+  };
+};
+
+const buildArticleHtml = (
+  content: string,
+  isDark: boolean,
+  textColor: string,
+  bgColor: string,
+  mutedColor: string,
+) => `<!DOCTYPE html>
+<html><head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 16px; line-height: 1.75; color: ${textColor}; background: ${bgColor}; padding: 0 0 24px; word-wrap: break-word; }
+    p { margin-bottom: 14px; color: ${textColor}; }
+    span[style] { color: inherit; }
+    strong, b { font-weight: 700 !important; color: ${textColor}; }
+    em, i { font-style: italic; }
+    h1 { font-size: 26px; font-weight: 700; margin: 20px 0 12px; color: ${textColor}; }
+    h2 { font-size: 22px; font-weight: 700; margin: 18px 0 10px; color: ${textColor}; }
+    h3 { font-size: 18px; font-weight: 600; margin: 16px 0 8px; color: ${textColor}; }
+    a { color: #3A86FF; text-decoration: underline; }
+    img { max-width: 100%; height: auto; margin: 12px 0; border-radius: 4px; display: block; }
+    ul, ol { margin-bottom: 12px; padding-left: 20px; }
+    li { margin-bottom: 6px; color: ${textColor}; }
+    blockquote { border-left: 4px solid #3A86FF; padding-left: 16px; margin: 12px 0; font-style: italic; color: ${mutedColor}; }
+    table { width: 100%; border-collapse: collapse; margin: 16px 0; overflow-x: auto; display: block; }
+    th, td { border: 1px solid ${
+      isDark ? '#444' : '#ddd'
+    }; padding: 8px 10px; text-align: left; color: ${textColor}; }
+    th { background: ${isDark ? '#2a2a2a' : '#f5f5f5'}; font-weight: 600; }
+    iframe { width: 100%; min-height: 400px; border: none; margin: 16px 0; display: block; }
+    figure { margin: 16px 0; }
+    figcaption { font-size: 13px; color: ${mutedColor}; text-align: center; margin-top: 6px; }
+    /* Override WP inline font-weight:400 on spans — let the parent weight show through */
+    span[style*="font-weight: 400"] { font-weight: inherit !important; }
+    span[style*="font-weight:400"] { font-weight: inherit !important; }
+  </style>
+</head><body>
+  ${content}
+  <script>
+    (function() {
+      function sendHeight() {
+        window.ReactNativeWebView && window.ReactNativeWebView.postMessage(
+          JSON.stringify({ type: 'height', height: document.body.scrollHeight })
+        );
+      }
+      window.addEventListener('load', sendHeight);
+      window.addEventListener('resize', sendHeight);
+      setTimeout(sendHeight, 800);
+    })();
+  </script>
+</body></html>`;
 
 export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({
   articleId,
@@ -91,8 +164,7 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({
   onBack,
   onArticlePress,
 }) => {
-  const { colors: themeColors } = useTheme();
-  const { width } = useWindowDimensions();
+  const { colors: themeColors, darkMode } = useTheme();
   const initialCachedArticles =
     peekFromCache<Article[]>(CACHE_KEYS.ARTICLES) ?? [];
   const initialResolvedArticle =
@@ -105,8 +177,12 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({
     initialCachedArticles,
   );
   const [fullContent, setFullContent] = useState<string | null>(null);
+  const [postAuthors, setPostAuthors] = useState<
+    Array<{ name: string; avatarUrl?: string }>
+  >([]);
   const [showSearchModal, setShowSearchModal] = useState(false);
   const [loading, setLoading] = useState(initialResolvedArticle ? false : true);
+  const [webViewHeight, setWebViewHeight] = useState(300);
   const homeServiceRef = useRef(new HomeService());
   const scrollViewRef = useRef<ScrollView>(null);
   const { isBookmarked, toggleBookmark } = useBookmarks();
@@ -130,48 +206,71 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({
       setLoading(!immediateArticle);
       setFullContent(null);
 
-      let resolvedUri = immediateArticle?.uri;
-      try {
-        await homeServiceRef.current.fetchArticlesStream(
-          (articles, isFresh) => {
-            if (!active) return;
-            setAllArticles(articles);
-            const found = articleId
-              ? articles.find(a => a.id === articleId)
-              : null;
-            if (found) {
-              setArticle(found);
-              resolvedUri = found.uri;
-            }
-            if (!isFresh && (found || immediateArticle)) {
-              setLoading(false);
-            }
-          },
-        );
+      const knownUri = immediateArticle?.uri || initialPost?.uri;
 
-        const detailUri = resolvedUri || initialPost?.uri;
-        if (detailUri) {
-          try {
-            const data = await fetchPostByNodeUri(detailUri);
-            const post = data?.nodeByUri;
-            if (post?.__typename === 'Post') {
-              if (
-                !articleId ||
-                String(post?.id || post?.databaseId) !== articleId
-              ) {
-                setArticle(mapPostToArticle(post));
-              }
-              if (post.content) {
-                setFullContent(post.content);
-              }
-            }
-          } catch {
-            // Silently fall back to cached excerpt
+      // Fetch full post content and apply it
+      const doFetchContent = async (uri: string) => {
+        const data = await fetchPostByNodeUri(uri);
+        if (!active) return;
+        const post = data?.nodeByUri;
+        if (post?.__typename === 'Post') {
+          if (
+            !articleId ||
+            String(post?.id || post?.databaseId) !== articleId
+          ) {
+            setArticle(mapPostToArticle(post));
           }
+          if (post.content) {
+            setFullContent(post.content);
+          }
+          const coAuthorNodes = post?.coAuthors?.nodes ?? [];
+          const rawAuthors =
+            coAuthorNodes.length > 0
+              ? coAuthorNodes
+              : post?.author?.node
+              ? [post.author.node]
+              : [];
+          setPostAuthors(
+            rawAuthors.map((a: any) => ({
+              name: a?.name || 'ClarityDesk',
+              avatarUrl: a?.avatar?.url,
+            })),
+          );
         }
-      } finally {
-        if (active) setLoading(false);
+      };
+
+      // Start content fetch immediately (parallel with article list refresh)
+      const contentTask = knownUri
+        ? doFetchContent(knownUri).catch(() => {})
+        : Promise.resolve();
+
+      // Refresh article list in background
+      let resolvedUri = knownUri;
+      const articlesTask = homeServiceRef.current
+        .fetchArticlesStream((articles, isFresh) => {
+          if (!active) return;
+          setAllArticles(articles);
+          const found = articleId
+            ? articles.find(a => a.id === articleId)
+            : null;
+          if (found) {
+            setArticle(found);
+            resolvedUri = found.uri;
+          }
+          if (!isFresh && (found || immediateArticle)) {
+            setLoading(false);
+          }
+        })
+        .catch(() => {});
+
+      await Promise.all([articlesTask, contentTask]);
+
+      // If articles stream resolved a different URI, fetch that content
+      if (resolvedUri && resolvedUri !== knownUri) {
+        await doFetchContent(resolvedUri).catch(() => {});
       }
+
+      if (active) setLoading(false);
     };
     load();
     return () => {
@@ -199,9 +298,14 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({
     }
   };
 
-  // Get related articles (same category, different id)
+  // Get related articles (same category, excluding current article by id or uri)
   const relatedArticles = allArticles
-    .filter(a => a.id !== article?.id && a.category === article?.category)
+    .filter(
+      a =>
+        a.id !== article?.id &&
+        (!article?.uri || a.uri !== article?.uri) &&
+        a.category === article?.category,
+    )
     .slice(0, 2);
 
   // Dynamic styles
@@ -344,6 +448,24 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({
 
               {/* Author & Meta */}
               <View style={styles.metaRow}>
+                <View style={styles.avatarStack}>
+                  {postAuthors.length === 0
+                    ? null
+                    : postAuthors
+                        .slice(0, 3)
+                        .map((a, i) =>
+                          a.avatarUrl ? (
+                            <Image
+                              key={i}
+                              source={{ uri: a.avatarUrl }}
+                              style={[
+                                styles.authorAvatar,
+                                i > 0 && { marginLeft: -8 },
+                              ]}
+                            />
+                          ) : null,
+                        )}
+                </View>
                 <Typography
                   variant="span"
                   color={themeColors.text.muted}
@@ -393,51 +515,44 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({
             {/* Post Body */}
             <View style={styles.bodySection}>
               {fullContent ? (
-                <RenderHtml
-                  contentWidth={width - HORIZONTAL_PADDING * 2}
-                  source={{ html: fullContent }}
-                  tagsStyles={{
-                    body: {
-                      color: themeColors.text.primary,
-                      fontSize: 16,
-                      lineHeight: 26,
-                    },
-                    p: { color: themeColors.text.primary, marginBottom: 12 },
-                    h1: {
-                      color: themeColors.text.primary,
-                      fontSize: 26,
-                      fontWeight: '700',
-                      marginBottom: 14,
-                    },
-                    h2: {
-                      color: themeColors.text.primary,
-                      fontSize: 22,
-                      fontWeight: '700',
-                      marginBottom: 12,
-                    },
-                    h3: {
-                      color: themeColors.text.primary,
-                      fontSize: 18,
-                      fontWeight: '600',
-                      marginBottom: 10,
-                    },
-                    a: {
-                      color: Colors.accent,
-                      textDecorationLine: 'underline',
-                    },
-                    li: { color: themeColors.text.primary, marginBottom: 6 },
-                    blockquote: {
-                      borderLeftWidth: 4,
-                      borderLeftColor: Colors.accent,
-                      paddingLeft: 12,
-                      fontStyle: 'italic',
-                      color: themeColors.text.muted,
-                    },
-                    strong: { fontWeight: '700' },
-                    em: { fontStyle: 'italic' },
+                <WebView
+                  style={{ height: webViewHeight }}
+                  scrollEnabled={false}
+                  source={{
+                    html: buildArticleHtml(
+                      fullContent,
+                      darkMode,
+                      themeColors.text.primary,
+                      themeColors.background.primary,
+                      themeColors.text.muted,
+                    ),
+                    baseUrl: 'https://claritydesk.org',
                   }}
-                  defaultTextProps={{ selectable: true }}
+                  originWhitelist={['*']}
+                  javaScriptEnabled={true}
+                  domStorageEnabled={true}
+                  mixedContentMode="always"
+                  onMessage={event => {
+                    try {
+                      const msg = JSON.parse(event.nativeEvent.data);
+                      if (msg.type === 'height' && msg.height > 0) {
+                        setWebViewHeight(msg.height);
+                      }
+                    } catch {}
+                  }}
+                  onShouldStartLoadWithRequest={req => {
+                    if (
+                      req.navigationType === 'click' &&
+                      req.url.startsWith('http')
+                    ) {
+                      Linking.openURL(req.url).catch(() => {});
+                      return false;
+                    }
+                    return true;
+                  }}
                 />
+              ) : loading ? (
+                <ArticleContentSkeleton />
               ) : (
                 <Typography
                   variant="p"
@@ -595,6 +710,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexWrap: 'wrap',
     gap: 14,
+  },
+  avatarStack: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  authorAvatar: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    overflow: 'hidden',
+    backgroundColor: Colors.accent,
   },
   metaText: {
     fontSize: 13,

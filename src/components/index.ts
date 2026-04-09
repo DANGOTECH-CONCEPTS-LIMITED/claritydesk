@@ -25,6 +25,7 @@ export {
   FeaturedCardSkeleton, 
   ArticleListSkeleton, 
   ArticleDetailSkeleton,
+  ArticleContentSkeleton,
   GridCardSkeleton,
   FactChecksGridSkeleton
 } from './SkeletonLoader';

@@ -69,6 +69,7 @@ export const useWordPressPage = ({ onBack }: UseWordPressPageProps) => {
     // Always try cache first for a fast initial render
     const cached = await getFromCache<WordPressPage>(cacheKey);
     if (cached) {
+      console.warn('[useWordPressPage] Serving FROM CACHE for pageId:', pageId, '| content length:', cached.content?.rendered?.length);
       setPage(cached);
       setIsFromCache(true);
     }
@@ -81,6 +82,11 @@ export const useWordPressPage = ({ onBack }: UseWordPressPageProps) => {
 
     try {
       const fetchedPage = await fetchWordPressPage(apiUrl, pageId);
+      console.warn('[useWordPressPage] REST API response for pageId:', pageId, {
+        title: (fetchedPage as any)?.title?.rendered,
+        contentLength: (fetchedPage as any)?.content?.rendered?.length,
+        contentSnippet: (fetchedPage as any)?.content?.rendered?.substring(0, 800),
+      });
       if (fetchedPage) {
         setPage(fetchedPage);
         setIsFromCache(false);
@@ -105,6 +111,7 @@ export const useWordPressPage = ({ onBack }: UseWordPressPageProps) => {
     // Always try cache first
     const cached = await getFromCache<WordPressPage>(cacheKey);
     if (cached) {
+      console.warn('[useWordPressPage] Serving FROM CACHE for path:', path, '| content length:', cached.content?.rendered?.length);
       setPage(cached);
       setIsFromCache(true);
     }
@@ -117,9 +124,17 @@ export const useWordPressPage = ({ onBack }: UseWordPressPageProps) => {
 
     try {
       const response = await fetchPageByUri(path);
+      console.warn('[useWordPressPage] RAW GraphQL response for path:', path, JSON.stringify(response).substring(0, 2000));
       
       if (response && response.pageBy) {
         const transformedPage = transformGraphQLPage(response.pageBy);
+        console.warn('[useWordPressPage] Transformed page:', {
+          id: transformedPage?.id,
+          slug: transformedPage?.slug,
+          title: transformedPage?.title?.rendered,
+          contentLength: transformedPage?.content?.rendered?.length,
+          contentSnippet: transformedPage?.content?.rendered?.substring(0, 800),
+        });
         if (transformedPage) {
           setPage(transformedPage);
           setIsFromCache(false);

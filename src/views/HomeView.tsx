@@ -25,6 +25,7 @@ import { WhatsAppFAB } from '../components/WhatsAppFAB';
 import { HomeScreenSkeleton } from '../components/SkeletonLoader';
 import { Article } from '../types/home.types';
 import { useBookmarks, BookmarkType } from '../hooks/useBookmarks';
+import { formatAuthors } from '../utils/graphqlUtils';
 
 const HORIZONTAL_PADDING = 16;
 const MAX_ARTICLES_PER_CATEGORY = 6;
@@ -116,14 +117,44 @@ const MetadataRow: React.FC<{
   readTime: string;
   mutedColor?: string;
   source?: string;
-}> = ({ date, readTime, mutedColor, source }) => {
+  authorAvatarUrl?: string;
+  authors?: Array<{ name: string; avatarUrl?: string }>;
+}> = ({ date, readTime, mutedColor, source, authorAvatarUrl, authors }) => {
   const color = mutedColor || Colors.text.muted;
+  const displayAuthors =
+    authors ??
+    (authorAvatarUrl
+      ? [{ name: source || '', avatarUrl: authorAvatarUrl }]
+      : []);
+  const displaySource =
+    authors && authors.length > 0 ? formatAuthors(authors) : source;
   return (
     <View style={styles.metadataRow}>
       <View style={styles.readTimeRow}>
-        <Icon name="person-outline" size={12} color={color} />
+        <View style={styles.avatarStackSmall}>
+          {displayAuthors.length === 0 ? (
+            <Icon name="person-outline" size={12} color={color} />
+          ) : (
+            displayAuthors
+              .slice(0, 3)
+              .map((a, i) =>
+                a.avatarUrl ? (
+                  <Image
+                    key={i}
+                    source={{ uri: a.avatarUrl }}
+                    style={[
+                      styles.authorAvatarSmall,
+                      i > 0 && { marginLeft: -4 },
+                    ]}
+                  />
+                ) : (
+                  <Icon key={i} name="person-outline" size={12} color={color} />
+                ),
+              )
+          )}
+        </View>
         <Typography variant="span" color={color} style={styles.metadataText}>
-          {source}
+          {displaySource}
         </Typography>
       </View>
       <Typography variant="span" color={color} style={styles.metadataText}>
@@ -187,6 +218,8 @@ const FeaturedCard: React.FC<{
           date={article.date}
           readTime={article.readTime}
           source={article.source}
+          authorAvatarUrl={article.authorAvatarUrl}
+          authors={article.authors}
         />
         {onBookmark && (
           <TouchableOpacity
@@ -272,6 +305,8 @@ const ArticleListItem: React.FC<{
           readTime={article.readTime}
           mutedColor={mutedColor}
           source={article.source}
+          authorAvatarUrl={article.authorAvatarUrl}
+          authors={article.authors}
         />
         <TouchableOpacity
           onPress={e => {
@@ -527,6 +562,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+  },
+  avatarStackSmall: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  authorAvatarSmall: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    overflow: 'hidden',
   },
   metadataText: {
     fontSize: 11,

@@ -11,10 +11,9 @@ import {
   TouchableOpacity,
   Image,
   Share,
-  ActivityIndicator,
-  useWindowDimensions,
+  Linking,
 } from 'react-native';
-import RenderHtml from 'react-native-render-html';
+import { WebView } from 'react-native-webview';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
 import { WhatsAppFAB } from '../components/WhatsAppFAB';
@@ -22,7 +21,12 @@ import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 import { Footer } from '../components/Footer';
 import { fetchPostByNodeUri } from '../services';
+import { formatAuthors } from '../utils/graphqlUtils';
 import { useBookmarks } from '../hooks/useBookmarks';
+import {
+  ArticleDetailSkeleton,
+  ArticleContentSkeleton,
+} from '../components/SkeletonLoader';
 
 const HORIZONTAL_PADDING = 16;
 
@@ -75,7 +79,17 @@ interface PostDetail {
   author?: {
     node?: {
       name?: string;
+      avatar?: {
+        url?: string;
+      };
     };
+  };
+  // Populated when WPGraphQL Co-Authors Plus plugin is installed
+  coAuthors?: {
+    nodes: Array<{
+      name?: string;
+      avatar?: { url?: string };
+    }>;
   };
   categories?: {
     nodes?: Array<{
@@ -85,14 +99,65 @@ interface PostDetail {
   };
 }
 
+const buildBlogHtml = (
+  content: string,
+  isDark: boolean,
+  textColor: string,
+  bgColor: string,
+  mutedColor: string,
+) => `<!DOCTYPE html>
+<html><head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 15px; line-height: 1.75; color: ${textColor}; background: ${bgColor}; padding: 0 0 24px; word-wrap: break-word; }
+    p { margin-bottom: 14px; color: ${textColor}; }
+    span[style] { color: inherit; }
+    strong, b { font-weight: 700 !important; color: ${textColor}; }
+    em, i { font-style: italic; }
+    h1 { font-size: 26px; font-weight: 700; margin: 20px 0 12px; color: ${textColor}; }
+    h2 { font-size: 22px; font-weight: 700; margin: 18px 0 10px; color: ${textColor}; }
+    h3 { font-size: 18px; font-weight: 600; margin: 16px 0 8px; color: ${textColor}; }
+    a { color: #3A86FF; text-decoration: underline; }
+    img { max-width: 100%; height: auto; margin: 12px 0; border-radius: 4px; display: block; }
+    ul, ol { margin-bottom: 12px; padding-left: 20px; }
+    li { margin-bottom: 6px; color: ${textColor}; }
+    blockquote { border-left: 4px solid #3A86FF; padding-left: 16px; margin: 12px 0; font-style: italic; color: ${mutedColor}; }
+    table { width: 100%; border-collapse: collapse; margin: 16px 0; overflow-x: auto; display: block; }
+    th, td { border: 1px solid ${
+      isDark ? '#444' : '#ddd'
+    }; padding: 8px 10px; text-align: left; color: ${textColor}; }
+    th { background: ${isDark ? '#2a2a2a' : '#f5f5f5'}; font-weight: 600; }
+    iframe { width: 100%; min-height: 400px; border: none; margin: 16px 0; display: block; }
+    figure { margin: 16px 0; }
+    figcaption { font-size: 13px; color: ${mutedColor}; text-align: center; margin-top: 6px; }
+    span[style*="font-weight: 400"] { font-weight: inherit !important; }
+    span[style*="font-weight:400"] { font-weight: inherit !important; }
+  </style>
+</head><body>
+  ${content}
+  <script>
+    (function() {
+      function sendHeight() {
+        window.ReactNativeWebView && window.ReactNativeWebView.postMessage(
+          JSON.stringify({ type: 'height', height: document.body.scrollHeight })
+        );
+      }
+      window.addEventListener('load', sendHeight);
+      setTimeout(sendHeight, 800);
+    })();
+  </script>
+</body></html>`;
+
 export const BlogDetailView: React.FC<BlogDetailViewProps> = ({
   post,
   onBack,
 }) => {
-  const { colors } = useTheme();
-  const { width } = useWindowDimensions();
+  const { colors, darkMode } = useTheme();
   const [postDetail, setPostDetail] = React.useState<PostDetail | null>(null);
   const [loadingDetail, setLoadingDetail] = React.useState(false);
+  const [webViewHeight, setWebViewHeight] = React.useState(300);
   const { isBookmarked, toggleBookmark } = useBookmarks();
 
   React.useEffect(() => {
@@ -133,7 +198,20 @@ export const BlogDetailView: React.FC<BlogDetailViewProps> = ({
 
   const displayTitle = postDetail?.title || post.title;
   const displayDate = postDetail?.date || post.date;
-  const displayAuthor = postDetail?.author?.node?.name || 'ClarityDesk';
+  const postAuthors: Array<{ name: string; avatarUrl?: string }> = (() => {
+    const coAuthorNodes = postDetail?.coAuthors?.nodes ?? [];
+    const raw =
+      coAuthorNodes.length > 0
+        ? coAuthorNodes
+        : postDetail?.author?.node
+        ? [postDetail.author.node]
+        : [];
+    return raw.map(a => ({
+      name: a.name || 'ClarityDesk',
+      avatarUrl: a.avatar?.url,
+    }));
+  })();
+  const displayAuthor = formatAuthors(postAuthors) || 'ClarityDesk';
   const displayImageUrl =
     postDetail?.featuredImage?.node?.sourceUrl ||
     post.imageUrl ||
@@ -314,8 +392,29 @@ export const BlogDetailView: React.FC<BlogDetailViewProps> = ({
 
         {/* Author */}
         <View style={styles.authorRow}>
-          <View style={styles.authorAvatar}>
-            <Icon name="person" size={16} color={Colors.white} />
+          <View style={styles.avatarStack}>
+            {postAuthors.length === 0 ? (
+              <View style={styles.authorAvatar}>
+                <Icon name="person" size={16} color={Colors.white} />
+              </View>
+            ) : (
+              postAuthors.slice(0, 3).map((a, i) =>
+                a.avatarUrl ? (
+                  <Image
+                    key={i}
+                    source={{ uri: a.avatarUrl }}
+                    style={[styles.authorAvatar, i > 0 && { marginLeft: -12 }]}
+                  />
+                ) : (
+                  <View
+                    key={i}
+                    style={[styles.authorAvatar, i > 0 && { marginLeft: -12 }]}
+                  >
+                    <Icon name="person" size={16} color={Colors.white} />
+                  </View>
+                ),
+              )
+            )}
           </View>
           <Typography
             variant="p"
@@ -335,23 +434,44 @@ export const BlogDetailView: React.FC<BlogDetailViewProps> = ({
         />
 
         {/* Body */}
-        {loadingDetail ? (
-          <ActivityIndicator
-            size="small"
-            color={Colors.accent}
-            style={styles.loader}
-          />
+        {!displayContent && loadingDetail ? (
+          <ArticleContentSkeleton />
         ) : (
           <View style={styles.bodySection}>
-            <RenderHtml
-              contentWidth={width - HORIZONTAL_PADDING * 2}
+            <WebView
+              style={{ height: webViewHeight }}
+              scrollEnabled={false}
               source={{
-                html: displayContent || '<p>No content available.</p>',
+                html: buildBlogHtml(
+                  displayContent || '<p>No content available.</p>',
+                  darkMode,
+                  colors.text.primary,
+                  colors.background.primary,
+                  colors.text.muted,
+                ),
+                baseUrl: 'https://claritydesk.org',
               }}
-              baseStyle={{
-                color: colors.text.secondary,
-                fontSize: 15,
-                lineHeight: 24,
+              originWhitelist={['*']}
+              javaScriptEnabled={true}
+              domStorageEnabled={true}
+              mixedContentMode="always"
+              onMessage={event => {
+                try {
+                  const msg = JSON.parse(event.nativeEvent.data);
+                  if (msg.type === 'height' && msg.height > 0) {
+                    setWebViewHeight(msg.height);
+                  }
+                } catch {}
+              }}
+              onShouldStartLoadWithRequest={req => {
+                if (
+                  req.navigationType === 'click' &&
+                  req.url.startsWith('http')
+                ) {
+                  Linking.openURL(req.url).catch(() => {});
+                  return false;
+                }
+                return true;
               }}
             />
           </View>
@@ -465,6 +585,10 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     gap: 10,
   },
+  avatarStack: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
   authorAvatar: {
     width: 32,
     height: 32,
@@ -472,6 +596,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
   authorName: {
     fontSize: 14,

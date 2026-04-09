@@ -317,6 +317,44 @@ export const ArticleDetailSkeleton: React.FC = () => {
   );
 };
 
+// Body-only content skeleton — used while full article content is loading after metadata arrives
+export const ArticleContentSkeleton: React.FC = () => {
+  const { colors } = useTheme();
+  const opacity = useShimmer();
+
+  const line = (widthPct: number = 100, mt = 0) => (
+    <View style={{ width: `${widthPct}%` as `${number}%`, marginTop: mt }}>
+      <Animated.View
+        style={[
+          styles.contentLine,
+          {
+            backgroundColor: colors.background.tertiary,
+            opacity,
+            width: '100%',
+          },
+        ]}
+      />
+    </View>
+  );
+
+  return (
+    <View style={styles.contentSkeletonWrapper}>
+      {line(100)}
+      {line(95, 10)}
+      {line(100, 10)}
+      {line(80, 10)}
+      {line(100, 20)}
+      {line(100, 10)}
+      {line(90, 10)}
+      {line(100, 20)}
+      {line(75, 10)}
+      {line(100, 10)}
+      {line(100, 10)}
+      {line(60, 10)}
+    </View>
+  );
+};
+
 // Grid card skeleton (for fact checks grid)
 export const GridCardSkeleton: React.FC = () => {
   const { colors } = useTheme();
@@ -508,5 +546,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: HORIZONTAL_PADDING,
     justifyContent: 'space-between',
     marginTop: 16,
+  },
+  contentSkeletonWrapper: {
+    paddingHorizontal: HORIZONTAL_PADDING,
+    paddingTop: 8,
+    paddingBottom: 16,
   },
 });

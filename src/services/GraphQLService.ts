@@ -79,7 +79,17 @@ export interface GraphQLPost {
   author?: {
     node: {
       name: string;
+      avatar?: {
+        url?: string;
+      };
     };
+  };
+  // Populated when WPGraphQL Co-Authors Plus plugin is installed
+  coAuthors?: {
+    nodes: Array<{
+      name?: string;
+      avatar?: { url?: string };
+    }>;
   };
 }
 
@@ -149,6 +159,9 @@ const GET_POSTS_QUERY = `
         author {
         node {
           name
+          avatar {
+            url
+          }
         }
       }
       }
@@ -186,6 +199,9 @@ const GET_POST_BY_URI_QUERY = `
       author {
         node {
           name
+          avatar {
+            url
+          }
         }
       }
     }
@@ -210,6 +226,9 @@ const GET_POST_BY_NODE_URI_QUERY = `
         author {
           node {
             name
+            avatar {
+              url
+            }
           }
         }
         categories {
@@ -263,6 +282,9 @@ const GET_POSTS_BY_CATEGORY_QUERY = `
         author {
           node {
             name
+            avatar {
+              url
+            }
           }
         }
       }
@@ -306,6 +328,9 @@ const GET_ELECTION_ANNOUNCEMENTS_QUERY = `
         author {
           node {
             name
+            avatar {
+              url
+            }
           }
         }
       }
@@ -370,6 +395,9 @@ const GET_ELECTION_RESULTS_QUERY = `
         author {
           node {
             name
+            avatar {
+              url
+            }
           }
         }
       }
@@ -617,9 +645,19 @@ export const fetchGraphQLPostByUri = async (uri: string): Promise<any> => {
 export const fetchPostByNodeUri = async (uri: string): Promise<any> => {
   try {
     const variables = { uri };
+    console.warn('[fetchPostByNodeUri] Fetching URI:', uri);
     const data = await executeGraphQL(GET_POST_BY_NODE_URI_QUERY, variables);
+    const node = (data as any)?.nodeByUri;
+    console.warn('[fetchPostByNodeUri] Response for:', uri, {
+      __typename: node?.__typename,
+      title: node?.title,
+      contentLength: node?.content?.length,
+      contentSnippet: node?.content?.substring(0, 800),
+      hasContent: !!node?.content,
+    });
     return data;
   } catch (error) {
+    console.warn('[fetchPostByNodeUri] ERROR for URI:', uri, error);
     throw error;
   }
 };

@@ -12,6 +12,8 @@ export interface Article {
   date: string;
   readTime: string;
   source?: string;
+  authorAvatarUrl?: string;
+  authors?: Array<{ name: string; avatarUrl?: string }>;
   imageColor?: string;
   imageUrl?: string;
   excerpt?: string;

@@ -7,13 +7,11 @@ import React from 'react';
 import {
   View,
   StyleSheet,
-  ScrollView,
   ActivityIndicator,
   TouchableOpacity,
   Linking,
-  useWindowDimensions,
 } from 'react-native';
-import RenderHtml from 'react-native-render-html';
+import { WebView } from 'react-native-webview';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
 import { useTheme } from '../utils/ThemeContext';
@@ -27,15 +25,91 @@ interface WordPressPageViewProps {
   onBack: () => void;
 }
 
+const buildHtmlContent = (
+  content: string,
+  isDark: boolean,
+  textColor: string,
+  bgColor: string,
+  mutedColor: string,
+) => `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.7;
+      color: ${textColor};
+      background-color: ${bgColor};
+      padding: 0 16px 40px;
+      word-wrap: break-word;
+    }
+    h1 { font-size: 26px; font-weight: 700; margin: 20px 0 12px; color: ${textColor}; }
+    h2 { font-size: 22px; font-weight: 700; margin: 18px 0 10px; color: ${textColor}; }
+    h3 { font-size: 18px; font-weight: 600; margin: 16px 0 8px; color: ${textColor}; }
+    h4 { font-size: 16px; font-weight: 600; margin: 14px 0 6px; color: ${textColor}; }
+    p { margin-bottom: 12px; color: ${textColor}; }
+    strong, b { font-weight: 700; color: ${textColor}; }
+    em, i { font-style: italic; }
+    a { color: #3A86FF; text-decoration: underline; }
+    img { max-width: 100%; height: auto; margin: 12px 0; border-radius: 4px; display: block; }
+    ul, ol { margin-bottom: 12px; padding-left: 20px; }
+    li { margin-bottom: 6px; color: ${textColor}; }
+    blockquote {
+      border-left: 4px solid #3A86FF;
+      padding-left: 16px;
+      margin: 12px 0;
+      font-style: italic;
+      color: ${mutedColor};
+    }
+    table { width: 100%; border-collapse: collapse; margin: 16px 0; overflow-x: auto; display: block; }
+    th, td { border: 1px solid ${
+      isDark ? '#444' : '#ddd'
+    }; padding: 8px 10px; text-align: left; color: ${textColor}; white-space: nowrap; }
+    th { background-color: ${
+      isDark ? '#2a2a2a' : '#f5f5f5'
+    }; font-weight: 600; }
+    canvas { max-width: 100%; }
+    iframe { width: 100%; border: none; }
+    figure { margin: 16px 0; }
+    figcaption { font-size: 13px; color: ${mutedColor}; text-align: center; margin-top: 6px; }
+    pre { background-color: ${
+      isDark ? '#1e1e1e' : '#f4f4f4'
+    }; padding: 12px; border-radius: 6px; overflow-x: auto; margin: 12px 0; }
+    code { font-family: monospace; font-size: 14px; }
+    hr { border: none; border-top: 1px solid ${
+      isDark ? '#444' : '#eee'
+    }; margin: 20px 0; }
+    .wp-block-image { margin: 16px 0; text-align: center; }
+    .wp-block-image img { border-radius: 8px; margin: 0 auto; }
+    .wp-block-table { overflow-x: auto; }
+    .aligncenter { display: block; margin: 0 auto; text-align: center; }
+    .alignleft { float: left; margin-right: 16px; margin-bottom: 8px; }
+    .alignright { float: right; margin-left: 16px; margin-bottom: 8px; }
+    .wp-block-columns { display: flex; flex-wrap: wrap; gap: 16px; margin: 16px 0; }
+    .wp-block-column { flex: 1; min-width: 200px; }
+    .has-text-align-center { text-align: center; }
+    .wp-block-separator { border: none; border-top: 1px solid ${
+      isDark ? '#444' : '#eee'
+    }; margin: 20px 0; }
+  </style>
+</head>
+<body>
+  ${content}
+</body>
+</html>`;
+
 export const WordPressPageView: React.FC<WordPressPageViewProps> = ({
   pageId,
   pagePath,
   apiUrl = 'https://claritydesk.org',
   onBack,
 }) => {
-  const { colors } = useTheme();
+  const { colors, darkMode } = useTheme();
   const { data, actions, isOffline } = useWordPressPage({ onBack });
-  const { width } = useWindowDimensions();
 
   React.useEffect(() => {
     if (pagePath) {
@@ -47,106 +121,73 @@ export const WordPressPageView: React.FC<WordPressPageViewProps> = ({
 
   const { page, loading, error, isFromCache } = data;
 
-  // Handle link presses
-  const handleLinkPress = (event: any, href: string) => {
-    if (href) {
-      Linking.openURL(href).catch(err => {
-        console.error('Failed to open link:', err);
+  // Log the raw page response so we can inspect bold/chart HTML
+  React.useEffect(() => {
+    if (page) {
+      console.log('[WordPressPageView] page loaded:', {
+        id: page.id,
+        slug: page.slug,
+        title: page.title?.rendered,
+        contentLength: page.content?.rendered?.length,
+        contentPreview: page.content?.rendered?.substring(0, 1000),
       });
+    }
+  }, [page]);
+
+  const handleWebViewNavigation = (request: {
+    url: string;
+    navigationType?: string;
+  }) => {
+    const { url, navigationType } = request;
+
+    // Always allow the initial page load and resource loads (iframes, scripts, images)
+    if (!url || url === 'about:blank' || url.startsWith('data:')) {
+      return true;
+    }
+
+    // Only intercept explicit link taps (iOS reports 'click'; Android reports 'other' for everything
+    // so we never block on Android to avoid killing iframes and embedded charts)
+    if (navigationType === 'click') {
+      Linking.openURL(url).catch(err =>
+        console.error('[WordPressPageView] Failed to open link:', err),
+      );
+      return false;
+    }
+
+    return true;
+  };
+
+  // Relay WebView-side console.log / debug info to the RN console
+  const handleWebViewMessage = (event: { nativeEvent: { data: string } }) => {
+    try {
+      const msg = JSON.parse(event.nativeEvent.data);
+      console.log('[WordPressPageView WebView]', msg);
+    } catch {
+      console.log('[WordPressPageView WebView raw]', event.nativeEvent.data);
     }
   };
 
-  // Custom styles for HTML content
-  const tagsStyles = {
-    body: {
-      color: colors.text.primary,
-      fontSize: 16,
-      lineHeight: 24,
-    },
-    p: {
-      marginBottom: 12,
-      color: colors.text.primary,
-    },
-    h1: {
-      fontSize: 28,
-      fontWeight: '700',
-      marginBottom: 16,
-      marginTop: 20,
-      color: colors.text.primary,
-    },
-    h2: {
-      fontSize: 24,
-      fontWeight: '700',
-      marginBottom: 14,
-      marginTop: 18,
-      color: colors.text.primary,
-    },
-    h3: {
-      fontSize: 20,
-      fontWeight: '600',
-      marginBottom: 12,
-      marginTop: 16,
-      color: colors.text.primary,
-    },
-    h4: {
-      fontSize: 18,
-      fontWeight: '600',
-      marginBottom: 10,
-      marginTop: 14,
-      color: colors.text.primary,
-    },
-    a: {
-      color: Colors.accent,
-      textDecorationLine: 'underline',
-    },
-    img: {
-      marginVertical: 12,
-    },
-    ul: {
-      marginBottom: 12,
-      paddingLeft: 20,
-    },
-    ol: {
-      marginBottom: 12,
-      paddingLeft: 20,
-    },
-    li: {
-      marginBottom: 8,
-      color: colors.text.primary,
-    },
-    strong: {
-      fontWeight: '700',
-    },
-    em: {
-      fontStyle: 'italic',
-    },
-    blockquote: {
-      borderLeftWidth: 4,
-      borderLeftColor: Colors.accent,
-      paddingLeft: 16,
-      marginVertical: 12,
-      fontStyle: 'italic',
-      color: colors.text.muted,
-    },
-  } as const;
-
-  const classesStyles = {
-    'wp-block-image': {
-      marginVertical: 16,
-      alignItems: 'center',
-    },
-    'wp-block-social-links': {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: 12,
-      marginVertical: 16,
-    },
-    'wp-social-link': {
-      backgroundColor: Colors.accent,
-      borderRadius: 24,
-      padding: 8,
-    },
-  } as const;
+  // Injected into the WebView to surface DOM info and forward console.log to RN
+  const debugScript = `
+    (function() {
+      var orig = console.log;
+      console.log = function() {
+        orig.apply(console, arguments);
+        try {
+          window.ReactNativeWebView.postMessage(JSON.stringify(Array.from(arguments).map(String)));
+        } catch(e) {}
+      };
+      window.addEventListener('load', function() {
+        var info = {
+          strongTags: document.querySelectorAll('strong, b').length,
+          iframes: document.querySelectorAll('iframe').length,
+          bodyPreview: document.body.innerHTML.substring(0, 600),
+        };
+        window.ReactNativeWebView.postMessage(JSON.stringify(info));
+      });
+    })();
+    true;
+  `;
 
   if (loading) {
     return (
@@ -286,10 +327,7 @@ export const WordPressPageView: React.FC<WordPressPageViewProps> = ({
           )}
         </View>
       )}
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={styles.content}
-      >
+      <View style={styles.pageHeader}>
         <TouchableOpacity onPress={actions.onBack} style={styles.backButton}>
           <Icon name="arrow-back" size={24} color={colors.text.primary} />
         </TouchableOpacity>
@@ -300,33 +338,41 @@ export const WordPressPageView: React.FC<WordPressPageViewProps> = ({
         >
           {page.title?.rendered || 'Untitled Page'}
         </Typography>
+      </View>
 
-        {page.content?.rendered && (
-          <RenderHtml
-            contentWidth={width - 32}
-            source={{ html: page.content.rendered }}
-            tagsStyles={tagsStyles}
-            classesStyles={classesStyles}
-            defaultTextProps={{
-              selectable: true,
-            }}
-            renderersProps={{
-              a: {
-                onPress: handleLinkPress,
-              },
-              img: {
-                enableExperimentalPercentWidth: true,
-              },
-            }}
-          />
-        )}
-
-        {!page.content?.rendered && (
+      {page.content?.rendered ? (
+        <WebView
+          style={styles.webView}
+          source={{
+            html: buildHtmlContent(
+              page.content.rendered,
+              darkMode,
+              colors.text.primary,
+              colors.background.primary,
+              colors.text.muted,
+            ),
+            // baseUrl lets the WebView treat this as claritydesk.org content,
+            // which removes the data: URI sandbox that blocks iframes and external scripts
+            baseUrl: 'https://claritydesk.org',
+          }}
+          originWhitelist={['*']}
+          javaScriptEnabled={true}
+          domStorageEnabled={true}
+          mixedContentMode="always"
+          allowsInlineMediaPlayback={true}
+          allowsFullscreenVideo={true}
+          onShouldStartLoadWithRequest={handleWebViewNavigation}
+          injectedJavaScript={debugScript}
+          onMessage={handleWebViewMessage}
+          showsVerticalScrollIndicator={false}
+        />
+      ) : (
+        <View style={[styles.center, styles.noContent]}>
           <Typography variant="p" color={colors.text.muted}>
             No content available.
           </Typography>
-        )}
-      </ScrollView>
+        </View>
+      )}
     </View>
   );
 };
@@ -335,7 +381,14 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  scrollView: {
+  webView: {
+    flex: 1,
+  },
+  pageHeader: {
+    paddingHorizontal: 16,
+    paddingBottom: 8,
+  },
+  noContent: {
     flex: 1,
   },
   center: {
@@ -381,10 +434,6 @@ const styles = StyleSheet.create({
   },
   refreshButton: {
     padding: 4,
-  },
-  content: {
-    paddingHorizontal: 16,
-    paddingBottom: 24,
   },
   title: {
     marginBottom: 20,

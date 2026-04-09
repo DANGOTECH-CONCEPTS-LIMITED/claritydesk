@@ -148,6 +148,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
 
   useEffect(() => {
     if (visible) {
+      setExpandedGroups({});
       Animated.parallel([
         Animated.timing(slideAnim, {
           toValue: 0,
@@ -261,7 +262,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                     (!!child.path && child.path === activePath),
                 ),
               );
-              const isExpanded = expandedGroups[item.id] ?? hasActiveChild;
+              const isExpanded = expandedGroups[item.id] === true;
               const isActive = activeItemId
                 ? activeItemId === item.id
                 : activePath === item.path;
