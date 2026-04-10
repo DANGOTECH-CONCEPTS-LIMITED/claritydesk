@@ -157,13 +157,21 @@ const GET_POSTS_QUERY = `
           }
         }
         author {
-        node {
-          name
-          avatar {
-            url
+          node {
+            name
+            avatar {
+              url
+            }
           }
         }
-      }
+        coAuthors {
+          nodes {
+            name
+            avatar {
+              url
+            }
+          }
+        }
       }
       pageInfo {
         hasNextPage
@@ -287,6 +295,14 @@ const GET_POSTS_BY_CATEGORY_QUERY = `
             }
           }
         }
+        coAuthors {
+          nodes {
+            name
+            avatar {
+              url
+            }
+          }
+        }
       }
       pageInfo {
         hasNextPage
@@ -327,6 +343,14 @@ const GET_ELECTION_ANNOUNCEMENTS_QUERY = `
         }
         author {
           node {
+            name
+            avatar {
+              url
+            }
+          }
+        }
+        coAuthors {
+          nodes {
             name
             avatar {
               url
@@ -394,6 +418,14 @@ const GET_ELECTION_RESULTS_QUERY = `
         }
         author {
           node {
+            name
+            avatar {
+              url
+            }
+          }
+        }
+        coAuthors {
+          nodes {
             name
             avatar {
               url

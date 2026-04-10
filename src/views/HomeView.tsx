@@ -469,6 +469,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         visible={showSearchModal}
         onClose={() => setShowSearchModal(false)}
         onArticlePress={onArticlePress || actions.handleArticlePress}
+        initialArticles={data.articles}
       />
     </View>
   );

@@ -296,6 +296,7 @@ export const BlogView: React.FC<BlogViewProps> = ({ onBack, onPostPress }) => {
         visible={showSearchModal}
         onClose={() => setShowSearchModal(false)}
         source="blog"
+        initialArticles={posts}
       />
     </View>
   );

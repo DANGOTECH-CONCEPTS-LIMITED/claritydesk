@@ -226,6 +226,7 @@ export const DataSojoView: React.FC<DataSojoViewProps> = ({
         visible={showSearchModal}
         onClose={() => setShowSearchModal(false)}
         source="dataSojo"
+        initialArticles={articles}
       />
 
       <Footer />

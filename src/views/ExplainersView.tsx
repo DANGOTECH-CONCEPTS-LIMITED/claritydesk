@@ -336,6 +336,7 @@ export const ExplainersView: React.FC<ExplainersViewProps> = ({
         visible={showSearchModal}
         onClose={() => setShowSearchModal(false)}
         source="explainers"
+        initialArticles={articles}
       />
     </View>
   );

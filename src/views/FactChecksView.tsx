@@ -119,15 +119,65 @@ const ArticleCard: React.FC<{
       >
         {article.date} • {article.readTime}
       </Typography>
-      <Typography variant="span" color={mutedColor || Colors.text.muted}>
-        <Icon
-          name="person-outline"
-          size={12}
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 5,
+          marginTop: 4,
+        }}
+      >
+        {article.authors && article.authors.length > 0 ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            {article.authors.slice(0, 3).map((author, i) =>
+              author.avatarUrl ? (
+                <Image
+                  key={i}
+                  source={{ uri: author.avatarUrl }}
+                  style={{
+                    width: 16,
+                    height: 16,
+                    borderRadius: 8,
+                    borderWidth: 1,
+                    borderColor: '#fff',
+                    marginLeft: i === 0 ? 0 : -4,
+                  }}
+                />
+              ) : (
+                <View
+                  key={i}
+                  style={{
+                    width: 16,
+                    height: 16,
+                    borderRadius: 8,
+                    backgroundColor: '#9CA3AF',
+                    borderWidth: 1,
+                    borderColor: '#fff',
+                    marginLeft: i === 0 ? 0 : -4,
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                  }}
+                >
+                  <Icon name="person" size={8} color="#fff" />
+                </View>
+              ),
+            )}
+          </View>
+        ) : (
+          <Icon
+            name="person-outline"
+            size={12}
+            color={mutedColor || Colors.text.muted}
+          />
+        )}
+        <Typography
+          variant="span"
           color={mutedColor || Colors.text.muted}
-        />
-        {'  '}
-        {article.source}
-      </Typography>
+          style={{ fontSize: 10 }}
+        >
+          {article.source}
+        </Typography>
+      </View>
     </View>
   </TouchableOpacity>
 );
@@ -306,6 +356,7 @@ export const FactChecksView: React.FC<FactChecksViewProps> = ({
         onClose={() => setShowSearchModal(false)}
         onArticlePress={onArticlePress}
         source="factChecks"
+        initialArticles={articles}
       />
     </View>
   );
