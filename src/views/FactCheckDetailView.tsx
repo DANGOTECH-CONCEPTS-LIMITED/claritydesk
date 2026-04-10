@@ -117,7 +117,8 @@ const buildArticleHtml = (
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 16px; line-height: 1.75; color: ${textColor}; background: ${bgColor}; padding: 0 0 24px; word-wrap: break-word; }
+    html, body { overflow-x: hidden; max-width: 100%; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 16px; line-height: 1.75; color: ${textColor}; background: ${bgColor}; padding: 0 0 24px; word-wrap: break-word; overflow-wrap: break-word; }
     p { margin-bottom: 14px; color: ${textColor}; }
     span[style] { color: inherit; }
     strong, b { font-weight: 700 !important; color: ${textColor}; }
@@ -126,7 +127,7 @@ const buildArticleHtml = (
     h2 { font-size: 22px; font-weight: 700; margin: 18px 0 10px; color: ${textColor}; }
     h3 { font-size: 18px; font-weight: 600; margin: 16px 0 8px; color: ${textColor}; }
     a { color: #3A86FF; text-decoration: underline; }
-    img { max-width: 100%; height: auto; margin: 12px 0; border-radius: 4px; display: block; }
+    img { max-width: 100% !important; width: auto; height: auto; margin: 12px 0; border-radius: 4px; display: block; }
     ul, ol { margin-bottom: 12px; padding-left: 20px; }
     li { margin-bottom: 6px; color: ${textColor}; }
     blockquote { border-left: 4px solid #3A86FF; padding-left: 16px; margin: 12px 0; font-style: italic; color: ${mutedColor}; }
@@ -136,8 +137,8 @@ const buildArticleHtml = (
     }; padding: 8px 10px; text-align: left; color: ${textColor}; }
     th { background: ${isDark ? '#2a2a2a' : '#f5f5f5'}; font-weight: 600; }
     iframe { width: 100%; min-height: 400px; border: none; margin: 16px 0; display: block; }
-    figure { margin: 16px 0; }
-    figcaption { font-size: 13px; color: ${mutedColor}; text-align: center; margin-top: 6px; }
+    figure { margin: 16px 0; max-width: 100%; overflow: hidden; }
+    figcaption { font-size: 13px; color: ${mutedColor}; text-align: center; margin-top: 6px; white-space: normal; word-wrap: break-word; }
     /* Override WP inline font-weight:400 on spans — let the parent weight show through */
     span[style*="font-weight: 400"] { font-weight: inherit !important; }
     span[style*="font-weight:400"] { font-weight: inherit !important; }
@@ -151,9 +152,20 @@ const buildArticleHtml = (
           JSON.stringify({ type: 'height', height: document.body.scrollHeight })
         );
       }
-      window.addEventListener('load', sendHeight);
+      function attachImageListeners() {
+        document.querySelectorAll('img').forEach(function(img) {
+          if (!img.complete) {
+            img.addEventListener('load', sendHeight);
+            img.addEventListener('error', sendHeight);
+          }
+        });
+      }
+      window.addEventListener('load', function() { sendHeight(); attachImageListeners(); });
       window.addEventListener('resize', sendHeight);
-      setTimeout(sendHeight, 800);
+      attachImageListeners();
+      setTimeout(sendHeight, 500);
+      setTimeout(sendHeight, 1500);
+      setTimeout(sendHeight, 3000);
     })();
   </script>
 </body></html>`;
