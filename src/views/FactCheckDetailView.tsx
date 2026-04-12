@@ -75,13 +75,23 @@ const formatDate = (dateString: string | undefined): string => {
 };
 
 const mapPostToArticle = (post: any): Article => {
-  const coAuthorNodes = post?.coAuthors?.nodes ?? [];
-  const rawAuthors =
-    coAuthorNodes.length > 0
-      ? coAuthorNodes
-      : post?.author?.node
-      ? [post.author.node]
-      : [];
+  const seen = new Set<string>();
+  const merged: Array<{ name?: string; avatar?: { url?: string } }> = [];
+  for (const a of post?.coAuthors ?? []) {
+    const key = (a.name || '').toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      merged.push(a);
+    }
+  }
+  if (post?.author?.node) {
+    const key = (post.author.node.name || '').toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      merged.push(post.author.node);
+    }
+  }
+  const rawAuthors = merged.length > 0 ? merged : [];
   const authors: Array<{ name: string; avatarUrl?: string }> = rawAuthors.map(
     (a: any) => ({
       name: a?.name || 'ClarityDesk',
@@ -235,13 +245,23 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({
           if (post.content) {
             setFullContent(post.content);
           }
-          const coAuthorNodes = post?.coAuthors?.nodes ?? [];
-          const rawAuthors =
-            coAuthorNodes.length > 0
-              ? coAuthorNodes
-              : post?.author?.node
-              ? [post.author.node]
-              : [];
+          const seen2 = new Set<string>();
+          const merged2: Array<any> = [];
+          for (const a of post?.coAuthors ?? []) {
+            const key = (a?.name || '').toLowerCase();
+            if (!seen2.has(key)) {
+              seen2.add(key);
+              merged2.push(a);
+            }
+          }
+          if (post?.author?.node) {
+            const key = (post.author.node.name || '').toLowerCase();
+            if (!seen2.has(key)) {
+              seen2.add(key);
+              merged2.push(post.author.node);
+            }
+          }
+          const rawAuthors = merged2.length > 0 ? merged2 : [];
           setPostAuthors(
             rawAuthors.map((a: any) => ({
               name: a?.name || 'ClarityDesk',

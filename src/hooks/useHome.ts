@@ -27,6 +27,11 @@ export function useHome(): { data: HomeData; actions: HomeActions } {
     }
 
     await homeServiceRef.current.fetchArticlesStream((data, isFresh) => {
+      const sample = data[0];
+      console.log('[useHome] articles received, isFresh:', isFresh, 'count:', data.length);
+      console.log('[useHome] sample article[0] authors:', JSON.stringify(sample?.authors));
+      console.log('[useHome] sample article[0] authorAvatarUrl:', sample?.authorAvatarUrl);
+      console.log('[useHome] sample article[0] source:', sample?.source);
       setArticles(data);
       // On initial load: stop the spinner as soon as cached data arrives so
       // the screen is visible instantly. Fresh data will silently update it.

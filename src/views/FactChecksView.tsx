@@ -119,65 +119,81 @@ const ArticleCard: React.FC<{
       >
         {article.date} • {article.readTime}
       </Typography>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 5,
-          marginTop: 4,
-        }}
-      >
-        {article.authors && article.authors.length > 0 ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            {article.authors.slice(0, 3).map((author, i) =>
-              author.avatarUrl ? (
-                <Image
-                  key={i}
-                  source={{ uri: author.avatarUrl }}
-                  style={{
-                    width: 16,
-                    height: 16,
-                    borderRadius: 8,
-                    borderWidth: 1,
-                    borderColor: '#fff',
-                    marginLeft: i === 0 ? 0 : -4,
-                  }}
-                />
-              ) : (
-                <View
-                  key={i}
-                  style={{
-                    width: 16,
-                    height: 16,
-                    borderRadius: 8,
-                    backgroundColor: '#9CA3AF',
-                    borderWidth: 1,
-                    borderColor: '#fff',
-                    marginLeft: i === 0 ? 0 : -4,
-                    justifyContent: 'center',
-                    alignItems: 'center',
-                  }}
-                >
-                  <Icon name="person" size={8} color="#fff" />
-                </View>
-              ),
+      {(() => {
+        // Prefer authors array; fall back to authorAvatarUrl (from cache) or nothing
+        const displayAuthors: Array<{ name: string; avatarUrl?: string }> =
+          article.authors && article.authors.length > 0
+            ? article.authors
+            : article.authorAvatarUrl
+            ? [
+                {
+                  name: article.source || '',
+                  avatarUrl: article.authorAvatarUrl,
+                },
+              ]
+            : [];
+        return (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 5,
+              marginTop: 4,
+            }}
+          >
+            {displayAuthors.length === 0 ? (
+              <Icon
+                name="person-outline"
+                size={12}
+                color={mutedColor || Colors.text.muted}
+              />
+            ) : (
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                {displayAuthors.slice(0, 3).map((author, i) =>
+                  author.avatarUrl ? (
+                    <Image
+                      key={i}
+                      source={{ uri: author.avatarUrl }}
+                      style={{
+                        width: 16,
+                        height: 16,
+                        borderRadius: 8,
+                        borderWidth: 1,
+                        borderColor: '#fff',
+                        marginLeft: i === 0 ? 0 : -4,
+                      }}
+                    />
+                  ) : (
+                    <View
+                      key={i}
+                      style={{
+                        width: 16,
+                        height: 16,
+                        borderRadius: 8,
+                        backgroundColor: '#9CA3AF',
+                        borderWidth: 1,
+                        borderColor: '#fff',
+                        marginLeft: i === 0 ? 0 : -4,
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                      }}
+                    >
+                      <Icon name="person" size={8} color="#fff" />
+                    </View>
+                  ),
+                )}
+              </View>
             )}
+            <Typography
+              variant="span"
+              color={mutedColor || Colors.text.muted}
+              style={{ fontSize: 10 }}
+            >
+              {article.source}
+            </Typography>
           </View>
-        ) : (
-          <Icon
-            name="person-outline"
-            size={12}
-            color={mutedColor || Colors.text.muted}
-          />
-        )}
-        <Typography
-          variant="span"
-          color={mutedColor || Colors.text.muted}
-          style={{ fontSize: 10 }}
-        >
-          {article.source}
-        </Typography>
-      </View>
+        );
+      })()}
     </View>
   </TouchableOpacity>
 );

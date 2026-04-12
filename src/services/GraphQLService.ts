@@ -84,13 +84,11 @@ export interface GraphQLPost {
       };
     };
   };
-  // Populated when WPGraphQL Co-Authors Plus plugin is installed
-  coAuthors?: {
-    nodes: Array<{
-      name?: string;
-      avatar?: { url?: string };
-    }>;
-  };
+  // Populated by the Co-Authors custom plugin
+  coAuthors?: Array<{
+    name?: string;
+    avatar?: { url?: string };
+  }>;
 }
 
 export interface GraphQLPostsResponse {
@@ -165,11 +163,9 @@ const GET_POSTS_QUERY = `
           }
         }
         coAuthors {
-          nodes {
-            name
-            avatar {
-              url
-            }
+          name
+          avatar {
+            url
           }
         }
       }
@@ -296,11 +292,9 @@ const GET_POSTS_BY_CATEGORY_QUERY = `
           }
         }
         coAuthors {
-          nodes {
-            name
-            avatar {
-              url
-            }
+          name
+          avatar {
+            url
           }
         }
       }
@@ -350,11 +344,9 @@ const GET_ELECTION_ANNOUNCEMENTS_QUERY = `
           }
         }
         coAuthors {
-          nodes {
-            name
-            avatar {
-              url
-            }
+          name
+          avatar {
+            url
           }
         }
       }

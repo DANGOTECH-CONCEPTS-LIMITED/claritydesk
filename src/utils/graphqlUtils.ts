@@ -119,10 +119,18 @@ export const transformGraphQLPostToArticle = (post: GraphQLPost): Article => {
     imageUrl: post.featuredImage?.node?.sourceUrl,
     imageColor: '#5A7D9A', // Default color
     ...(() => {
-      const coAuthorNodes = post.coAuthors?.nodes ?? [];
-      const rawAuthors = coAuthorNodes.length > 0
-        ? coAuthorNodes
-        : post.author?.node ? [post.author.node] : [];
+      // Merge coAuthors + author.node, deduplicate by name
+      const seen = new Set<string>();
+      const merged: Array<{ name?: string; avatar?: { url?: string } }> = [];
+      for (const a of (post.coAuthors ?? [])) {
+        const key = (a.name || '').toLowerCase();
+        if (!seen.has(key)) { seen.add(key); merged.push(a); }
+      }
+      if (post.author?.node) {
+        const key = (post.author.node.name || '').toLowerCase();
+        if (!seen.has(key)) { seen.add(key); merged.push(post.author.node); }
+      }
+      const rawAuthors = merged.length > 0 ? merged : [];
       const authors = rawAuthors.map(a => ({
         name: a.name || 'ClarityDesk',
         avatarUrl: a.avatar?.url,
