@@ -133,9 +133,17 @@ export const DataSojoDetailView: React.FC<DataSojoDetailViewProps> = ({
 
   const handleShare = async () => {
     try {
+      const articleUri = postDetail?.uri || article.uri;
+      const shareUrl = articleUri
+        ? `https://claritydesk.org${articleUri}`
+        : undefined;
+      const shareMessage = shareUrl
+        ? `${displayTitle}\n\nRead on ClarityDesk\n${shareUrl}`
+        : `${displayTitle}\n\nRead on ClarityDesk`;
       await Share.share({
         title: displayTitle,
-        message: `${displayTitle}\n\nRead on ClarityDesk`,
+        message: shareMessage,
+        ...(shareUrl ? { url: shareUrl } : {}),
       });
     } catch {
       // User cancelled

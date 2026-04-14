@@ -14,6 +14,7 @@ import {
   Text,
   TextInput,
   BackHandler,
+  Linking,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { ThemeProvider, useTheme } from './src/utils/ThemeContext';
@@ -56,6 +57,7 @@ import { useTipOfTheDay } from './src/hooks/useTipOfTheDay';
 import { useMenu } from './src/hooks/useMenu';
 import { useNotifications } from './src/hooks/useNotifications';
 import { fetchRepositoryDocumentById } from './src/services';
+import analytics from '@react-native-firebase/analytics';
 import type { MenuItem } from './src/types';
 
 const GLOBAL_FONT_FAMILY = 'Inter';
@@ -895,6 +897,183 @@ function AppContent() {
     showSplash,
     showTip,
   ]);
+
+  const handleDeepLink = React.useCallback(
+    (url: string) => {
+      let path: string;
+      try {
+        path = url.replace(/^https?:\/\/[^/]+/, '') || '/';
+      } catch {
+        return;
+      }
+      if (!path.startsWith('/')) {
+        path = '/' + path;
+      }
+      // Normalize: ensure trailing slash
+      if (!path.endsWith('/')) {
+        path = path + '/';
+      }
+
+      // Log every deep link open to Google Analytics
+      analytics().logEvent('deep_link_opened', { path });
+
+      setShowSplash(false);
+
+      // ── List screens ──────────────────────────────────────────────────────
+      const listRoutes: Record<string, () => void> = {
+        '/': () => {
+          setActiveMenuPath('/');
+          setActiveMenuItemId('home');
+          setActiveTab('home');
+          setCurrentScreen('home');
+        },
+        '/fact-checks/': () => {
+          setFactCheckFilter(undefined);
+          setActiveMenuPath('/fact-checks/');
+          setCurrentScreen('factChecks');
+        },
+        '/explainers/': () => {
+          setExplainerFilter(undefined);
+          setActiveMenuPath('/explainers/');
+          setCurrentScreen('explainers');
+        },
+        '/data-sojo/': () => {
+          setDataSojoFilter('all');
+          setActiveMenuPath('/data-sojo/');
+          setCurrentScreen('dataSojo');
+        },
+        '/data-stories/': () => {
+          setDataSojoFilter('data-stories');
+          setActiveMenuPath('/data-stories/');
+          setCurrentScreen('dataSojo');
+        },
+        '/solution-stories/': () => {
+          setDataSojoFilter('solution-stories');
+          setActiveMenuPath('/solution-stories/');
+          setCurrentScreen('dataSojo');
+        },
+        '/blog/': () => {
+          setActiveMenuPath('/blog/');
+          setCurrentScreen('blog');
+        },
+        '/elections/': () => {
+          setActiveMenuPath('/elections/');
+          setCurrentScreen('elections');
+        },
+        '/documents/': () => {
+          setDocumentFilter('all');
+          setActiveMenuPath('/documents/');
+          setCurrentScreen('documents');
+        },
+        '/about/': () => {
+          setActiveMenuPath('/about/about-us/');
+          setCurrentScreen('about');
+        },
+        '/about/about-us/': () => {
+          setActiveMenuPath('/about/about-us/');
+          setCurrentScreen('about');
+        },
+        '/about/team/': () => {
+          setActiveMenuPath('/about/team/');
+          setCurrentScreen('team');
+        },
+        '/about/process/': () => {
+          setActiveMenuPath('/about/process/');
+          setCurrentScreen('process');
+        },
+        '/contact/': () => {
+          setActiveMenuPath('/contact/');
+          setCurrentScreen('contact');
+        },
+        '/methodology/': () => {
+          setActiveMenuPath('/methodology/');
+          setCurrentScreen('methodology');
+        },
+        '/policies/editorial-policy/': () => {
+          setActiveMenuPath('/policies/editorial-policy/');
+          setCurrentScreen('editorialPolicy');
+        },
+        '/policies/corrections-policy/': () => {
+          setActiveMenuPath('/policies/corrections-policy/');
+          setCurrentScreen('correctionsPolicy');
+        },
+        '/policies/staff-non-partisanship-policy/': () => {
+          setActiveMenuPath('/policies/staff-non-partisanship-policy/');
+          setCurrentScreen('staffNonPartisanshipPolicy');
+        },
+        '/policies/privacy-policy/': () => {
+          setActiveMenuPath('/policies/privacy-policy/');
+          setCurrentScreen('privacyPolicy');
+        },
+        '/ownership-funding-information/': () => {
+          setActiveMenuPath('/ownership-funding-information/');
+          setCurrentScreen('ownershipFunding');
+        },
+      };
+
+      if (listRoutes[path]) {
+        listRoutes[path]();
+        return;
+      }
+
+      // ── Fact-check article detail ─────────────────────────────────────────
+      if (/^\/fact-checks\/.+/.test(path)) {
+        const slug = path.split('/').filter(Boolean).pop() ?? '';
+        setPreviousScreen('factChecks');
+        setArticleHistory([]);
+        setSelectedArticleId(slug);
+        setSelectedArticleInitialUri(path);
+        setActiveMenuPath('/fact-checks/');
+        setActiveTab('home');
+        setCurrentScreen('factCheckDetail');
+        return;
+      }
+
+      // ── Fallback: open any other path in the WordPress page view ──────────
+      setActiveMenuPath(path);
+      setSelectedWordPressPagePath(path);
+      setSelectedWordPressPageId(undefined);
+      setCurrentScreen('wordpressPage');
+    },
+    [
+      setShowSplash,
+      setActiveMenuPath,
+      setActiveMenuItemId,
+      setActiveTab,
+      setCurrentScreen,
+      setFactCheckFilter,
+      setExplainerFilter,
+      setDataSojoFilter,
+      setDocumentFilter,
+      setPreviousScreen,
+      setArticleHistory,
+      setSelectedArticleId,
+      setSelectedArticleInitialUri,
+      setSelectedWordPressPagePath,
+      setSelectedWordPressPageId,
+    ],
+  );
+
+  // Handle deep links (Google App Indexing / Universal Links / App Links)
+  React.useEffect(() => {
+    Linking.getInitialURL().then(url => {
+      if (url) {
+        handleDeepLink(url);
+      }
+    });
+    const linkingSub = Linking.addEventListener('url', ({ url }) => {
+      handleDeepLink(url);
+    });
+    return () => linkingSub.remove();
+  }, [handleDeepLink]);
+
+  // Track screen views for Google Analytics / Search Console
+  React.useEffect(() => {
+    analytics().logScreenView({
+      screen_name: currentScreen,
+      screen_class: currentScreen,
+    });
+  }, [currentScreen]);
 
   const renderScreen = () => {
     switch (currentScreen) {

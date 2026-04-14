@@ -160,10 +160,17 @@ export const ExplainerDetailView: React.FC<ExplainerDetailViewProps> = ({
     'Explainers';
 
   const handleShare = async () => {
-    const shareMessage = `${displayTitle}\n\nRead more on ClarityDesk`;
+    const articleUri = postDetail?.uri || article.uri;
+    const shareUrl = articleUri
+      ? `https://claritydesk.org${articleUri}`
+      : undefined;
+    const shareMessage = shareUrl
+      ? `${displayTitle}\n\nRead more on ClarityDesk\n${shareUrl}`
+      : `${displayTitle}\n\nRead more on ClarityDesk`;
     await Share.share({
       title: displayTitle,
       message: shareMessage,
+      ...(shareUrl ? { url: shareUrl } : {}),
     });
   };
 

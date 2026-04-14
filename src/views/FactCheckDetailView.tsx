@@ -317,15 +317,16 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({
 
   const handleShare = async () => {
     if (article) {
+      const shareUrl = article.uri
+        ? `https://claritydesk.org${article.uri}`
+        : `https://claritydesk.org/fact-checks/${article.id}`;
       const shareMessage = `${article.title}\n\nVerdict: ${
         article.verdict || ''
-      }\n\nRead more on ClarityDesk\nhttps://claritydesk.com/fact-checks/${
-        article.id
-      }`;
+      }\n\nRead more on ClarityDesk\n${shareUrl}`;
       await Share.share({
         title: article.title,
         message: shareMessage,
-        url: `https://claritydesk.com/fact-checks/${article.id}`,
+        url: shareUrl,
       });
     }
   };
