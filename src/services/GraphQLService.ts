@@ -87,7 +87,9 @@ export interface GraphQLPost {
   // Populated by the Co-Authors custom plugin
   coAuthors?: Array<{
     name?: string;
-    avatar?: { url?: string };
+    avatar?: {
+      url?: string;
+    };
   }>;
 }
 
