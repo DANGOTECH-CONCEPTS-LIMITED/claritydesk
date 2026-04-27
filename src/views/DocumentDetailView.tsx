@@ -13,6 +13,7 @@ import {
   Share,
   Alert,
   ActivityIndicator,
+  BackHandler,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
@@ -197,6 +198,19 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
       cancelled = true;
     };
   }, [doc.id, doc.previewUrl]);
+
+  // Handle hardware back button
+  useEffect(() => {
+    const backHandler = BackHandler.addEventListener(
+      'hardwareBackPress',
+      () => {
+        onBack();
+        return true;
+      },
+    );
+
+    return () => backHandler.remove();
+  }, [onBack]);
 
   // Only use a URL as the effective open target if it points to an actual file
   const isDirectFileUrl = (url: string) => {

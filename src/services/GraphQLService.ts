@@ -237,6 +237,12 @@ const GET_POST_BY_NODE_URI_QUERY = `
             }
           }
         }
+        coAuthors {
+          name
+          avatar {
+            url
+          }
+        }
         categories {
           nodes {
             name
@@ -525,6 +531,20 @@ const GET_PAGE_BY_URI_QUERY = `
       content
       slug
       uri
+      author {
+        node {
+          name
+          avatar {
+            url
+          }
+        }
+      }
+      coAuthors {
+        name
+        avatar {
+          url
+        }
+      }
     }
   }
 `;

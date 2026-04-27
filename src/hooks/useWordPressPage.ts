@@ -33,7 +33,7 @@ interface UseWordPressPageProps {
  */
 const transformGraphQLPage = (graphqlPage: any): WordPressPage | null => {
   if (!graphqlPage) return null;
-  
+
   return {
     id: parseInt(graphqlPage.id.replace('cG9zdDo', ''), 10) || 0,
     title: {
@@ -43,6 +43,8 @@ const transformGraphQLPage = (graphqlPage: any): WordPressPage | null => {
       rendered: graphqlPage.content || '',
     },
     slug: graphqlPage.slug || '',
+    author: graphqlPage.author,
+    coAuthors: graphqlPage.coAuthors,
   };
 };
 

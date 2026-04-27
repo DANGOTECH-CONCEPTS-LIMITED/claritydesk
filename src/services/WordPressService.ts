@@ -38,6 +38,22 @@ export interface WordPressPage {
     rendered: string;
   };
   slug: string;
+  author?: {
+    node?: {
+      name: string;
+      slug?: string;
+      uri?: string;
+      avatar?: {
+        url?: string;
+      };
+    };
+  };
+  coAuthors?: Array<{
+    name: string;
+    avatar?: {
+      url?: string;
+    };
+  }>;
 }
 
 export const fetchWordPressPages = async (apiUrl: string): Promise<WordPressPage[]> => {

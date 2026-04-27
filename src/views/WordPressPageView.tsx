@@ -3,13 +3,15 @@
  * Displays content from a WordPress page
  */
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   StyleSheet,
   ActivityIndicator,
   TouchableOpacity,
   Linking,
+  ScrollView,
+  Image,
 } from 'react-native';
 import { WebView } from 'react-native-webview';
 import Icon from 'react-native-vector-icons/Ionicons';
@@ -17,6 +19,7 @@ import { Typography } from '../components/Typography';
 import { useTheme } from '../utils/ThemeContext';
 import { useWordPressPage } from '../hooks';
 import { Colors } from '../utils/colors';
+import { formatAuthors } from '../utils/graphqlUtils';
 
 interface WordPressPageViewProps {
   pageId?: number;
@@ -110,6 +113,9 @@ export const WordPressPageView: React.FC<WordPressPageViewProps> = ({
 }) => {
   const { colors, darkMode } = useTheme();
   const { data, actions, isOffline } = useWordPressPage({ onBack });
+  const [authors, setAuthors] = useState<
+    Array<{ name: string; avatarUrl?: string }>
+  >([]);
 
   React.useEffect(() => {
     if (pagePath) {
@@ -118,6 +124,41 @@ export const WordPressPageView: React.FC<WordPressPageViewProps> = ({
       actions.loadPage(apiUrl, pageId);
     }
   }, [pageId, pagePath, apiUrl]);
+
+  // Extract and format authors when page changes
+  React.useEffect(() => {
+    const { page } = data;
+    if (page) {
+      const seen = new Set<string>();
+      const merged: Array<{ name: string; avatarUrl?: string }> = [];
+
+      // Add coauthors
+      for (const a of page.coAuthors ?? []) {
+        const key = (a?.name || '').toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          merged.push({
+            name: a?.name || 'ClarityDesk',
+            avatarUrl: a?.avatar?.url,
+          });
+        }
+      }
+
+      // Add main author
+      if (page.author?.node) {
+        const key = (page.author.node.name || '').toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          merged.push({
+            name: page.author.node.name || 'ClarityDesk',
+            avatarUrl: page.author.node.avatar?.url,
+          });
+        }
+      }
+
+      setAuthors(merged);
+    }
+  }, [data.page]);
 
   const { page, loading, error, isFromCache } = data;
 
@@ -327,52 +368,85 @@ export const WordPressPageView: React.FC<WordPressPageViewProps> = ({
           )}
         </View>
       )}
-      <View style={styles.pageHeader}>
-        <TouchableOpacity onPress={actions.onBack} style={styles.backButton}>
-          <Icon name="arrow-back" size={24} color={colors.text.primary} />
-        </TouchableOpacity>
-        <Typography
-          variant="h1"
-          color={colors.text.primary}
-          style={styles.title}
-        >
-          {page.title?.rendered || 'Untitled Page'}
-        </Typography>
-      </View>
 
-      {page.content?.rendered ? (
-        <WebView
-          style={styles.webView}
-          source={{
-            html: buildHtmlContent(
-              page.content.rendered,
-              darkMode,
-              colors.text.primary,
-              colors.background.primary,
-              colors.text.muted,
-            ),
-            // baseUrl lets the WebView treat this as claritydesk.org content,
-            // which removes the data: URI sandbox that blocks iframes and external scripts
-            baseUrl: 'https://claritydesk.org',
-          }}
-          originWhitelist={['*']}
-          javaScriptEnabled={true}
-          domStorageEnabled={true}
-          mixedContentMode="always"
-          allowsInlineMediaPlayback={true}
-          allowsFullscreenVideo={true}
-          onShouldStartLoadWithRequest={handleWebViewNavigation}
-          injectedJavaScript={debugScript}
-          onMessage={handleWebViewMessage}
-          showsVerticalScrollIndicator={false}
-        />
-      ) : (
-        <View style={[styles.center, styles.noContent]}>
-          <Typography variant="p" color={colors.text.muted}>
-            No content available.
+      <ScrollView
+        style={styles.scrollView}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.pageHeader}>
+          <TouchableOpacity onPress={actions.onBack} style={styles.backButton}>
+            <Icon name="arrow-back" size={24} color={colors.text.primary} />
+          </TouchableOpacity>
+          <Typography
+            variant="h1"
+            color={colors.text.primary}
+            style={styles.title}
+          >
+            {page.title?.rendered || 'Untitled Page'}
           </Typography>
+          {authors.length > 0 && (
+            <View style={styles.authorSection}>
+              <View style={styles.avatarStack}>
+                {authors
+                  .slice(0, 3)
+                  .map((a, i) =>
+                    a.avatarUrl ? (
+                      <Image
+                        key={i}
+                        source={{ uri: a.avatarUrl }}
+                        style={[
+                          styles.authorAvatar,
+                          i > 0 && { marginLeft: -8 },
+                        ]}
+                      />
+                    ) : null,
+                  )}
+              </View>
+              <Typography
+                variant="span"
+                color={colors.text.muted}
+                style={styles.authorText}
+              >
+                By {formatAuthors(authors)}
+              </Typography>
+            </View>
+          )}
         </View>
-      )}
+
+        {page.content?.rendered ? (
+          <WebView
+            style={styles.webView}
+            source={{
+              html: buildHtmlContent(
+                page.content.rendered,
+                darkMode,
+                colors.text.primary,
+                colors.background.primary,
+                colors.text.muted,
+              ),
+              // baseUrl lets the WebView treat this as claritydesk.org content,
+              // which removes the data: URI sandbox that blocks iframes and external scripts
+              baseUrl: 'https://claritydesk.org',
+            }}
+            originWhitelist={['*']}
+            javaScriptEnabled={true}
+            domStorageEnabled={true}
+            mixedContentMode="always"
+            allowsInlineMediaPlayback={true}
+            allowsFullscreenVideo={true}
+            onShouldStartLoadWithRequest={handleWebViewNavigation}
+            injectedJavaScript={debugScript}
+            onMessage={handleWebViewMessage}
+            showsVerticalScrollIndicator={false}
+          />
+        ) : (
+          <View style={[styles.center, styles.noContent]}>
+            <Typography variant="p" color={colors.text.muted}>
+              No content available.
+            </Typography>
+          </View>
+        )}
+      </ScrollView>
     </View>
   );
 };
@@ -381,12 +455,35 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  scrollView: {
+    flex: 1,
+  },
   webView: {
     flex: 1,
   },
   pageHeader: {
     paddingHorizontal: 16,
     paddingBottom: 8,
+  },
+  authorSection: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 8,
+  },
+  avatarStack: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  authorAvatar: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    overflow: 'hidden',
+    backgroundColor: Colors.accent,
+  },
+  authorText: {
+    fontSize: 14,
   },
   noContent: {
     flex: 1,

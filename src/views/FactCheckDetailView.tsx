@@ -199,7 +199,11 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({
     initialCachedArticles,
   );
   const [fullContent, setFullContent] = useState<string | null>(null);
-  const [postAuthors, setPostAuthors] = useState<
+  const [mainAuthor, setMainAuthor] = useState<{
+    name: string;
+    avatarUrl?: string;
+  } | null>(null);
+  const [coAuthors, setCoAuthors] = useState<
     Array<{ name: string; avatarUrl?: string }>
   >([]);
   const [showSearchModal, setShowSearchModal] = useState(false);
@@ -245,25 +249,20 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({
           if (post.content) {
             setFullContent(post.content);
           }
-          const seen2 = new Set<string>();
-          const merged2: Array<any> = [];
-          for (const a of post?.coAuthors ?? []) {
-            const key = (a?.name || '').toLowerCase();
-            if (!seen2.has(key)) {
-              seen2.add(key);
-              merged2.push(a);
-            }
-          }
+          // Separate main author from coauthors
           if (post?.author?.node) {
-            const key = (post.author.node.name || '').toLowerCase();
-            if (!seen2.has(key)) {
-              seen2.add(key);
-              merged2.push(post.author.node);
-            }
+            setMainAuthor({
+              name: post.author.node.name || 'ClarityDesk',
+              avatarUrl: post.author.node.avatar?.url,
+            });
           }
-          const rawAuthors = merged2.length > 0 ? merged2 : [];
-          setPostAuthors(
-            rawAuthors.map((a: any) => ({
+          // Filter out main author from coauthors to avoid duplicates
+          const mainAuthorName = post?.author?.node?.name?.toLowerCase() || '';
+          const filteredCoAuthors = (post?.coAuthors ?? []).filter(
+            (a: any) => a?.name?.toLowerCase() !== mainAuthorName,
+          );
+          setCoAuthors(
+            filteredCoAuthors.map((a: any) => ({
               name: a?.name || 'ClarityDesk',
               avatarUrl: a?.avatar?.url,
             })),
@@ -481,52 +480,87 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({
 
               {/* Author & Meta */}
               <View style={styles.metaRow}>
-                <View style={styles.avatarStack}>
-                  {postAuthors.length === 0
-                    ? null
-                    : postAuthors
-                        .slice(0, 3)
-                        .map((a, i) =>
-                          a.avatarUrl ? (
+                {/* Main Author */}
+                {mainAuthor && (
+                  <View style={styles.authorSection}>
+                    <Typography
+                      variant="span"
+                      color={themeColors.text.muted}
+                      style={styles.authorLabel}
+                    >
+                      Author
+                    </Typography>
+                    <View style={styles.authorItem}>
+                      {mainAuthor.avatarUrl ? (
+                        <Image
+                          source={{ uri: mainAuthor.avatarUrl }}
+                          style={styles.authorAvatar}
+                        />
+                      ) : (
+                        <View
+                          style={[
+                            styles.authorAvatar,
+                            styles.authorAvatarPlaceholder,
+                          ]}
+                        >
+                          <Icon name="person" size={14} color={Colors.white} />
+                        </View>
+                      )}
+                      <Typography
+                        variant="span"
+                        color={themeColors.text.primary}
+                        style={styles.authorName}
+                      >
+                        {mainAuthor.name}
+                      </Typography>
+                    </View>
+                  </View>
+                )}
+
+                {/* Co-authors */}
+                {coAuthors.length > 0 && (
+                  <View style={styles.authorSection}>
+                    <Typography
+                      variant="span"
+                      color={themeColors.text.muted}
+                      style={styles.authorLabel}
+                    >
+                      Co-author{coAuthors.length > 1 ? 's' : ''}
+                    </Typography>
+                    <View style={styles.authorsContainer}>
+                      {coAuthors.map((a, i) => (
+                        <View key={i} style={styles.authorItem}>
+                          {a.avatarUrl ? (
                             <Image
-                              key={i}
                               source={{ uri: a.avatarUrl }}
+                              style={styles.authorAvatar}
+                            />
+                          ) : (
+                            <View
                               style={[
                                 styles.authorAvatar,
-                                i > 0 && { marginLeft: -8 },
+                                styles.authorAvatarPlaceholder,
                               ]}
-                            />
-                          ) : null,
-                        )}
-                </View>
-                <Typography
-                  variant="span"
-                  color={themeColors.text.muted}
-                  style={styles.metaText}
-                >
-                  By {article.source}
-                </Typography>
-                <Typography
-                  variant="span"
-                  color={themeColors.text.muted}
-                  style={styles.metaText}
-                >
-                  {article.date}
-                </Typography>
-                <View style={styles.readTimeChip}>
-                  <Icon
-                    name="time-outline"
-                    size={13}
-                    color={themeColors.text.muted}
-                  />
-                  <Typography
-                    variant="span"
-                    color={themeColors.text.muted}
-                    style={styles.metaText}
-                  >
-                    {article.readTime}
-                  </Typography>
-                </View>
+                            >
+                              <Icon
+                                name="person"
+                                size={14}
+                                color={Colors.white}
+                              />
+                            </View>
+                          )}
+                          <Typography
+                            variant="span"
+                            color={themeColors.text.secondary}
+                            style={styles.authorName}
+                          >
+                            {a.name}
+                          </Typography>
+                        </View>
+                      ))}
+                    </View>
+                  </View>
+                )}
               </View>
             </View>
 
@@ -718,7 +752,7 @@ const styles = StyleSheet.create({
   articleHeader: {
     paddingHorizontal: HORIZONTAL_PADDING,
     paddingTop: 20,
-    paddingBottom: 16,
+    paddingBottom: 0,
   },
   categoryTag: {
     alignSelf: 'flex-start',
@@ -741,19 +775,50 @@ const styles = StyleSheet.create({
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 14,
+    justifyContent: 'center',
+    gap: 12,
+  },
+  authorSection: {
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: 8,
+  },
+  authorLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  authorsContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 16,
+  },
+  authorItem: {
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: 4,
+  },
+  authorAvatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    overflow: 'hidden',
+    backgroundColor: Colors.accent,
+  },
+  authorAvatarPlaceholder: {
+    backgroundColor: Colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  authorName: {
+    fontSize: 12,
+    textAlign: 'center',
   },
   avatarStack: {
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  authorAvatar: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    overflow: 'hidden',
-    backgroundColor: Colors.accent,
   },
   metaText: {
     fontSize: 13,
