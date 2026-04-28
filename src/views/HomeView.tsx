@@ -26,6 +26,7 @@ import { HomeScreenSkeleton } from '../components/SkeletonLoader';
 import { Article } from '../types/home.types';
 import { useBookmarks, BookmarkType } from '../hooks/useBookmarks';
 import { formatAuthors } from '../utils/graphqlUtils';
+import ClarityDeskLogo from '../assets/removebg-preview.svg';
 
 const HORIZONTAL_PADDING = 16;
 const MAX_ARTICLES_PER_CATEGORY = 6;
@@ -121,50 +122,77 @@ const MetadataRow: React.FC<{
   authors?: Array<{ name: string; avatarUrl?: string }>;
 }> = ({ date, readTime, mutedColor, source, authorAvatarUrl, authors }) => {
   const color = mutedColor || Colors.text.muted;
-  const displayAuthors =
+  const allAuthors =
     authors ??
     (authorAvatarUrl
       ? [{ name: source || '', avatarUrl: authorAvatarUrl }]
       : []);
-  const displaySource =
-    authors && authors.length > 0 ? formatAuthors(authors) : source;
+
+  // Separate main author (first) from coauthors
+  const mainAuthor = allAuthors.length > 0 ? allAuthors[0] : null;
+  const coAuthors = allAuthors.length > 1 ? allAuthors.slice(1) : [];
+
   return (
     <View style={styles.metadataRow}>
-      <View style={styles.readTimeRow}>
-        <View style={styles.avatarStackSmall}>
-          {displayAuthors.length === 0 ? (
-            <Icon name="person-outline" size={12} color={color} />
-          ) : (
-            displayAuthors
-              .slice(0, 3)
-              .map((a, i) =>
-                a.avatarUrl ? (
-                  <Image
-                    key={i}
-                    source={{ uri: a.avatarUrl }}
-                    style={[
-                      styles.authorAvatarSmall,
-                      i > 0 && { marginLeft: -4 },
-                    ]}
-                  />
-                ) : (
-                  <Icon key={i} name="person-outline" size={12} color={color} />
-                ),
-              )
-          )}
-        </View>
-        <Typography variant="span" color={color} style={styles.metadataText}>
-          {displaySource}
-        </Typography>
-      </View>
       <Typography variant="span" color={color} style={styles.metadataText}>
         {date}
       </Typography>
-      <View style={styles.readTimeRow}>
-        <Icon name="time-outline" size={12} color={color} />
-        <Typography variant="span" color={color} style={styles.metadataText}>
-          {readTime}
-        </Typography>
+      <View style={styles.authorsContainer}>
+        {/* Main Author */}
+        {mainAuthor && (
+          <View style={styles.authorSection}>
+            <Typography variant="span" color={color} style={styles.authorLabel}>
+              Author
+            </Typography>
+            <View style={styles.authorItem}>
+              {mainAuthor.name !== 'The ClarityDesk' ? (
+                <Image
+                  source={{ uri: mainAuthor.avatarUrl }}
+                  style={styles.authorAvatar}
+                />
+              ) : (
+                <ClarityDeskLogo width={28} height={28} />
+              )}
+              <Typography
+                variant="span"
+                color={color}
+                style={styles.authorName}
+              >
+                {mainAuthor.name}
+              </Typography>
+            </View>
+          </View>
+        )}
+
+        {/* Co-authors */}
+        {coAuthors.length > 0 && (
+          <View style={styles.authorSection}>
+            <Typography variant="span" color={color} style={styles.authorLabel}>
+              Co-author{coAuthors.length > 1 ? 's' : ''}
+            </Typography>
+            <View style={styles.coAuthorsContainer}>
+              {coAuthors.map((a, i) => (
+                <View key={i} style={styles.authorItem}>
+                  {a.name !== 'The ClarityDesk' ? (
+                    <Image
+                      source={{ uri: a.avatarUrl }}
+                      style={styles.authorAvatar}
+                    />
+                  ) : (
+                    <ClarityDeskLogo width={28} height={28} />
+                  )}
+                  <Typography
+                    variant="span"
+                    color={color}
+                    style={styles.authorName}
+                  >
+                    {a.name}
+                  </Typography>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
       </View>
     </View>
   );
@@ -555,6 +583,49 @@ const styles = StyleSheet.create({
 
   // Metadata
   metadataRow: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  authorsContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  authorSection: {
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: 4,
+  },
+  authorLabel: {
+    fontSize: 9,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  authorItem: {
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: 2,
+  },
+  authorAvatar: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    overflow: 'hidden',
+    backgroundColor: Colors.accent,
+  },
+  authorAvatarPlaceholder: {
+    backgroundColor: Colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  authorName: {
+    fontSize: 10,
+    textAlign: 'center',
+  },
+  coAuthorsContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
@@ -602,7 +673,7 @@ const styles = StyleSheet.create({
   },
   featuredContent: {
     padding: 14,
-    gap: 8,
+    gap: 4,
   },
   featuredTitle: {
     fontSize: 18,

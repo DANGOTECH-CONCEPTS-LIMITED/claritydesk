@@ -18,14 +18,15 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
 import { SearchBar } from '../components/SearchBar';
 import { SearchModal } from '../components/SearchModal';
+import { Footer } from '../components/Footer';
 import { WhatsAppFAB } from '../components/WhatsAppFAB';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
+import ClarityDeskLogo from '../assets/removebg-preview.svg';
 import { Article } from '../types/home.types';
 import { HomeService } from '../services/HomeService';
 import { fetchPostByNodeUri } from '../services';
 import { formatAuthors } from '../utils/graphqlUtils';
-import { Footer } from '../components/Footer';
 import {
   ArticleDetailSkeleton,
   ArticleContentSkeleton,
@@ -491,20 +492,13 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({
                       Author
                     </Typography>
                     <View style={styles.authorItem}>
-                      {mainAuthor.avatarUrl ? (
+                      {mainAuthor.name !== 'The ClarityDesk' ? (
                         <Image
                           source={{ uri: mainAuthor.avatarUrl }}
                           style={styles.authorAvatar}
                         />
                       ) : (
-                        <View
-                          style={[
-                            styles.authorAvatar,
-                            styles.authorAvatarPlaceholder,
-                          ]}
-                        >
-                          <Icon name="person" size={14} color={Colors.white} />
-                        </View>
+                        <ClarityDeskLogo width={40} height={40} />
                       )}
                       <Typography
                         variant="span"
@@ -530,24 +524,13 @@ export const FactCheckDetailView: React.FC<FactCheckDetailViewProps> = ({
                     <View style={styles.authorsContainer}>
                       {coAuthors.map((a, i) => (
                         <View key={i} style={styles.authorItem}>
-                          {a.avatarUrl ? (
+                          {a.name !== 'The ClarityDesk' ? (
                             <Image
                               source={{ uri: a.avatarUrl }}
                               style={styles.authorAvatar}
                             />
                           ) : (
-                            <View
-                              style={[
-                                styles.authorAvatar,
-                                styles.authorAvatarPlaceholder,
-                              ]}
-                            >
-                              <Icon
-                                name="person"
-                                size={14}
-                                color={Colors.white}
-                              />
-                            </View>
+                            <ClarityDeskLogo width={40} height={40} />
                           )}
                           <Typography
                             variant="span"
@@ -781,7 +764,7 @@ const styles = StyleSheet.create({
   authorSection: {
     flexDirection: 'column',
     alignItems: 'center',
-    gap: 8,
+    gap: 4,
   },
   authorLabel: {
     fontSize: 11,
@@ -793,6 +776,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    flexWrap: 'wrap',
     gap: 16,
   },
   authorItem: {

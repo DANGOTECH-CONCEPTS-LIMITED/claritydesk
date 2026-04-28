@@ -10,7 +10,6 @@ import {
   ScrollView,
   TouchableOpacity,
   Dimensions,
-  Linking,
   Image,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
@@ -22,6 +21,7 @@ import { Footer } from '../components/Footer';
 import { WhatsAppFAB } from '../components/WhatsAppFAB';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
+import ClarityDeskLogo from '../assets/removebg-preview.svg';
 import { Article } from '../types/home.types';
 import { HomeService } from '../services/HomeService';
 import { FactChecksGridSkeleton } from '../components/SkeletonLoader';
@@ -117,7 +117,7 @@ const ArticleCard: React.FC<{
         color={mutedColor || Colors.text.muted}
         style={styles.cardMeta}
       >
-        {article.date} • {article.readTime}
+        {article.date}
       </Typography>
       {(() => {
         // Prefer authors array; fall back to authorAvatarUrl (from cache) or nothing
@@ -132,65 +132,131 @@ const ArticleCard: React.FC<{
                 },
               ]
             : [];
+
+        // Separate main author (first) from coauthors
+        const mainAuthor = displayAuthors.length > 0 ? displayAuthors[0] : null;
+        const coAuthors =
+          displayAuthors.length > 1 ? displayAuthors.slice(1) : [];
+
         return (
           <View
             style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 5,
+              flexDirection: 'column',
+              alignItems: 'flex-start',
+              gap: 4,
               marginTop: 4,
             }}
           >
-            {displayAuthors.length === 0 ? (
-              <Icon
-                name="person-outline"
-                size={12}
-                color={mutedColor || Colors.text.muted}
-              />
-            ) : (
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                {displayAuthors.slice(0, 3).map((author, i) =>
-                  author.avatarUrl ? (
+            {/* Main Author */}
+            {mainAuthor && (
+              <View
+                style={{
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 2,
+                }}
+              >
+                <Typography
+                  variant="span"
+                  color={mutedColor || Colors.text.muted}
+                  style={{
+                    fontSize: 8,
+                    fontWeight: '600',
+                    textTransform: 'uppercase',
+                    letterSpacing: 0.5,
+                  }}
+                >
+                  Author
+                </Typography>
+                <View
+                  style={{
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: 1,
+                  }}
+                >
+                  {mainAuthor.name !== 'The ClarityDesk' ? (
                     <Image
-                      key={i}
-                      source={{ uri: author.avatarUrl }}
+                      source={{ uri: mainAuthor.avatarUrl }}
                       style={{
-                        width: 16,
-                        height: 16,
-                        borderRadius: 8,
-                        borderWidth: 1,
-                        borderColor: '#fff',
-                        marginLeft: i === 0 ? 0 : -4,
+                        width: 24,
+                        height: 24,
+                        borderRadius: 12,
+                        overflow: 'hidden',
+                        backgroundColor: Colors.accent,
                       }}
                     />
                   ) : (
+                    <ClarityDeskLogo width={24} height={24} />
+                  )}
+                  <Typography
+                    variant="span"
+                    color={mutedColor || Colors.text.muted}
+                    style={{ fontSize: 9, textAlign: 'center' }}
+                  >
+                    {mainAuthor.name}
+                  </Typography>
+                </View>
+              </View>
+            )}
+
+            {/* Co-authors */}
+            {coAuthors.length > 0 && (
+              <View
+                style={{
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 2,
+                }}
+              >
+                <Typography
+                  variant="span"
+                  color={mutedColor || Colors.text.muted}
+                  style={{
+                    fontSize: 8,
+                    fontWeight: '600',
+                    textTransform: 'uppercase',
+                    letterSpacing: 0.5,
+                  }}
+                >
+                  Co-author{coAuthors.length > 1 ? 's' : ''}
+                </Typography>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: 8,
+                  }}
+                >
+                  {coAuthors.map((a, i) => (
                     <View
                       key={i}
                       style={{
-                        width: 16,
-                        height: 16,
-                        borderRadius: 8,
-                        backgroundColor: '#9CA3AF',
-                        borderWidth: 1,
-                        borderColor: '#fff',
-                        marginLeft: i === 0 ? 0 : -4,
-                        justifyContent: 'center',
+                        flexDirection: 'column',
                         alignItems: 'center',
+                        gap: 1,
                       }}
                     >
-                      <Icon name="person" size={8} color="#fff" />
+                      {a.name !== 'The ClarityDesk' ? (
+                        <Image
+                          source={{ uri: a.avatarUrl }}
+                          style={{
+                            width: 24,
+                            height: 24,
+                            borderRadius: 12,
+                            overflow: 'hidden',
+                            backgroundColor: Colors.accent,
+                          }}
+                        />
+                      ) : (
+                        <ClarityDeskLogo width={24} height={24} />
+                      )}
                     </View>
-                  ),
-                )}
+                  ))}
+                </View>
               </View>
             )}
-            <Typography
-              variant="span"
-              color={mutedColor || Colors.text.muted}
-              style={{ fontSize: 10 }}
-            >
-              {article.source}
-            </Typography>
           </View>
         );
       })()}

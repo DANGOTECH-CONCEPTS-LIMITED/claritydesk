@@ -22,7 +22,7 @@ import { useTheme } from '../utils/ThemeContext';
 import { Article } from '../types/home.types';
 import { HomeService } from '../services/HomeService';
 import SearchIcon from '../assets/Icon.svg';
-
+import ClarityDeskLogo from '../assets/removebg-preview.svg';
 type SearchSource =
   | 'all'
   | 'factChecks'
@@ -442,22 +442,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                                   }}
                                 />
                               ) : (
-                                <View
-                                  key={i}
-                                  style={{
-                                    width: 20,
-                                    height: 20,
-                                    borderRadius: 10,
-                                    backgroundColor: '#9CA3AF',
-                                    borderWidth: 1.5,
-                                    borderColor: themeColors.background.primary,
-                                    marginLeft: i === 0 ? 0 : -6,
-                                    justifyContent: 'center',
-                                    alignItems: 'center',
-                                  }}
-                                >
-                                  <Icon name="person" size={10} color="#fff" />
-                                </View>
+                                <ClarityDeskLogo width={28} height={28} />
                               ),
                             )}
                           </View>

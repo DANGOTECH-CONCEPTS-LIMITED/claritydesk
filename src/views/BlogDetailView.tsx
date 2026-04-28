@@ -16,10 +16,11 @@ import {
 import { WebView } from 'react-native-webview';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
+import { Footer } from '../components/Footer';
 import { WhatsAppFAB } from '../components/WhatsAppFAB';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
-import { Footer } from '../components/Footer';
+import ClarityDeskLogo from '../assets/removebg-preview.svg';
 import { fetchPostByNodeUri } from '../services';
 import { formatAuthors } from '../utils/graphqlUtils';
 import { useBookmarks } from '../hooks/useBookmarks';
@@ -224,7 +225,10 @@ export const BlogDetailView: React.FC<BlogDetailViewProps> = ({
       avatarUrl: a.avatar?.url,
     }));
   })();
-  const displayAuthor = formatAuthors(postAuthors) || 'ClarityDesk';
+
+  // Separate main author (first) from coauthors
+  const mainAuthor = postAuthors.length > 0 ? postAuthors[0] : null;
+  const coAuthors = postAuthors.length > 1 ? postAuthors.slice(1) : [];
   const displayImageUrl =
     postDetail?.featuredImage?.node?.sourceUrl ||
     post.imageUrl ||
@@ -258,8 +262,8 @@ export const BlogDetailView: React.FC<BlogDetailViewProps> = ({
         message: shareMessage,
         url: shareUrl,
       });
-    } catch {
-      // User cancelled
+    } catch (error) {
+      console.error('Share error:', error);
     }
   };
 
@@ -273,7 +277,7 @@ export const BlogDetailView: React.FC<BlogDetailViewProps> = ({
       date: bookmarkDate,
       imageUrl: displayImageUrl,
       excerpt: stripHtml(postDetail?.excerpt || post.excerpt || displayContent),
-      source: displayAuthor,
+      source: mainAuthor?.name || 'ClarityDesk',
     });
   };
 
@@ -405,37 +409,71 @@ export const BlogDetailView: React.FC<BlogDetailViewProps> = ({
 
         {/* Author */}
         <View style={styles.authorRow}>
-          <View style={styles.avatarStack}>
-            {postAuthors.length === 0 ? (
-              <View style={styles.authorAvatar}>
-                <Icon name="person" size={16} color={Colors.white} />
-              </View>
-            ) : (
-              postAuthors.slice(0, 3).map((a, i) =>
-                a.avatarUrl ? (
-                  <Image
-                    key={i}
-                    source={{ uri: a.avatarUrl }}
-                    style={[styles.authorAvatar, i > 0 && { marginLeft: -12 }]}
-                  />
-                ) : (
-                  <View
-                    key={i}
-                    style={[styles.authorAvatar, i > 0 && { marginLeft: -12 }]}
+          <View style={styles.authorsContainer}>
+            {/* Main Author */}
+            {mainAuthor && (
+              <View style={styles.authorSection}>
+                <Typography
+                  variant="span"
+                  color={colors.text.muted}
+                  style={styles.authorLabel}
+                >
+                  Author
+                </Typography>
+                <View style={styles.authorItem}>
+                  {mainAuthor.name !== 'The ClarityDesk' ? (
+                    <Image
+                      source={{ uri: mainAuthor.avatarUrl }}
+                      style={styles.authorAvatar}
+                    />
+                  ) : (
+                    <ClarityDeskLogo width={40} height={40} />
+                  )}
+                  <Typography
+                    variant="span"
+                    color={colors.text.primary}
+                    style={styles.authorName}
                   >
-                    <Icon name="person" size={16} color={Colors.white} />
-                  </View>
-                ),
-              )
+                    {mainAuthor.name}
+                  </Typography>
+                </View>
+              </View>
+            )}
+
+            {/* Co-authors */}
+            {coAuthors.length > 0 && (
+              <View style={styles.authorSection}>
+                <Typography
+                  variant="span"
+                  color={colors.text.muted}
+                  style={styles.authorLabel}
+                >
+                  Co-author{coAuthors.length > 1 ? 's' : ''}
+                </Typography>
+                <View style={styles.coAuthorsContainer}>
+                  {coAuthors.map((a, i) => (
+                    <View key={i} style={styles.authorItem}>
+                      {a.name !== 'The ClarityDesk' ? (
+                        <Image
+                          source={{ uri: a.avatarUrl }}
+                          style={styles.authorAvatar}
+                        />
+                      ) : (
+                        <ClarityDeskLogo width={40} height={40} />
+                      )}
+                      <Typography
+                        variant="span"
+                        color={colors.text.secondary}
+                        style={styles.authorName}
+                      >
+                        {a.name}
+                      </Typography>
+                    </View>
+                  ))}
+                </View>
+              </View>
             )}
           </View>
-          <Typography
-            variant="p"
-            color={colors.text.primary}
-            style={styles.authorName}
-          >
-            By {displayAuthor}
-          </Typography>
         </View>
 
         {/* Divider */}
@@ -594,26 +632,57 @@ const styles = StyleSheet.create({
   authorRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     paddingHorizontal: HORIZONTAL_PADDING,
     marginBottom: 16,
-    gap: 10,
+    gap: 12,
+  },
+  authorsContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 16,
+  },
+  authorSection: {
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: 4,
+  },
+  authorLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  authorItem: {
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: 4,
+  },
+  authorAvatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    overflow: 'hidden',
+    backgroundColor: Colors.accent,
+  },
+  authorAvatarPlaceholder: {
+    backgroundColor: Colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  coAuthorsContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
   },
   avatarStack: {
     flexDirection: 'row',
     alignItems: 'center',
   },
-  authorAvatar: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: Colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
   authorName: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 12,
+    textAlign: 'center',
   },
 
   // Body Sections

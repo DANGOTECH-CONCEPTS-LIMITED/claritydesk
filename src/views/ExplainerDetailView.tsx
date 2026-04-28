@@ -21,10 +21,11 @@ import { Typography } from '../components/Typography';
 import { SearchBar } from '../components/SearchBar';
 import { SearchModal } from '../components/SearchModal';
 import { TagPills } from '../components/TagPills';
+import { Footer } from '../components/Footer';
 import { WhatsAppFAB } from '../components/WhatsAppFAB';
 import { Colors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
-import { Footer } from '../components/Footer';
+import ClarityDeskLogo from '../assets/removebg-preview.svg';
 import { fetchPostByNodeUri } from '../services';
 
 const HORIZONTAL_PADDING = 16;
@@ -58,8 +59,17 @@ interface PostDetail {
   author?: {
     node?: {
       name?: string;
+      avatar?: {
+        url?: string;
+      };
     };
   };
+  coAuthors?: Array<{
+    name?: string;
+    avatar?: {
+      url?: string;
+    };
+  }>;
   categories?: {
     nodes?: Array<{
       name: string;
@@ -145,8 +155,24 @@ export const ExplainerDetailView: React.FC<ExplainerDetailViewProps> = ({
   const displayReadTime =
     calculateReadTime(postDetail?.content, postDetail?.excerpt) ||
     article.readTime;
-  const displayAuthor =
-    postDetail?.author?.node?.name || article.source || 'ClarityDesk';
+
+  // Separate main author from coauthors
+  const postAuthors: Array<{ name: string; avatarUrl?: string }> = (() => {
+    const coAuthorNodes = postDetail?.coAuthors ?? [];
+    const raw =
+      coAuthorNodes.length > 0
+        ? coAuthorNodes
+        : postDetail?.author?.node
+        ? [postDetail.author.node]
+        : [];
+    return raw.map(a => ({
+      name: a.name || 'ClarityDesk',
+      avatarUrl: a.avatar?.url,
+    }));
+  })();
+
+  const mainAuthor = postAuthors.length > 0 ? postAuthors[0] : null;
+  const coAuthors = postAuthors.length > 1 ? postAuthors.slice(1) : [];
   const displayImageUrl =
     postDetail?.featuredImage?.node?.sourceUrl || article.imageUrl;
   const displayTags = postDetail?.categories?.nodes
@@ -271,13 +297,71 @@ export const ExplainerDetailView: React.FC<ExplainerDetailViewProps> = ({
           </Typography>
 
           <View style={styles.metaRow}>
-            <Typography
-              variant="span"
-              color={themeColors.text.muted}
-              style={styles.metaText}
-            >
-              By {displayAuthor}
-            </Typography>
+            <View style={styles.authorsContainer}>
+              {/* Main Author */}
+              {mainAuthor && (
+                <View style={styles.authorSection}>
+                  <Typography
+                    variant="span"
+                    color={themeColors.text.muted}
+                    style={styles.authorLabel}
+                  >
+                    Author
+                  </Typography>
+                  <View style={styles.authorItem}>
+                    {mainAuthor.name !== 'The ClarityDesk' ? (
+                      <Image
+                        source={{ uri: mainAuthor.avatarUrl }}
+                        style={styles.authorAvatar}
+                      />
+                    ) : (
+                      <ClarityDeskLogo width={40} height={40} />
+                    )}
+                    <Typography
+                      variant="span"
+                      color={themeColors.text.primary}
+                      style={styles.authorName}
+                    >
+                      {mainAuthor.name}
+                    </Typography>
+                  </View>
+                </View>
+              )}
+
+              {/* Co-authors */}
+              {coAuthors.length > 0 && (
+                <View style={styles.authorSection}>
+                  <Typography
+                    variant="span"
+                    color={themeColors.text.muted}
+                    style={styles.authorLabel}
+                  >
+                    Co-author{coAuthors.length > 1 ? 's' : ''}
+                  </Typography>
+                  <View style={styles.coAuthorsContainer}>
+                    {coAuthors.map((a, i) => (
+                      <View key={i} style={styles.authorItem}>
+                        {a.name !== 'The ClarityDesk' ? (
+                          <Image
+                            source={{ uri: a.avatarUrl }}
+                            style={styles.authorAvatar}
+                          />
+                        ) : (
+                          <ClarityDeskLogo width={40} height={40} />
+                        )}
+                        <Typography
+                          variant="span"
+                          color={themeColors.text.secondary}
+                          style={styles.authorName}
+                        >
+                          {a.name}
+                        </Typography>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              )}
+            </View>
             <Typography
               variant="span"
               color={themeColors.text.muted}
@@ -300,13 +384,13 @@ export const ExplainerDetailView: React.FC<ExplainerDetailViewProps> = ({
               </Typography>
             </View>
           </View>
+
+          {displayImageUrl ? (
+            <Image source={{ uri: displayImageUrl }} style={styles.heroImage} />
+          ) : null}
+
+          <TagPills tags={displayTags} />
         </View>
-
-        {displayImageUrl ? (
-          <Image source={{ uri: displayImageUrl }} style={styles.heroImage} />
-        ) : null}
-
-        <TagPills tags={displayTags} />
 
         {loadingDetail ? (
           <ActivityIndicator
@@ -407,8 +491,52 @@ const styles = StyleSheet.create({
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     flexWrap: 'wrap',
     gap: 14,
+  },
+  authorsContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 16,
+  },
+  authorSection: {
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: 4,
+  },
+  authorLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  authorItem: {
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: 4,
+  },
+  authorAvatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    overflow: 'hidden',
+    backgroundColor: Colors.accent,
+  },
+  authorAvatarPlaceholder: {
+    backgroundColor: Colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  authorName: {
+    fontSize: 12,
+    textAlign: 'center',
+  },
+  coAuthorsContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
   },
   metaText: {
     fontSize: 13,
