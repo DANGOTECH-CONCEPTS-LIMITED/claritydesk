@@ -25,7 +25,8 @@ const CACHE_KEYS = {
   DOCUMENTS: 'cache_documents',
 } as const;
 
-const CACHE_DURATION = 1000 * 60 * 60 * 24; // 24 hours
+const CACHE_DURATION = 1000 * 60 * 60 * 24; // 24 hours (default)
+export const DOCUMENTS_CACHE_TTL = 1000 * 60 * 60 * 4; // 4 hours — documents change URLs frequently
 
 export interface CacheData<T> {
   data: T;
@@ -52,10 +53,15 @@ export const saveToCache = async <T>(key: string, data: T): Promise<void> => {
 /**
  * Get data from cache
  */
-export const getFromCache = async <T>(key: string): Promise<T | null> => {
+export const getFromCache = async <T>(key: string, maxAge: number = CACHE_DURATION): Promise<T | null> => {
   try {
     const inMemory = memoryCache.get(key) as CacheData<T> | undefined;
     if (inMemory) {
+      const inMemoryAge = Date.now() - inMemory.timestamp;
+      if (inMemoryAge > maxAge) {
+        memoryCache.delete(key);
+        return null;
+      }
       return inMemory.data;
     }
 
@@ -66,9 +72,11 @@ export const getFromCache = async <T>(key: string): Promise<T | null> => {
     }
 
     const cacheData: CacheData<T> = JSON.parse(cached);
-    memoryCache.set(key, cacheData);
     const age = Date.now() - cacheData.timestamp;
-    
+    if (age > maxAge) {
+      return null;
+    }
+    memoryCache.set(key, cacheData);
     return cacheData.data;
   } catch (error) {
     console.error('Error reading from cache:', error);

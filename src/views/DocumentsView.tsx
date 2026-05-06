@@ -334,7 +334,10 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
     const load = async () => {
       // 1. Serve prefetched cache immediately so the loading state clears
       //    without waiting for the network.
-      const cachedRaw = await getFromCache<any[]>(CACHE_KEYS.DOCUMENTS);
+      const cachedRaw = await getFromCache<any[]>(
+        CACHE_KEYS.DOCUMENTS,
+        Infinity,
+      );
       if (cachedRaw && cachedRaw.length > 0 && !cancelled) {
         const mapped = cachedRaw.flatMap((item: any) => {
           try {
@@ -364,7 +367,23 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
         }
       } catch (error) {
         console.error('DocumentsView: Error fetching documents:', error);
-        if (!cancelled && !cachedRaw) setDocuments([]);
+        if (!cancelled && !cachedRaw) {
+          // Last resort: serve stale/expired cache when fully offline
+          const staleRaw = await getFromCache<any[]>(
+            CACHE_KEYS.DOCUMENTS,
+            Infinity,
+          );
+          if (staleRaw && staleRaw.length > 0 && !cancelled) {
+            const staleMapped = staleRaw.flatMap((item: any) => {
+              try {
+                return [mapRestDocToDocument(item)];
+              } catch {
+                return [];
+              }
+            });
+            setDocuments(staleMapped);
+          }
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
