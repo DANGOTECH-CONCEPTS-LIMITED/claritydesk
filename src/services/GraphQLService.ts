@@ -9,12 +9,13 @@ const GRAPHQL_ENDPOINT = 'https://claritydesk.org/graphql';
 /**
  * Execute a GraphQL query using fetch
  */
-const executeGraphQL = async <T>(query: string, variables?: any): Promise<T> => {
+const executeGraphQL = async <T>(
+  query: string,
+  variables?: any,
+): Promise<T> => {
   try {
- 
-
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 10000);
+    const timeoutId = setTimeout(() => controller.abort(), 20000);
 
     const response = await fetch(GRAPHQL_ENDPOINT, {
       method: 'POST',
@@ -35,7 +36,6 @@ const executeGraphQL = async <T>(query: string, variables?: any): Promise<T> => 
     }
 
     const result = await response.json();
-   
 
     if (result.errors) {
       throw new Error(`GraphQL errors: ${JSON.stringify(result.errors)}`);
@@ -43,7 +43,6 @@ const executeGraphQL = async <T>(query: string, variables?: any): Promise<T> => 
 
     return result.data as T;
   } catch (error: any) {
-    
     throw error;
   }
 };
@@ -655,13 +654,17 @@ const GET_POLICIES_QUERY = `
  * @param after - Cursor for pagination
  * @returns Promise with posts data
  */
-export const fetchGraphQLPosts = async (after: string | null = null): Promise<GraphQLPostsResponse> => {
+export const fetchGraphQLPosts = async (
+  after: string | null = null,
+): Promise<GraphQLPostsResponse> => {
   try {
     const variables = { after };
-    const data = await executeGraphQL<GraphQLPostsResponse>(GET_POSTS_QUERY, variables);
+    const data = await executeGraphQL<GraphQLPostsResponse>(
+      GET_POSTS_QUERY,
+      variables,
+    );
     return data;
   } catch (error) {
-   
     throw error;
   }
 };
@@ -677,7 +680,6 @@ export const fetchGraphQLPostByUri = async (uri: string): Promise<any> => {
     const data = await executeGraphQL(GET_POST_BY_URI_QUERY, variables);
     return data;
   } catch (error) {
-
     throw error;
   }
 };
@@ -716,11 +718,14 @@ export const fetchPostByNodeUri = async (uri: string): Promise<any> => {
  */
 export const fetchGraphQLPostsByCategory = async (
   categoryName: string,
-  after: string | null = null
+  after: string | null = null,
 ): Promise<GraphQLPostsResponse> => {
   try {
     const variables = { categoryName, after };
-    const data = await executeGraphQL<GraphQLPostsResponse>(GET_POSTS_BY_CATEGORY_QUERY, variables);
+    const data = await executeGraphQL<GraphQLPostsResponse>(
+      GET_POSTS_BY_CATEGORY_QUERY,
+      variables,
+    );
     return data;
   } catch (error) {
     console.error('Error fetching posts by category:', error);
@@ -733,14 +738,19 @@ export const fetchGraphQLPostsByCategory = async (
  * @param categoryName - Category name (e.g., "Data stories")
  * @returns Promise with all posts in that category
  */
-export const fetchAllPostsByCategory = async (categoryName: string): Promise<GraphQLPost[]> => {
+export const fetchAllPostsByCategory = async (
+  categoryName: string,
+): Promise<GraphQLPost[]> => {
   let allPosts: GraphQLPost[] = [];
   let hasNextPage = true;
   let endCursor: string | null = null;
 
   try {
     while (hasNextPage) {
-      const response = await fetchGraphQLPostsByCategory(categoryName, endCursor);
+      const response = await fetchGraphQLPostsByCategory(
+        categoryName,
+        endCursor,
+      );
       allPosts = [...allPosts, ...response.posts.nodes];
       hasNextPage = response.posts.pageInfo.hasNextPage;
       endCursor = response.posts.pageInfo.endCursor;
@@ -748,7 +758,10 @@ export const fetchAllPostsByCategory = async (categoryName: string): Promise<Gra
 
     return allPosts;
   } catch (error) {
-    console.error(`Error fetching all posts for category "${categoryName}":`, error);
+    console.error(
+      `Error fetching all posts for category "${categoryName}":`,
+      error,
+    );
     throw error;
   }
 };
@@ -759,11 +772,14 @@ export const fetchAllPostsByCategory = async (categoryName: string): Promise<Gra
  * @returns Promise with election posts data
  */
 export const fetchElectionAnnouncements = async (
-  after: string | null = null
+  after: string | null = null,
 ): Promise<any> => {
   try {
     const variables = { after };
-    const data = await executeGraphQL(GET_ELECTION_ANNOUNCEMENTS_QUERY, variables);
+    const data = await executeGraphQL(
+      GET_ELECTION_ANNOUNCEMENTS_QUERY,
+      variables,
+    );
     return data;
   } catch (error) {
     console.error('Error fetching election announcements:', error);
@@ -775,7 +791,9 @@ export const fetchElectionAnnouncements = async (
  * Fetch all election announcements (with pagination)
  * @returns Promise with all election announcements
  */
-export const fetchAllElectionAnnouncements = async (): Promise<GraphQLPost[]> => {
+export const fetchAllElectionAnnouncements = async (): Promise<
+  GraphQLPost[]
+> => {
   let allPosts: GraphQLPost[] = [];
   let hasNextPage = true;
   let endCursor: string | null = null;
@@ -803,15 +821,18 @@ export const fetchAllElectionAnnouncements = async (): Promise<GraphQLPost[]> =>
  * Fetch latest announcements posts from announcements category
  * @returns Promise with announcements posts data
  */
-export const fetchAnnouncements = async (): Promise<GraphQLAnnouncementsResponse> => {
-  try {
-    const data = await executeGraphQL<GraphQLAnnouncementsResponse>(GET_ANNOUNCEMENTS_QUERY);
-    return data;
-  } catch (error) {
-    console.error('Error fetching announcements:', error);
-    throw error;
-  }
-};
+export const fetchAnnouncements =
+  async (): Promise<GraphQLAnnouncementsResponse> => {
+    try {
+      const data = await executeGraphQL<GraphQLAnnouncementsResponse>(
+        GET_ANNOUNCEMENTS_QUERY,
+      );
+      return data;
+    } catch (error) {
+      console.error('Error fetching announcements:', error);
+      throw error;
+    }
+  };
 
 /**
  * Fetch election results
@@ -821,7 +842,7 @@ export const fetchAnnouncements = async (): Promise<GraphQLAnnouncementsResponse
  */
 export const fetchElectionResults = async (
   after: string | null = null,
-  tag: string | null = null
+  tag: string | null = null,
 ): Promise<any> => {
   try {
     const variables = { after, tag };
@@ -838,7 +859,9 @@ export const fetchElectionResults = async (
  * @param tag - Optional tag filter
  * @returns Promise with all election results
  */
-export const fetchAllElectionResults = async (tag: string | null = null): Promise<GraphQLPost[]> => {
+export const fetchAllElectionResults = async (
+  tag: string | null = null,
+): Promise<GraphQLPost[]> => {
   let allPosts: GraphQLPost[] = [];
   let hasNextPage = true;
   let endCursor: string | null = null;
@@ -868,7 +891,7 @@ export const fetchAllElectionResults = async (tag: string | null = null): Promis
  * @returns Promise with election candidates data
  */
 export const fetchElectionCandidates = async (
-  after: string | null = null
+  after: string | null = null,
 ): Promise<any> => {
   try {
     const variables = { after };
@@ -894,7 +917,8 @@ export const fetchAllElectionCandidates = async (): Promise<GraphQLPost[]> => {
       const response = await fetchElectionCandidates(endCursor);
       if (response?.electionCandidates?.nodes) {
         allPosts = [...allPosts, ...response.electionCandidates.nodes];
-        hasNextPage = response.electionCandidates.pageInfo?.hasNextPage || false;
+        hasNextPage =
+          response.electionCandidates.pageInfo?.hasNextPage || false;
         endCursor = response.electionCandidates.pageInfo?.endCursor || null;
       } else {
         hasNextPage = false;
@@ -910,19 +934,25 @@ export const fetchAllElectionCandidates = async (): Promise<GraphQLPost[]> => {
 
 // --- Election page HTML parsers ---
 
-const parseElectionResultsFromHtml = (html: string): ElectionPageCandidate[] => {
+const parseElectionResultsFromHtml = (
+  html: string,
+): ElectionPageCandidate[] => {
   const results: ElectionPageCandidate[] = [];
   const rowParts = html.split('<div class="result-row"');
   rowParts.slice(1).forEach((part, index) => {
     const colorMatch = part.match(/style="[^"]*--party-color:([^;"]+)/);
     const color = colorMatch ? colorMatch[1].trim() : '#007AFF';
-    const imgMatch = part.match(/\bsrc="(https?:\/\/[^"]+\.(?:jpg|jpeg|png|webp|gif)[^"]*)"/);
+    const imgMatch = part.match(
+      /\bsrc="(https?:\/\/[^"]+\.(?:jpg|jpeg|png|webp|gif)[^"]*)"/,
+    );
     const imageUrl = imgMatch ? imgMatch[1] : null;
     const nameMatch = part.match(/<h4 class="result-name">([^<]+)<\/h4>/);
     if (!nameMatch) return;
     const partyMatch = part.match(/<span class="result-party">([^<]+)<\/span>/);
     const votesMatch = part.match(/<span>(\d+)\s*votes?<\/span>/i);
-    const percentMatch = part.match(/class="result-bar-fill"\s+style="width:([\d.]+)%"/);
+    const percentMatch = part.match(
+      /class="result-bar-fill"\s+style="width:([\d.]+)%"/,
+    );
     results.push({
       id: String(index),
       candidate: nameMatch[1].trim(),
@@ -936,7 +966,9 @@ const parseElectionResultsFromHtml = (html: string): ElectionPageCandidate[] => 
   return results;
 };
 
-const parseElectionAnnouncementsFromHtml = (html: string): ElectionPageAnnouncement[] => {
+const parseElectionAnnouncementsFromHtml = (
+  html: string,
+): ElectionPageAnnouncement[] => {
   const announcementsIdx = html.indexOf('<div class="announcements">');
   if (announcementsIdx === -1) return [];
   const section = html.slice(announcementsIdx);
@@ -970,9 +1002,14 @@ const parseElectionAnnouncementsFromHtml = (html: string): ElectionPageAnnouncem
 /**
  * Fetch elections page and parse structured results and announcements from HTML
  */
-export const fetchElectionPage = async (): Promise<{ candidates: ElectionPageCandidate[]; announcements: ElectionPageAnnouncement[] }> => {
+export const fetchElectionPage = async (): Promise<{
+  candidates: ElectionPageCandidate[];
+  announcements: ElectionPageAnnouncement[];
+}> => {
   try {
-    const data = await executeGraphQL<{ page: { content: string } | null }>(GET_ELECTION_PAGE_QUERY);
+    const data = await executeGraphQL<{ page: { content: string } | null }>(
+      GET_ELECTION_PAGE_QUERY,
+    );
     const html = data?.page?.content || '';
     return {
       candidates: parseElectionResultsFromHtml(html),
@@ -1003,7 +1040,6 @@ export const fetchAllGraphQLPosts = async (): Promise<GraphQLPost[]> => {
 
     return allPosts;
   } catch (error) {
-   
     throw error;
   }
 };
@@ -1015,7 +1051,10 @@ export const fetchAllGraphQLPosts = async (): Promise<GraphQLPost[]> => {
  * @param variables - Query variables
  * @returns Promise with query result
  */
-export const executeCustomQuery = async <T = any>(query: string, variables?: any): Promise<T> => {
+export const executeCustomQuery = async <T = any>(
+  query: string,
+  variables?: any,
+): Promise<T> => {
   return executeGraphQL<T>(query, variables);
 };
 
@@ -1039,8 +1078,12 @@ export const fetchRepositoryDetail = async (uri: string): Promise<any> => {
   try {
     const data = await executeGraphQL<any>(query, { uri });
     return data?.nodeByUri ?? null;
-  } catch (error) {
-    console.error('[fetchRepositoryDetail] failed:', error);
+  } catch (error: any) {
+    if (error?.name === 'AbortError') {
+      console.warn('[fetchRepositoryDetail] request timed out');
+    } else {
+      console.warn('[fetchRepositoryDetail] failed:', error);
+    }
     return null;
   }
 };
@@ -1062,7 +1105,11 @@ export const fetchRepositoryDocuments = async (): Promise<any[]> => {
     );
 
     if (!response.ok) {
-      console.error('[fetchRepositoryDocuments] HTTP error:', response.status, response.statusText);
+      console.error(
+        '[fetchRepositoryDocuments] HTTP error:',
+        response.status,
+        response.statusText,
+      );
       return [];
     }
 
@@ -1078,10 +1125,12 @@ export const fetchRepositoryDocuments = async (): Promise<any[]> => {
  * Fetch a single repository document by its numeric post ID via REST API.
  * Returns the direct PDF/file URL from embedded attachments or post meta.
  */
-export const fetchDocumentFileUrl = async (postId: string | number): Promise<string | null> => {
+export const fetchDocumentFileUrl = async (
+  postId: string | number,
+): Promise<string | null> => {
   try {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10000);
+    const timeout = setTimeout(() => controller.abort(), 20000);
     const response = await fetch(
       `${REST_ENDPOINT}/repository/${postId}?_embed=1`,
       { method: 'GET', signal: controller.signal },
@@ -1096,16 +1145,25 @@ export const fetchDocumentFileUrl = async (postId: string | number): Promise<str
       const pdfAttach = attachments.find(
         (a: any) =>
           a.mime_type === 'application/pdf' ||
-          (typeof a.source_url === 'string' && /\.(pdf|docx?|xlsx?|pptx?)$/i.test(a.source_url)),
+          (typeof a.source_url === 'string' &&
+            /\.(pdf|docx?|xlsx?|pptx?)$/i.test(a.source_url)),
       );
       if (pdfAttach?.source_url) return pdfAttach.source_url;
     }
 
     // 2. Check common ACF / post-meta fields in the REST response
     const meta: Record<string, any> = item.meta || item.acf || {};
-    const priorityKeys = ['_repo_pdf', '_pdf', 'pdf_url', 'file_url', 'download_url', 'attachment_url'];
+    const priorityKeys = [
+      '_repo_pdf',
+      '_pdf',
+      'pdf_url',
+      'file_url',
+      'download_url',
+      'attachment_url',
+    ];
     for (const k of priorityKeys) {
-      if (typeof meta[k] === 'string' && meta[k].startsWith('http')) return meta[k];
+      if (typeof meta[k] === 'string' && meta[k].startsWith('http'))
+        return meta[k];
     }
 
     // 3. Scan the entire item for a URL ending in a file extension
@@ -1131,7 +1189,9 @@ export const fetchDocumentFileUrl = async (postId: string | number): Promise<str
  * Fetch a single repository document by its numeric post ID via REST API.
  * Returns the raw REST item (with _embed) so the caller can map it to DocumentData.
  */
-export const fetchRepositoryDocumentById = async (postId: string | number): Promise<any | null> => {
+export const fetchRepositoryDocumentById = async (
+  postId: string | number,
+): Promise<any | null> => {
   try {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 10000);
@@ -1160,7 +1220,9 @@ export const fetchTipOfTheDay = async (): Promise<any> => {
  * @param after - Cursor for pagination
  * @returns Promise with the menu items
  */
-export const fetchPrimaryMenu = async (after: string | null = null): Promise<any> => {
+export const fetchPrimaryMenu = async (
+  after: string | null = null,
+): Promise<any> => {
   try {
     const variables = { first: 100, after };
     const data = await executeGraphQL(GET_PRIMARY_MENU_QUERY, variables);
@@ -1182,7 +1244,7 @@ export const fetchAllMenuItems = async (): Promise<any[]> => {
   try {
     while (hasNextPage) {
       const response = await fetchPrimaryMenu(endCursor);
-      
+
       if (response.menuItems?.nodes) {
         allItems = [...allItems, ...response.menuItems.nodes];
         hasNextPage = response.menuItems.pageInfo?.hasNextPage || false;

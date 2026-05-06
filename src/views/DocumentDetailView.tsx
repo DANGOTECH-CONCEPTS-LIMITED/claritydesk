@@ -88,9 +88,16 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
     let cancelled = false;
 
     const resolveFileUrl = async () => {
+      console.log(
+        '[DocumentDetail] resolving URL for doc:',
+        doc.id,
+        'previewUrl:',
+        doc.previewUrl,
+      );
       // 1. If the previewUrl is already a direct file link, use it immediately.
       const previewPath = (doc.previewUrl || '').split('?')[0].split('#')[0];
       if (/\.(pdf|docx?|xlsx?|pptx?|zip)$/i.test(previewPath)) {
+        console.log('[DocumentDetail] previewUrl is already a direct file URL');
         if (!cancelled) setResolvedFileUrl(doc.previewUrl);
         return;
       }
@@ -111,6 +118,7 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
         // 2. Try REST API using the numeric doc ID (most reliable).
         if (doc.id) {
           const restUrl = await fetchDocumentFileUrl(doc.id);
+          console.log('[DocumentDetail] REST resolved URL:', restUrl);
           if (restUrl && !cancelled) {
             setResolvedFileUrl(restUrl);
             return;
@@ -186,7 +194,10 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
           }
         }
 
-        console.warn('[DocumentDetail] could not resolve a direct file URL');
+        console.warn(
+          '[DocumentDetail] could not resolve a direct file URL — fallback will be previewUrl:',
+          doc.previewUrl,
+        );
       } finally {
         clearTimeout(safetyTimer);
         if (!cancelled) setResolvingUrl(false);
@@ -239,12 +250,28 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
 
   const handleOpenDocument = () => {
     const url = effectiveOpenUrl;
+    console.log(
+      '[DocumentDetail] handleOpenDocument — effectiveOpenUrl:',
+      url,
+      'resolvedFileUrl:',
+      resolvedFileUrl,
+      'previewUrl:',
+      doc.previewUrl,
+    );
     if (!url) {
       Alert.alert(
         'No file available',
         resolvingUrl
           ? 'Still resolving the document link — please wait a moment.'
           : 'A document link could not be found for this file.',
+      );
+      return;
+    }
+
+    if (!isDirectFileUrl(url)) {
+      Alert.alert(
+        'Document Unavailable',
+        'The direct file link for this document could not be found. Please try again later or check your connection.',
       );
       return;
     }
