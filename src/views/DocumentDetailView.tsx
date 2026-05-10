@@ -14,7 +14,11 @@ import {
   Alert,
   ActivityIndicator,
   BackHandler,
+  Modal,
+  StatusBar,
+  SafeAreaView,
 } from 'react-native';
+import { WebView } from 'react-native-webview';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
 import { SearchBar } from '../components/SearchBar';
@@ -79,6 +83,10 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
   const [currentPage, setCurrentPage] = React.useState(1);
   const [resolvedFileUrl, setResolvedFileUrl] = useState<string | null>(null);
   const [resolvingUrl, setResolvingUrl] = useState(false);
+  const [showWebView, setShowWebView] = useState(false);
+  const [webViewUrl, setWebViewUrl] = useState('');
+  const [webViewLoading, setWebViewLoading] = useState(false);
+  const [webViewError, setWebViewError] = useState<string | null>(null);
 
   const categoryBgColor = getCategoryBgColor(doc.category);
 
@@ -276,12 +284,9 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
       return;
     }
 
-    Linking.openURL(url).catch(() => {
-      Alert.alert(
-        'Could Not Open Document',
-        'Your device could not open this document link. Please try again.',
-      );
-    });
+    // Open in in-app WebView
+    setWebViewUrl(url);
+    setShowWebView(true);
   };
 
   const goToPrevPage = () => {
@@ -743,6 +748,159 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
         visible={showSearchModal}
         onClose={() => setShowSearchModal(false)}
       />
+
+      {/* WebView Modal for Document Viewing */}
+      <Modal
+        visible={showWebView}
+        animationType="slide"
+        onRequestClose={() => setShowWebView(false)}
+      >
+        <StatusBar barStyle="dark-content" backgroundColor="white" />
+        <SafeAreaView style={{ flex: 1, backgroundColor: 'white' }}>
+          {/* Header */}
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              paddingHorizontal: 16,
+              paddingVertical: 12,
+              borderBottomWidth: 1,
+              borderBottomColor: '#E0E0E0',
+              backgroundColor: 'white',
+            }}
+          >
+            <TouchableOpacity
+              onPress={() => setShowWebView(false)}
+              style={{ padding: 8 }}
+            >
+              <Icon name="close" size={24} color="#333" />
+            </TouchableOpacity>
+            <Typography
+              variant="h3"
+              color="#333"
+              style={{ flex: 1, marginLeft: 8 }}
+            >
+              Document
+            </Typography>
+            <TouchableOpacity
+              onPress={() => Linking.openURL(webViewUrl)}
+              style={{ padding: 8 }}
+            >
+              <Icon name="open-outline" size={24} color="#333" />
+            </TouchableOpacity>
+          </View>
+
+          {/* WebView */}
+          <WebView
+            source={{ uri: webViewUrl }}
+            startInLoadingState={true}
+            javaScriptEnabled={true}
+            domStorageEnabled={true}
+            scalesPageToFit={true}
+            style={{ flex: 1 }}
+            onLoadStart={() => {
+              console.log('[WebView] Loading started for:', webViewUrl);
+              setWebViewLoading(true);
+              setWebViewError(null);
+            }}
+            onLoad={() => {
+              console.log('[WebView] Loaded successfully:', webViewUrl);
+              setWebViewLoading(false);
+              setWebViewError(null);
+            }}
+            onError={syntheticEvent => {
+              console.error('[WebView] Load error:', syntheticEvent);
+              setWebViewLoading(false);
+              setWebViewError('Failed to load document. Please try again.');
+            }}
+            onHttpError={syntheticEvent => {
+              console.error('[WebView] HTTP error:', syntheticEvent);
+              setWebViewLoading(false);
+              // If direct file URL fails, try to WordPress page as fallback
+              if (
+                webViewUrl &&
+                !webViewUrl.includes('/repository/') &&
+                doc.previewUrl &&
+                webViewUrl !== doc.previewUrl
+              ) {
+                console.log(
+                  '[WebView] Falling back to WordPress page:',
+                  doc.previewUrl,
+                );
+                setWebViewUrl(doc.previewUrl);
+                setWebViewError(null);
+                setWebViewLoading(true);
+              } else {
+                setWebViewError(
+                  `HTTP Error ${syntheticEvent.nativeEvent.statusCode}: ${syntheticEvent.nativeEvent.description}`,
+                );
+              }
+            }}
+            renderLoading={() => (
+              <View
+                style={{
+                  flex: 1,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                }}
+              >
+                <ActivityIndicator size="large" color="#333" />
+                <Typography
+                  variant="span"
+                  color="#333"
+                  style={{ marginTop: 16 }}
+                >
+                  Loading document...
+                </Typography>
+              </View>
+            )}
+            renderError={() => (
+              <View
+                style={{
+                  flex: 1,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  padding: 32,
+                }}
+              >
+                <Icon name="alert-circle-outline" size={48} color="#FF6B6B" />
+                <Typography
+                  variant="h3"
+                  color="#333"
+                  style={{ marginTop: 16, textAlign: 'center' }}
+                >
+                  Failed to Load Document
+                </Typography>
+                <Typography
+                  variant="span"
+                  color="#666"
+                  style={{ marginTop: 8, textAlign: 'center' }}
+                >
+                  {webViewError ||
+                    'Please check your connection and try again.'}
+                </Typography>
+                <TouchableOpacity
+                  onPress={() => {
+                    setWebViewError(null);
+                    setWebViewLoading(true);
+                  }}
+                  style={{
+                    marginTop: 24,
+                    paddingHorizontal: 24,
+                    paddingVertical: 12,
+                    backgroundColor: Colors.accent,
+                    borderRadius: 8,
+                  }}
+                >
+                  <Typography variant="span" color="white">
+                    Retry
+                  </Typography>
+                </TouchableOpacity>
+              </View>
+            )}
+          />
+        </SafeAreaView>
+      </Modal>
     </View>
   );
 };
