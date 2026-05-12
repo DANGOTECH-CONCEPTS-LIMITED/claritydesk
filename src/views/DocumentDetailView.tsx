@@ -17,6 +17,7 @@ import {
   Modal,
   StatusBar,
   SafeAreaView,
+  Platform,
 } from 'react-native';
 import { WebView } from 'react-native-webview';
 import Icon from 'react-native-vector-icons/Ionicons';
@@ -96,16 +97,9 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
     let cancelled = false;
 
     const resolveFileUrl = async () => {
-      console.log(
-        '[DocumentDetail] resolving URL for doc:',
-        doc.id,
-        'previewUrl:',
-        doc.previewUrl,
-      );
       // 1. If the previewUrl is already a direct file link, use it immediately.
       const previewPath = (doc.previewUrl || '').split('?')[0].split('#')[0];
       if (/\.(pdf|docx?|xlsx?|pptx?|zip)$/i.test(previewPath)) {
-        console.log('[DocumentDetail] previewUrl is already a direct file URL');
         if (!cancelled) setResolvedFileUrl(doc.previewUrl);
         return;
       }
@@ -126,7 +120,7 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
         // 2. Try REST API using the numeric doc ID (most reliable).
         if (doc.id) {
           const restUrl = await fetchDocumentFileUrl(doc.id);
-          console.log('[DocumentDetail] REST resolved URL:', restUrl);
+
           if (restUrl && !cancelled) {
             setResolvedFileUrl(restUrl);
             return;
@@ -258,14 +252,7 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
 
   const handleOpenDocument = () => {
     const url = effectiveOpenUrl;
-    console.log(
-      '[DocumentDetail] handleOpenDocument — effectiveOpenUrl:',
-      url,
-      'resolvedFileUrl:',
-      resolvedFileUrl,
-      'previewUrl:',
-      doc.previewUrl,
-    );
+
     if (!url) {
       Alert.alert(
         'No file available',
@@ -284,7 +271,8 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
       return;
     }
 
-    // Open in in-app WebView
+    // Use WebView for all document types with proper PDF handling
+
     setWebViewUrl(url);
     setShowWebView(true);
   };
@@ -799,34 +787,37 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
             scalesPageToFit={true}
             style={{ flex: 1 }}
             onLoadStart={() => {
-              console.log('[WebView] Loading started for:', webViewUrl);
               setWebViewLoading(true);
               setWebViewError(null);
             }}
             onLoad={() => {
-              console.log('[WebView] Loaded successfully:', webViewUrl);
               setWebViewLoading(false);
               setWebViewError(null);
             }}
             onError={syntheticEvent => {
-              console.error('[WebView] Load error:', syntheticEvent);
               setWebViewLoading(false);
               setWebViewError('Failed to load document. Please try again.');
             }}
             onHttpError={syntheticEvent => {
-              console.error('[WebView] HTTP error:', syntheticEvent);
               setWebViewLoading(false);
-              // If direct file URL fails, try to WordPress page as fallback
-              if (
+              // For Android Play Store builds, fallback to external browser if WebView fails
+              if (Platform.OS === 'android' && webViewUrl) {
+                setShowWebView(false);
+                Linking.openURL(webViewUrl).catch(err => {
+                  console.error(
+                    '[WebView] Failed to open external browser:',
+                    err,
+                  );
+                  setWebViewError(
+                    `HTTP Error ${syntheticEvent.nativeEvent.statusCode}: ${syntheticEvent.nativeEvent.description}`,
+                  );
+                });
+              } else if (
                 webViewUrl &&
                 !webViewUrl.includes('/repository/') &&
                 doc.previewUrl &&
                 webViewUrl !== doc.previewUrl
               ) {
-                console.log(
-                  '[WebView] Falling back to WordPress page:',
-                  doc.previewUrl,
-                );
                 setWebViewUrl(doc.previewUrl);
                 setWebViewError(null);
                 setWebViewLoading(true);
