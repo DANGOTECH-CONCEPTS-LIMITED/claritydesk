@@ -85,12 +85,20 @@ android {
     compileSdk rootProject.ext.compileSdkVersion
 
     namespace "com.claritydesk"
+    packagingOptions {
+       pickFirst 'lib/x86/libc++_shared.so'
+       pickFirst 'lib/x86_64/libjsc.so'
+       pickFirst 'lib/arm64-v8a/libjsc.so'
+       pickFirst 'lib/arm64-v8a/libc++_shared.so'
+       pickFirst 'lib/x86_64/libc++_shared.so'
+       pickFirst 'lib/armeabi-v7a/libc++_shared.so'
+    }
     defaultConfig {
         applicationId "com.claritydesk"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 24
-        versionName "2.4"
+        versionCode 25
+        versionName "2.5"
         manifestPlaceholders = [usesCleartextTraffic: "true"]
     }
     signingConfigs {
