@@ -20,6 +20,7 @@ import {
   Platform,
 } from 'react-native';
 import Pdf from 'react-native-pdf';
+import RNBlobUtil from 'react-native-blob-util';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Typography } from '../components/Typography';
 import { SearchBar } from '../components/SearchBar';
@@ -91,6 +92,9 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
   const [showPdfViewer, setShowPdfViewer] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
 
+  // Download
+  const [downloading, setDownloading] = useState(false);
+
   const categoryBgColor = getCategoryBgColor(doc.category);
 
   // ── URL resolution ──────────────────────────────────────────────────────────
@@ -98,7 +102,6 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
     let cancelled = false;
 
     const resolveFileUrl = async () => {
-      // 1. previewUrl already points at a file directly — use immediately.
       const previewPath = (doc.previewUrl || '').split('?')[0].split('#')[0];
       if (/\.(pdf|docx?|xlsx?|pptx?|zip)$/i.test(previewPath)) {
         if (!cancelled) setResolvedFileUrl(doc.previewUrl);
@@ -115,7 +118,6 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
       }, 15_000);
 
       try {
-        // 2. REST API via doc ID (most reliable).
         if (doc.id) {
           const restUrl = await fetchDocumentFileUrl(doc.id);
           if (restUrl && !cancelled) {
@@ -124,7 +126,6 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
           }
         }
 
-        // 3. GraphQL metaDebug fallback.
         if (doc.previewUrl) {
           try {
             const url = new URL(doc.previewUrl);
@@ -239,6 +240,55 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
       ? doc.previewUrl
       : resolvedFileUrl || doc.previewUrl || '') || '';
 
+  // ── Download ─────────────────────────────────────────────────────────────────
+  const handleDownload = async (url: string) => {
+    if (!url || downloading) return;
+
+    // Derive a clean filename from the URL, fallback to doc title
+    const rawFilename = url.split('/').pop()?.split('?')[0] || '';
+    const filename =
+      rawFilename || `${doc.title.replace(/[^a-z0-9]/gi, '_')}.pdf`;
+
+    const downloadDir =
+      Platform.OS === 'ios'
+        ? RNBlobUtil.fs.dirs.DocumentDir
+        : RNBlobUtil.fs.dirs.DownloadDir;
+
+    const destPath = `${downloadDir}/${filename}`;
+
+    setDownloading(true);
+    try {
+      const res = await RNBlobUtil.config({
+        path: destPath,
+        addAndroidDownloads:
+          Platform.OS === 'android'
+            ? {
+                useDownloadManager: true,
+                notification: true,
+                title: doc.title || filename,
+                description: 'Downloading document…',
+                mediaScannable: true,
+              }
+            : undefined,
+      }).fetch('GET', url);
+
+      if (Platform.OS === 'ios') {
+        // Open the iOS Share sheet so the user can save to Files / AirDrop / etc.
+        await RNBlobUtil.ios.presentOptionsMenu(res.path());
+      } else {
+        Alert.alert('Download complete', `"${filename}" saved to Downloads.`);
+      }
+    } catch (err: any) {
+      console.warn('[DocumentDetail] download error:', err);
+      Alert.alert(
+        'Download failed',
+        err?.message || 'Please check your connection and try again.',
+      );
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   // ── Actions ─────────────────────────────────────────────────────────────────
   const handleShare = async () => {
     try {
@@ -272,11 +322,9 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
       return;
     }
 
-    // PDFView only handles PDFs — for other formats fall back to external browser
+    // Non-PDF formats: trigger download directly
     if (!isPdfUrl(url)) {
-      Linking.openURL(url).catch(() =>
-        Alert.alert('Error', 'Could not open the document externally.'),
-      );
+      handleDownload(url);
       return;
     }
 
@@ -299,7 +347,6 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
         { backgroundColor: colors.background.secondary },
       ]}
     >
-      {/* Search Bar */}
       <View style={styles.searchSection}>
         <SearchBar
           onPress={() => setShowSearchModal(true)}
@@ -307,7 +354,6 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
         />
       </View>
 
-      {/* Header */}
       <View
         style={[
           styles.headerRow,
@@ -348,7 +394,6 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Category + Verified Badge */}
         <View style={styles.badgeRow}>
           <View
             style={[styles.categoryBadge, { backgroundColor: categoryBgColor }]}
@@ -375,7 +420,6 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
           )}
         </View>
 
-        {/* Title */}
         <Typography
           variant="h2"
           color={colors.text.primary}
@@ -383,8 +427,6 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
         >
           {doc.title}
         </Typography>
-
-        {/* Description */}
         <Typography
           variant="p"
           color={colors.text.secondary}
@@ -393,7 +435,6 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
           {doc.description}
         </Typography>
 
-        {/* Open Banner */}
         <TouchableOpacity
           style={[
             styles.openBanner,
@@ -448,7 +489,6 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
           )}
         </TouchableOpacity>
 
-        {/* Document Information - Collapsible */}
         <TouchableOpacity
           style={[
             styles.docInfoHeader,
@@ -488,7 +528,7 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
                   color={colors.text.muted}
                   style={styles.infoLabel}
                 >
-                  Source
+                  Uploaded by
                 </Typography>
                 <Typography
                   variant="p"
@@ -515,7 +555,7 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
                   color={colors.text.muted}
                   style={styles.infoLabel}
                 >
-                  Published
+                  Published date
                 </Typography>
                 <Typography
                   variant="p"
@@ -529,7 +569,6 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
           </View>
         )}
 
-        {/* Page Navigation - Top */}
         {doc.pages > 0 && (
           <View
             style={[
@@ -598,7 +637,6 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
           </View>
         )}
 
-        {/* Content Viewer */}
         <View
           style={[
             styles.contentViewer,
@@ -638,7 +676,6 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
           </View>
         </View>
 
-        {/* Document Footer */}
         <View
           style={[
             styles.docFooter,
@@ -662,7 +699,6 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
           </Typography>
         </View>
 
-        {/* Page Navigation - Bottom */}
         {doc.pages > 0 && (
           <View
             style={[
@@ -726,7 +762,6 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
       </ScrollView>
 
       <WhatsAppFAB style={styles.fab} activeOpacity={0.85} />
-
       <SearchModal
         visible={showSearchModal}
         onClose={() => setShowSearchModal(false)}
@@ -740,15 +775,16 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
       >
         <StatusBar barStyle="dark-content" backgroundColor="white" />
         <SafeAreaView style={styles.pdfModalContainer}>
-          {/* Header */}
           <View style={styles.pdfModalHeader}>
+            {/* Close */}
             <TouchableOpacity
               onPress={() => setShowPdfViewer(false)}
-              style={styles.pdfModalClose}
+              style={styles.pdfModalIconBtn}
             >
               <Icon name="close" size={24} color="#333" />
             </TouchableOpacity>
 
+            {/* Title */}
             <Typography
               variant="h3"
               color="#333"
@@ -758,15 +794,21 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
               {doc.title}
             </Typography>
 
+            {/* Download — replaces the broken open-externally button */}
             <TouchableOpacity
-              onPress={() => Linking.openURL(effectiveOpenUrl).catch(() => {})}
-              style={styles.pdfModalClose}
+              onPress={() => handleDownload(effectiveOpenUrl)}
+              style={styles.pdfModalIconBtn}
+              disabled={downloading}
+              activeOpacity={0.7}
             >
-              <Icon name="open-outline" size={22} color="#333" />
+              {downloading ? (
+                <ActivityIndicator size="small" color="#333" />
+              ) : (
+                <Icon name="download-outline" size={24} color="#333" />
+              )}
             </TouchableOpacity>
           </View>
 
-          {/* Error state */}
           {pdfError ? (
             <View style={styles.pdfErrorContainer}>
               <Icon name="alert-circle-outline" size={52} color="#FF6B6B" />
@@ -786,9 +828,7 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
               </Typography>
               <View style={styles.pdfErrorActions}>
                 <TouchableOpacity
-                  onPress={() => {
-                    setPdfError(null);
-                  }}
+                  onPress={() => setPdfError(null)}
                   style={[
                     styles.pdfErrorBtn,
                     { backgroundColor: Colors.accent },
@@ -804,35 +844,41 @@ export const DocumentDetailView: React.FC<DocumentDetailViewProps> = ({
                   </Typography>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  onPress={() =>
-                    Linking.openURL(effectiveOpenUrl).catch(() => {})
-                  }
+                  onPress={() => handleDownload(effectiveOpenUrl)}
                   style={[styles.pdfErrorBtn, styles.pdfErrorBtnOutline]}
+                  disabled={downloading}
                 >
-                  <Icon name="open-outline" size={16} color={Colors.accent} />
+                  {downloading ? (
+                    <ActivityIndicator size="small" color={Colors.accent} />
+                  ) : (
+                    <Icon
+                      name="download-outline"
+                      size={16}
+                      color={Colors.accent}
+                    />
+                  )}
                   <Typography
                     variant="span"
                     color={Colors.accent}
                     style={styles.pdfErrorBtnText}
                   >
-                    Open Externally
+                    Download
                   </Typography>
                 </TouchableOpacity>
               </View>
             </View>
           ) : (
-            // ── react-native-pdf Viewer ───────────────────────────────────────
             <Pdf
               style={styles.pdfView}
               source={{ uri: effectiveOpenUrl, cache: true }}
               trustAllCerts={false}
-              onLoadComplete={numberOfPages => {
+              onLoadComplete={() => {
                 setPdfError(null);
               }}
               onError={error => {
                 setPdfError(
                   (error as any)?.message ||
-                    'The PDF could not be rendered. Try opening it externally.',
+                    'The PDF could not be rendered. Try downloading it instead.',
                 );
               }}
               onPageChanged={page => setCurrentPage(page)}
@@ -864,15 +910,12 @@ const styles = StyleSheet.create({
   scrollView: { flex: 1 },
   scrollContent: { paddingBottom: 80 },
 
-  // Search
   searchSection: {
     backgroundColor: Colors.primary,
     paddingHorizontal: 16,
     paddingTop: 14,
     paddingBottom: 20,
   },
-
-  // Header
   headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -886,7 +929,6 @@ const styles = StyleSheet.create({
   actionIcons: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   iconBtn: { padding: 4 },
 
-  // Open banner
   openBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -903,7 +945,6 @@ const styles = StyleSheet.create({
   openBannerTitle: { fontWeight: '700', fontSize: 15 },
   openBannerUrl: { fontSize: 11 },
 
-  // Badges
   badgeRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -927,7 +968,6 @@ const styles = StyleSheet.create({
   },
   verifiedText: { marginLeft: 4, fontSize: 11, fontWeight: '600' },
 
-  // Title + Description
   docTitle: {
     fontSize: 22,
     fontWeight: '700',
@@ -942,7 +982,6 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
 
-  // Doc info
   docInfoHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -978,7 +1017,6 @@ const styles = StyleSheet.create({
   infoValue: { fontSize: 14, fontWeight: '600' },
   infoSeparator: { height: 1, marginLeft: 66, marginRight: 16 },
 
-  // Page nav
   pageNavBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -995,7 +1033,6 @@ const styles = StyleSheet.create({
   pageNavCount: { fontSize: 14, fontWeight: '700' },
   pageNavHint: { fontSize: 10, marginTop: 2 },
 
-  // Content viewer
   contentViewer: {
     marginHorizontal: 16,
     borderRadius: 12,
@@ -1023,7 +1060,6 @@ const styles = StyleSheet.create({
   contentText: { flex: 1 },
   contentParagraph: { fontSize: 14, lineHeight: 22 },
 
-  // Doc footer
   docFooter: {
     marginHorizontal: 16,
     borderRadius: 12,
@@ -1034,7 +1070,6 @@ const styles = StyleSheet.create({
   footerTitle: { fontSize: 13, fontWeight: '600', marginBottom: 2 },
   footerDate: { fontSize: 11 },
 
-  // Bottom page nav
   bottomPageNav: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -1049,7 +1084,6 @@ const styles = StyleSheet.create({
   bottomNavText: { fontSize: 13, fontWeight: '600' },
   bottomNavCount: { fontSize: 15, fontWeight: '700' },
 
-  // WhatsApp FAB
   fab: {
     position: 'absolute',
     bottom: 16,
@@ -1067,11 +1101,8 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
   },
 
-  // ── PDF Viewer Modal ────────────────────────────────────────────────────────
-  pdfModalContainer: {
-    flex: 1,
-    backgroundColor: '#fff',
-  },
+  // ── PDF Modal ───────────────────────────────────────────────────────────────
+  pdfModalContainer: { flex: 1, backgroundColor: '#fff' },
   pdfModalHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1081,20 +1112,14 @@ const styles = StyleSheet.create({
     borderBottomColor: '#E0E0E0',
     backgroundColor: '#fff',
   },
-  pdfModalClose: {
-    padding: 8,
-    minWidth: 40,
-    alignItems: 'center',
-  },
+  pdfModalIconBtn: { padding: 8, minWidth: 44, alignItems: 'center' },
   pdfModalTitle: {
     flex: 1,
     fontSize: 16,
     fontWeight: '600',
     marginHorizontal: 8,
   },
-  pdfView: {
-    flex: 1,
-  },
+  pdfView: { flex: 1 },
   pdfLoadingOverlay: {
     ...StyleSheet.absoluteFillObject,
     justifyContent: 'center',
@@ -1102,11 +1127,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.92)',
     zIndex: 10,
   },
-  pdfLoadingText: {
-    marginTop: 14,
-    fontSize: 14,
-    color: '#555',
-  },
+  pdfLoadingText: { marginTop: 14, fontSize: 14, color: '#555' },
   pdfErrorContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -1126,11 +1147,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: '#666',
   },
-  pdfErrorActions: {
-    flexDirection: 'row',
-    gap: 12,
-    marginTop: 28,
-  },
+  pdfErrorActions: { flexDirection: 'row', gap: 12, marginTop: 28 },
   pdfErrorBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1144,8 +1161,5 @@ const styles = StyleSheet.create({
     borderColor: Colors.accent,
     backgroundColor: 'transparent',
   },
-  pdfErrorBtnText: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
+  pdfErrorBtnText: { fontSize: 14, fontWeight: '600' },
 });

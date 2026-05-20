@@ -97,8 +97,8 @@ android {
         applicationId "com.claritydesk"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 25
-        versionName "2.5"
+        versionCode 27
+        versionName "2.7"
         manifestPlaceholders = [usesCleartextTraffic: "true"]
     }
     signingConfigs {
