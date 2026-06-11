@@ -17,6 +17,7 @@ interface ElectionsData {
   electionAnnouncements: GraphQLPost[];
   announcements: ElectionPageAnnouncement[];
   candidates: ElectionPageCandidate[];
+  electionPageData: any;
   loading: boolean;
   error: string | null;
 }
@@ -32,6 +33,7 @@ export const useElections = () => {
   const [electionAnnouncements, setElectionAnnouncements] = useState<GraphQLPost[]>([]);
   const [announcements, setAnnouncements] = useState<ElectionPageAnnouncement[]>([]);
   const [candidates, setCandidates] = useState<ElectionPageCandidate[]>([]);
+  const [electionPageData, setElectionPageData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,6 +44,7 @@ export const useElections = () => {
       const pageData = await fetchElectionPage();
       setAnnouncements(pageData.announcements);
       setCandidates(pageData.candidates);
+      setElectionPageData(pageData.pageData);
     } catch (err) {
       console.error('Failed to load election page data:', err);
       setError('Failed to load election data');
@@ -57,6 +60,7 @@ export const useElections = () => {
       const pageData = await fetchElectionPage();
       setCandidates(pageData.candidates);
       setAnnouncements(pageData.announcements);
+      setElectionPageData(pageData.pageData);
     } catch (err) {
       console.error('Failed to load election candidates:', err);
       setError('Failed to load election candidates');
@@ -76,6 +80,7 @@ export const useElections = () => {
       setElectionAnnouncements(electionAnnouncementsPosts);
       setAnnouncements(pageData.announcements);
       setCandidates(pageData.candidates);
+      setElectionPageData(pageData.pageData);
     } catch (err) {
       console.error('Failed to refresh election data:', err);
       setError('Failed to refresh election data');
@@ -115,6 +120,7 @@ export const useElections = () => {
         setElectionAnnouncements(electionAnnouncementsPosts);
         setAnnouncements(pageData.announcements);
         setCandidates(pageData.candidates);
+        setElectionPageData(pageData.pageData);
 
         // Update cache with fresh data
         await Promise.all([
@@ -138,6 +144,7 @@ export const useElections = () => {
     electionAnnouncements,
     announcements,
     candidates,
+    electionPageData,
     loading,
     error,
   };

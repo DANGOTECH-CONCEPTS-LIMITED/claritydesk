@@ -24,6 +24,7 @@ import { WhatsAppFAB } from '../components/WhatsAppFAB';
 import { Colors, DarkColors } from '../utils/colors';
 import { useTheme } from '../utils/ThemeContext';
 import { useElections } from '../hooks';
+import { extractElectionDataFromResponse } from '../utils/electionParser';
 import type {
   ElectionPageCandidate,
   ElectionPageAnnouncement,
@@ -34,7 +35,7 @@ interface ElectionsViewProps {
   onPostSelect?: (post: any) => void;
 }
 
-const ELECTION_DATE = new Date('2026-06-21');
+let ELECTION_DATE = new Date('2026-06-21');
 
 const TAB_NAMES = ['Fact-Checks', 'Announcements', 'Results'] as const;
 type TabName = (typeof TAB_NAMES)[number];
@@ -82,7 +83,14 @@ const getTimeRemaining = (): TimeRemaining => {
   const utcTime = now.getTime() + now.getTimezoneOffset() * 60000;
   const southSudanTime = new Date(utcTime + 1 * 60 * 60 * 1000);
 
-  const diff = Math.max(0, ELECTION_DATE.getTime() - southSudanTime.getTime());
+  // Subtract 4 hours from election date
+  const adjustedElectionDate = new Date(
+    ELECTION_DATE.getTime() - 5 * 60 * 60 * 1000,
+  );
+  const diff = Math.max(
+    0,
+    adjustedElectionDate.getTime() - southSudanTime.getTime(),
+  );
 
   const days = Math.floor(diff / (1000 * 60 * 60 * 24));
   const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
@@ -102,6 +110,11 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({
   const [timeRemaining, setTimeRemaining] = React.useState<TimeRemaining>(
     getTimeRemaining(),
   );
+  const [electionInfo, setElectionInfo] = React.useState<{
+    event: string;
+    date: string;
+    time: string;
+  } | null>(null);
 
   // Animation refs for each digit position
   const dayDigit1Anim = React.useRef(new Animated.Value(0)).current;
@@ -129,8 +142,10 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({
       }).start();
     };
 
-    const prevDaysStr = String(prevTime.days).padStart(3, '0');
-    const currDaysStr = String(timeRemaining.days).padStart(3, '0');
+    // Days - no padding, just convert to string
+    const prevDaysStr = String(prevTime.days);
+    const currDaysStr = String(timeRemaining.days);
+
     const prevHoursStr = String(prevTime.hours).padStart(2, '0');
     const currHoursStr = String(timeRemaining.hours).padStart(2, '0');
     const prevMinsStr = String(prevTime.minutes).padStart(2, '0');
@@ -138,10 +153,13 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({
     const prevSecsStr = String(prevTime.seconds).padStart(2, '0');
     const currSecsStr = String(timeRemaining.seconds).padStart(2, '0');
 
-    // Days digits
-    if (prevDaysStr[0] !== currDaysStr[0]) animateDigit(dayDigit1Anim);
-    if (prevDaysStr[1] !== currDaysStr[1]) animateDigit(dayDigit2Anim);
-    if (prevDaysStr[2] !== currDaysStr[2]) animateDigit(dayDigit3Anim);
+    // Days digits - animate only if the string representation changed
+    if (prevDaysStr !== currDaysStr) {
+      // Animate all day digit positions since the number of digits might change
+      animateDigit(dayDigit1Anim);
+      animateDigit(dayDigit2Anim);
+      animateDigit(dayDigit3Anim);
+    }
 
     // Hours digits
     if (prevHoursStr[0] !== currHoursStr[0]) animateDigit(hourDigit1Anim);
@@ -170,10 +188,21 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({
     secDigit2Anim,
   ]);
 
-  // Update countdown every second
+  // Update countdown every second (stop when it reaches zero)
   React.useEffect(() => {
     const timer = setInterval(() => {
-      setTimeRemaining(getTimeRemaining());
+      const newTime = getTimeRemaining();
+      setTimeRemaining(newTime);
+
+      // Stop the countdown when it reaches zero
+      if (
+        newTime.days === 0 &&
+        newTime.hours === 0 &&
+        newTime.minutes === 0 &&
+        newTime.seconds === 0
+      ) {
+        clearInterval(timer);
+      }
     }, 1000);
 
     return () => clearInterval(timer);
@@ -183,6 +212,42 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({
   const { data, actions } = useElections();
   const { electionAnnouncements, candidates, announcements, loading, error } =
     data;
+
+  // Extract election date from API response
+  React.useEffect(() => {
+    console.log('[ElectionsView] electionPageData changed:', {
+      hasData: !!data.electionPageData,
+      dataKeys: data.electionPageData ? Object.keys(data.electionPageData) : [],
+    });
+
+    if (data.electionPageData) {
+      const electionData = extractElectionDataFromResponse(
+        data.electionPageData,
+      );
+      console.log('[ElectionsView] Extraction result:', electionData);
+
+      if (electionData) {
+        ELECTION_DATE = electionData.date;
+        const formattedDate = electionData.date.toLocaleDateString('en-US', {
+          month: 'long',
+          day: 'numeric',
+          year: 'numeric',
+        });
+        setElectionInfo({
+          event: electionData.event,
+          date: formattedDate,
+          time: electionData.time,
+        });
+        console.log('[ElectionsView] Updated election info:', {
+          event: electionData.event,
+          date: formattedDate,
+          time: electionData.time,
+        });
+      } else {
+        console.warn('[ElectionsView] Failed to extract election data');
+      }
+    }
+  }, [data.electionPageData]);
 
   // Split election posts: fact-checks vs regular announcements
   const factChecks = electionAnnouncements.filter(isFactCheckPost);
@@ -595,66 +660,105 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({
           {/* Countdown Card */}
           <View>
             <View style={styles.countdownHeader}>
-              <Typography
-                variant="h2"
-                color={colors.text.primary}
-                style={styles.countdownLabel}
-              >
-                Election Day
-              </Typography>
-              <Typography
-                variant="p"
-                color={colors.text.secondary}
-                style={styles.countdownText}
-              >
-                Days remaining to cast your vote
-              </Typography>
+              {electionInfo && (
+                <>
+                  <Typography
+                    variant="p"
+                    color={colors.text.primary}
+                    style={styles.electionEvent}
+                  >
+                    {electionInfo.event}
+                  </Typography>
+                  <View style={styles.dateTimeRow}>
+                    <View style={styles.dateContainer}>
+                      <Icon
+                        name="calendar"
+                        size={16}
+                        color={colors.text.muted}
+                        style={styles.dateIcon}
+                      />
+                      <Typography
+                        variant="h2"
+                        color={colors.text.secondary}
+                        style={styles.countdownLabel}
+                      >
+                        {electionInfo.date}
+                      </Typography>
+                    </View>
+                    <View style={styles.timeContainer}>
+                      <Icon
+                        name="time"
+                        size={16}
+                        color={colors.text.muted}
+                        style={styles.timeIcon}
+                      />
+                      <Typography
+                        variant="p"
+                        color={colors.text.secondary}
+                        style={styles.electionTime}
+                      >
+                        {electionInfo.time}
+                      </Typography>
+                    </View>
+                  </View>
+                </>
+              )}
             </View>
 
             {/* Countdown Timer */}
             <View style={styles.countdownRow}>
-              {/* Days - 3 digits */}
-              <Animated.View
-                style={{ transform: [{ translateY: dayDigit1Anim }] }}
-              >
+              {/* Days - dynamic digits (no leading zeros) */}
+              <View style={styles.daysSection}>
+                {(() => {
+                  const daysStr = String(timeRemaining.days);
+                  return daysStr.split('').map((digit, index) => (
+                    <Animated.View
+                      key={`day-${index}`}
+                      style={{
+                        transform: [
+                          {
+                            translateY:
+                              index === 0
+                                ? dayDigit1Anim
+                                : index === 1
+                                ? dayDigit2Anim
+                                : dayDigit3Anim,
+                          },
+                        ],
+                      }}
+                    >
+                      <Text
+                        style={[
+                          styles.countdownNumber,
+                          { color: colors.text.primary },
+                        ]}
+                      >
+                        {digit}
+                      </Text>
+                    </Animated.View>
+                  ));
+                })()}
                 <Text
                   style={[
                     styles.countdownNumber,
-                    { color: colors.text.primary },
+                    { color: colors.text.primary, fontSize: 24, marginLeft: 4 },
                   ]}
                 >
-                  {String(timeRemaining.days).padStart(3, '0')[0]}
+                  Days
                 </Text>
-              </Animated.View>
-              <Animated.View
-                style={{ transform: [{ translateY: dayDigit2Anim }] }}
-              >
-                <Text
-                  style={[
-                    styles.countdownNumber,
-                    { color: colors.text.primary },
-                  ]}
-                >
-                  {String(timeRemaining.days).padStart(3, '0')[1]}
-                </Text>
-              </Animated.View>
-              <Animated.View
-                style={{ transform: [{ translateY: dayDigit3Anim }] }}
-              >
-                <Text
-                  style={[
-                    styles.countdownNumber,
-                    { color: colors.text.primary },
-                  ]}
-                >
-                  {String(timeRemaining.days).padStart(3, '0')[2]}
-                </Text>
-              </Animated.View>
+              </View>
 
               <Text
-                style={[styles.countdownNumber, { color: colors.text.primary }]}
+                style={[
+                  styles.countdownNumber,
+                  {
+                    color: colors.text.muted,
+                    fontSize: 24,
+                    marginHorizontal: 10,
+                  },
+                ]}
               >
-                :
+                -
               </Text>
 
               {/* Hours - 2 digits */}
@@ -747,6 +851,13 @@ export const ElectionsView: React.FC<ElectionsViewProps> = ({
                 </Text>
               </Animated.View>
             </View>
+            <Typography
+              variant="p"
+              color={colors.text.secondary}
+              style={styles.countdownText}
+            >
+              remaining to cast your vote
+            </Typography>
           </View>
         </View>
 
@@ -936,19 +1047,57 @@ const styles = StyleSheet.create({
   countdownHeader: {
     flexDirection: 'column',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     marginBottom: 2,
   },
-  countdownLabel: {
-    fontSize: 16,
-    fontWeight: '700',
-    letterSpacing: 1,
+  electionEvent: {
+    fontSize: 12,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    marginBottom: 4,
   },
-  countdownRow: {
+  countdownLabel: {
+    fontSize: 18,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+    marginBottom: 4,
+  },
+  electionTime: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  dateTimeRow: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    marginVertical: 4,
+    gap: 16,
+    marginVertical: 8,
+  },
+  dateContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  timeContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  dateIcon: {
+    marginRight: 2,
+  },
+  timeIcon: {
+    marginRight: 2,
+  },
+  daysSection: {
+    flexDirection: 'row',
+    // alignItems: 'center',
+  },
+  countdownRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
     overflow: 'hidden',
   },
   countdownNumber: {
@@ -971,7 +1120,7 @@ const styles = StyleSheet.create({
   },
   countdownText: {
     fontSize: 14,
-    marginTop: 4,
+    marginBottom: 8,
   },
   countdownDate: {
     fontSize: 13,

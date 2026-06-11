@@ -1005,6 +1005,7 @@ const parseElectionAnnouncementsFromHtml = (
 export const fetchElectionPage = async (): Promise<{
   candidates: ElectionPageCandidate[];
   announcements: ElectionPageAnnouncement[];
+  pageData: any;
 }> => {
   try {
     const data = await executeGraphQL<{ page: { content: string } | null }>(
@@ -1014,10 +1015,11 @@ export const fetchElectionPage = async (): Promise<{
     return {
       candidates: parseElectionResultsFromHtml(html),
       announcements: parseElectionAnnouncementsFromHtml(html),
+      pageData: data,
     };
   } catch (error) {
     console.error('Error fetching election page:', error);
-    return { candidates: [], announcements: [] };
+    return { candidates: [], announcements: [], pageData: null };
   }
 };
 
