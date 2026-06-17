@@ -1999,7 +1999,7 @@ PODS:
     - React-RCTFBReactNativeSpec
     - ReactCommon/turbomodule/core
     - SocketRocket
-  - react-native-blob-util (0.24.9):
+  - react-native-blob-util (0.24.7):
     - boost
     - DoubleConversion
     - fast_float
@@ -2085,7 +2085,7 @@ PODS:
     - Yoga
   - react-native-render-html (6.3.4):
     - React-Core
-  - react-native-safe-area-context (5.8.0):
+  - react-native-safe-area-context (5.6.2):
     - boost
     - DoubleConversion
     - fast_float
@@ -2103,8 +2103,8 @@ PODS:
     - React-graphics
     - React-ImageManager
     - React-jsi
-    - react-native-safe-area-context/common (= 5.8.0)
-    - react-native-safe-area-context/fabric (= 5.8.0)
+    - react-native-safe-area-context/common (= 5.6.2)
+    - react-native-safe-area-context/fabric (= 5.6.2)
     - React-NativeModulesApple
     - React-RCTFabric
     - React-renderercss
@@ -2115,7 +2115,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - SocketRocket
     - Yoga
-  - react-native-safe-area-context/common (5.8.0):
+  - react-native-safe-area-context/common (5.6.2):
     - boost
     - DoubleConversion
     - fast_float
@@ -2143,7 +2143,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - SocketRocket
     - Yoga
-  - react-native-safe-area-context/fabric (5.8.0):
+  - react-native-safe-area-context/fabric (5.6.2):
     - boost
     - DoubleConversion
     - fast_float
@@ -2172,7 +2172,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - SocketRocket
     - Yoga
-  - react-native-webview (13.16.1):
+  - react-native-webview (13.16.0):
     - boost
     - DoubleConversion
     - fast_float
@@ -2785,7 +2785,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - SocketRocket
     - Yoga
-  - RNFBAnalytics (24.1.1):
+  - RNFBAnalytics (24.0.0):
     - boost
     - DoubleConversion
     - fast_float
@@ -2816,7 +2816,7 @@ PODS:
     - RNFBApp
     - SocketRocket
     - Yoga
-  - RNFBApp (24.1.1):
+  - RNFBApp (24.0.0):
     - boost
     - DoubleConversion
     - fast_float
@@ -2845,7 +2845,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - SocketRocket
     - Yoga
-  - RNFBMessaging (24.1.1):
+  - RNFBMessaging (24.0.0):
     - boost
     - DoubleConversion
     - fast_float
@@ -2878,7 +2878,7 @@ PODS:
     - Yoga
   - RNFS (2.20.0):
     - React-Core
-  - RNSVG (15.15.5):
+  - RNSVG (15.15.2):
     - boost
     - DoubleConversion
     - fast_float
@@ -2904,10 +2904,10 @@ PODS:
     - ReactCodegen
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
-    - RNSVG/common (= 15.15.5)
+    - RNSVG/common (= 15.15.2)
     - SocketRocket
     - Yoga
-  - RNSVG/common (15.15.5):
+  - RNSVG/common (15.15.2):
     - boost
     - DoubleConversion
     - fast_float
@@ -3286,12 +3286,12 @@ SPEC CHECKSUMS:
   React-logger: b8483fa08e0d62e430c76d864309d90576ca2f68
   React-Mapbuffer: 7b72a669e94662359dad4f42b5af005eb24b4e83
   React-microtasksnativemodule: cdc02da075f2857803ed63f24f5f72fc40e094c0
-  react-native-blob-util: 679671d22b2d8b76ecc2a8c202793eea46aef735
+  react-native-blob-util: 6dec9023ecc3ee5ac8ad377598e943f9ca63f741
   react-native-netinfo: 57447b5a45c98808f8eae292cf641f3d91d13830
   react-native-pdf: 2886351f9ea698a820f53056afdabd6fa0ab726d
   react-native-render-html: 5afc4751f1a98621b3009432ef84c47019dcb2bd
-  react-native-safe-area-context: ebd2c2ece5e6e650a6963184039ec8cfd8960d86
-  react-native-webview: 8407aaaf6b539b1e38b72fabb55d6885de03beaf
+  react-native-safe-area-context: c00143b4823773bba23f2f19f85663ae89ceb460
+  react-native-webview: 654f794a7686b47491cf43aa67f7f428bea00eed
   React-NativeModulesApple: a2c3d2cbec893956a5b3e4060322db2984fff75b
   React-networking: 3f98bd96893a294376e7e03730947a08d474c380
   React-oscompat: 80166b66da22e7af7fad94474e9997bd52d4c8c6
@@ -3326,11 +3326,11 @@ SPEC CHECKSUMS:
   ReactCodegen: 3d48510bcef445f6403c0004047d4d9cbb915435
   ReactCommon: ac934cb340aee91282ecd6f273a26d24d4c55cae
   RNCAsyncStorage: 29f0230e1a25f36c20b05f65e2eb8958d6526e82
-  RNFBAnalytics: c0e6b766b8204e360efcd05b58dfbf52838888d6
-  RNFBApp: 4749952428360944ee37913fafc796810b5133b3
-  RNFBMessaging: 20ed9e31881b2add8ebbf13b15daa519e5cae00a
+  RNFBAnalytics: 63912b337f14dd27539d8b1e19ec2e46e5440226
+  RNFBApp: 569341984b0459d270e2f0fe168541e549038f13
+  RNFBMessaging: 10993e6962a474152e3bf5871c39b1a9b2432caa
   RNFS: 89de7d7f4c0f6bafa05343c578f61118c8282ed8
-  RNSVG: 6470d6f2636d71bd4bbc44a4f27fb7444e437b2f
+  RNSVG: a4ea97e14b7a2221d85091a6b3128f807445a7ec
   SocketRocket: d4aabe649be1e368d1318fdf28a022d714d65748
   Yoga: 5456bb010373068fc92221140921b09d126b116e
 
