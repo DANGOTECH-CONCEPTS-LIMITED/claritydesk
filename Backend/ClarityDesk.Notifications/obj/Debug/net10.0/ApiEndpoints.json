@@ -1,0 +1,60 @@
+[
+  {
+    "ContainingType": "ClarityDesk.Notifications.Controllers.NotificationsController",
+    "Method": "Health",
+    "RelativePath": "api/notifications/health",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ClarityDesk.Notifications.Controllers.NotificationsController",
+    "Method": "Publish",
+    "RelativePath": "api/notifications/publish",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "request",
+        "Type": "ClarityDesk.Notifications.Dtos.PublishEventRequest",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ClarityDesk.Notifications.Controllers.NotificationsController",
+    "Method": "SendEmail",
+    "RelativePath": "api/notifications/send-email",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "request",
+        "Type": "ClarityDesk.Notifications.Dtos.SendEmailRequest",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ClarityDesk.Notifications.Controllers.NotificationsController",
+    "Method": "Subscribe",
+    "RelativePath": "api/notifications/subscribe",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "request",
+        "Type": "ClarityDesk.Notifications.Dtos.SaveTokenRequest",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  }
+]

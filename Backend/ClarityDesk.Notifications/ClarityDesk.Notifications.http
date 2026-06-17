@@ -1,0 +1,6 @@
+@ClarityDesk.Notifications_HostAddress = http://localhost:5274
+
+GET {{ClarityDesk.Notifications_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
