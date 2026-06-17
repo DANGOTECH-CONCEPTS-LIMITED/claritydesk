@@ -1,3 +1,0 @@
-- [x] Replace custom search input with SearchBar component in DataSojoView.tsx
-- [x] Restructure DataSojoView.tsx to make search bar fixed: move content below into ScrollView
-- [ ] Test the changes to ensure search is fixed and content scrolls
