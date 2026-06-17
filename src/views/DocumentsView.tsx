@@ -37,6 +37,7 @@ type DocumentCategory =
   | 'Circulars'
   | 'Legislations'
   | 'Reports'
+  | 'Academics'
   | 'Other Publications';
 
 interface DocumentItem {
@@ -65,6 +66,7 @@ const FILTERS: FilterOption[] = [
   { key: 'Circulars', label: 'Circulars', icon: 'clipboard-outline' },
   { key: 'Legislations', label: 'Legislations', icon: 'scale-outline' },
   { key: 'Reports', label: 'Reports', icon: 'stats-chart-outline' },
+  { key: 'Academics', label: 'Academics', icon: 'book-outline' },
   {
     key: 'Other Publications',
     label: 'Other Publications',
@@ -85,6 +87,7 @@ const mapCategory = (raw: string): DocumentCategory => {
   if (lower.includes('circular')) return 'Circulars';
   if (lower.includes('legisl')) return 'Legislations';
   if (lower.includes('report')) return 'Reports';
+  if (lower.includes('academic')) return 'Academics';
   return 'Other Publications';
 };
 
@@ -190,17 +193,50 @@ const mapRestDocToDocument = (item: any): DocumentItem => {
 const getCategoryColors = (category: DocumentCategory) => {
   switch (category) {
     case 'Press Releases':
-      return { background: '#102B4C', text: Colors.white };
+      return { background: '#0F3D5E', text: Colors.white }; // Blue
+
     case 'Circulars':
-      return { background: '#0F3B4C', text: Colors.white };
+      return { background: '#0F766E', text: Colors.white }; // Teal
+
     case 'Legislations':
-      return { background: '#1B3A4B', text: Colors.white };
+      return { background: '#92400E', text: Colors.white }; // Brown/Amber
+
     case 'Reports':
-      return { background: Colors.accent, text: Colors.white };
+      return { background: '#7E22CE', text: Colors.white }; // Purple
+
+    case 'Academics':
+      return { background: '#0369A1', text: Colors.white }; // Sky Blue
+
     case 'Other Publications':
-      return { background: '#0F4A6A', text: Colors.white };
+      return { background: '#475569', text: Colors.white }; // Slate
+
     default:
       return { background: Colors.primary, text: Colors.white };
+  }
+};
+
+const getFilterColor = (key: string) => {
+  switch (key) {
+    case 'Press Releases':
+      return '#0F3D5E';
+
+    case 'Circulars':
+      return '#0F766E';
+
+    case 'Legislations':
+      return '#7C3E00';
+
+    case 'Reports':
+      return '#5B21B6';
+
+    case 'Academics':
+      return '#0369A1';
+
+    case 'Other Publications':
+      return '#475569';
+
+    default:
+      return '#334155';
   }
 };
 
@@ -493,10 +529,13 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
                   style={[
                     styles.filterChip,
                     {
-                      backgroundColor: colors.background.primary,
-                      borderColor: dividerColor,
+                      backgroundColor: isActive
+                        ? getFilterColor(item.key)
+                        : colors.background.primary,
+                      borderColor: isActive
+                        ? getFilterColor(item.key)
+                        : dividerColor,
                     },
-                    isActive && styles.filterChipActive,
                   ]}
                   onPress={() => setActiveFilter(item.key)}
                   activeOpacity={0.7}

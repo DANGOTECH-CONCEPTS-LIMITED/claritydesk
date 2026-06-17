@@ -121,6 +121,7 @@ type DocumentFilterKey =
   | 'Circulars'
   | 'Legislations'
   | 'Reports'
+  | 'Academics'
   | 'Other Publications';
 
 function AppContent() {
@@ -211,6 +212,9 @@ function AppContent() {
               }
               if (l.includes('report')) {
                 return 'Reports' as const;
+              }
+              if (l.includes('academic')) {
+                return 'Academics' as const;
               }
               return 'Other Publications' as const;
             };
@@ -362,6 +366,7 @@ function AppContent() {
     if (haystack.includes('circular')) return 'Circulars';
     if (haystack.includes('legisl')) return 'Legislations';
     if (haystack.includes('report')) return 'Reports';
+    if (haystack.includes('academic')) return 'Academics';
     if (haystack.includes('publication') || haystack.includes('other')) {
       return 'Other Publications';
     }
