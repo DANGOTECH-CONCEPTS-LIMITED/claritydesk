@@ -58,7 +58,14 @@ export interface WordPressPage {
 
 export const fetchWordPressPages = async (apiUrl: string): Promise<WordPressPage[]> => {
   try {
-    const response = await fetch(`${apiUrl}/wp-json/wp/v2/pages`);
+    const response = await fetch(`${apiUrl}/wp-json/wp/v2/pages`, {
+      headers: {
+        'Accept': 'application/json',
+        'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+        'Referer': 'https://claritydesk.org/',
+        'Accept-Language': 'en-US,en;q=0.9',
+      },
+    });
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
@@ -79,7 +86,14 @@ export const fetchWordPressPages = async (apiUrl: string): Promise<WordPressPage
 
 export const fetchWordPressPage = async (apiUrl: string, pageId: number): Promise<WordPressPage | null> => {
   try {
-    const response = await fetch(`${apiUrl}/wp-json/wp/v2/pages/${pageId}`);
+    const response = await fetch(`${apiUrl}/wp-json/wp/v2/pages/${pageId}`, {
+      headers: {
+        'Accept': 'application/json',
+        'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+        'Referer': 'https://claritydesk.org/',
+        'Accept-Language': 'en-US,en;q=0.9',
+      },
+    });
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
@@ -107,7 +121,14 @@ export const fetchWordPressMenus = async (apiUrl: string): Promise<WordPressMenu
     for (const endpoint of endpoints) {
       try {
        
-        const response = await fetch(endpoint);
+        const response = await fetch(endpoint, {
+          headers: {
+            'Accept': 'application/json',
+            'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+            'Referer': 'https://claritydesk.org/',
+            'Accept-Language': 'en-US,en;q=0.9',
+          },
+        });
 
         if (response.ok) {
           const contentType = response.headers.get('content-type');
@@ -139,12 +160,18 @@ export const fetchWordPressMenus = async (apiUrl: string): Promise<WordPressMenu
 
 export const fetchWordPressMenu = async (apiUrl: string, menuSlug: string): Promise<WordPressMenu | null> => {
   try {
+    const headers = {
+      'Accept': 'application/json',
+      'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+      'Referer': 'https://claritydesk.org/',
+      'Accept-Language': 'en-US,en;q=0.9',
+    };
     // Try the WP-REST-API V2 Menus plugin endpoint first
-    let response = await fetch(`${apiUrl}/wp-json/wp-api-menus/v2/menus/${menuSlug}`);
+    let response = await fetch(`${apiUrl}/wp-json/wp-api-menus/v2/menus/${menuSlug}`, { headers });
     
     // If that fails, try the alternative endpoint
     if (!response.ok) {
-      response = await fetch(`${apiUrl}/wp-json/wp/v2/menus/${menuSlug}`);
+      response = await fetch(`${apiUrl}/wp-json/wp/v2/menus/${menuSlug}`, { headers });
     }
     
     if (!response.ok) {

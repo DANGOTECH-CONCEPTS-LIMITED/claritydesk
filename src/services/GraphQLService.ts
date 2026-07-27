@@ -20,7 +20,11 @@ const executeGraphQL = async <T>(
     const response = await fetch(GRAPHQL_ENDPOINT, {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
+        'Content-Type': 'application/json; charset=utf-8',
+        'Accept': 'application/json',
+        'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+        'Referer': 'https://claritydesk.org/',
+        'Accept-Language': 'en-US,en;q=0.9',
       },
       body: JSON.stringify({
         query,
@@ -36,6 +40,10 @@ const executeGraphQL = async <T>(
     }
 
     const result = await response.json();
+    
+    if (result.message && result.message.includes('Access denied')) {
+      throw new Error(`Access denied by bot protection: ${result.message}`);
+    }
 
     if (result.errors) {
       throw new Error(`GraphQL errors: ${JSON.stringify(result.errors)}`);
@@ -1103,7 +1111,15 @@ export const fetchRepositoryDocuments = async (): Promise<any[]> => {
   try {
     const response = await fetch(
       `${REST_ENDPOINT}/repository?per_page=100&_embed=1`,
-      { method: 'GET' },
+      {
+        method: 'GET',
+        headers: {
+          'Accept': 'application/json',
+          'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+          'Referer': 'https://claritydesk.org/',
+          'Accept-Language': 'en-US,en;q=0.9',
+        },
+      },
     );
 
     if (!response.ok) {
@@ -1116,6 +1132,10 @@ export const fetchRepositoryDocuments = async (): Promise<any[]> => {
     }
 
     const items = await response.json();
+    if (items.message && items.message.includes('Access denied')) {
+      console.error('[fetchRepositoryDocuments] Access denied by bot protection:', items.message);
+      return [];
+    }
     return Array.isArray(items) ? items : [];
   } catch (error) {
     console.error('[fetchRepositoryDocuments] fetch failed:', error);
@@ -1135,11 +1155,24 @@ export const fetchDocumentFileUrl = async (
     const timeout = setTimeout(() => controller.abort(), 20000);
     const response = await fetch(
       `${REST_ENDPOINT}/repository/${postId}?_embed=1`,
-      { method: 'GET', signal: controller.signal },
+      {
+        method: 'GET',
+        headers: {
+          'Accept': 'application/json',
+          'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+          'Referer': 'https://claritydesk.org/',
+          'Accept-Language': 'en-US,en;q=0.9',
+        },
+        signal: controller.signal,
+      },
     );
     clearTimeout(timeout);
     if (!response.ok) return null;
     const item = await response.json();
+    if (item.message && item.message.includes('Access denied')) {
+      console.error('[fetchDocumentFileUrl] Access denied by bot protection:', item.message);
+      return null;
+    }
 
     // 1. Check embedded attachments for a PDF
     const attachments: any[] = item._embedded?.['wp:attachment']?.[0] || [];
@@ -1199,11 +1232,25 @@ export const fetchRepositoryDocumentById = async (
     const timeout = setTimeout(() => controller.abort(), 10000);
     const response = await fetch(
       `${REST_ENDPOINT}/repository/${postId}?_embed=1`,
-      { method: 'GET', signal: controller.signal },
+      {
+        method: 'GET',
+        headers: {
+          'Accept': 'application/json',
+          'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+          'Referer': 'https://claritydesk.org/',
+          'Accept-Language': 'en-US,en;q=0.9',
+        },
+        signal: controller.signal,
+      },
     );
     clearTimeout(timeout);
     if (!response.ok) return null;
-    return await response.json();
+    const data = await response.json();
+    if (data.message && data.message.includes('Access denied')) {
+      console.error('[fetchRepositoryDocumentById] Access denied by bot protection:', data.message);
+      return null;
+    }
+    return data;
   } catch {
     return null;
   }
@@ -1287,10 +1334,22 @@ export const fetchTeamMembers = async (): Promise<any> => {
   try {
     const response = await fetch(
       `${REST_ENDPOINT}/team-members?per_page=100&orderby=menu_order&order=asc&_embed=1`,
-      { method: 'GET' },
+      {
+        method: 'GET',
+        headers: {
+          'Accept': 'application/json',
+          'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+          'Referer': 'https://claritydesk.org/',
+          'Accept-Language': 'en-US,en;q=0.9',
+        },
+      },
     );
     if (!response.ok) return { teamMembers: { nodes: [] } };
     const items = await response.json();
+    if (items.message && items.message.includes('Access denied')) {
+      console.error('[fetchTeamMembers] Access denied by bot protection:', items.message);
+      return { teamMembers: { nodes: [] } };
+    }
     if (!Array.isArray(items)) return { teamMembers: { nodes: [] } };
     return {
       teamMembers: {
@@ -1326,10 +1385,22 @@ export const fetchSocialLinks = async (): Promise<any> => {
   try {
     const response = await fetch(
       `${REST_ENDPOINT}/pages?slug=contact&_embed=1`,
-      { method: 'GET' },
+      {
+        method: 'GET',
+        headers: {
+          'Accept': 'application/json',
+          'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+          'Referer': 'https://claritydesk.org/',
+          'Accept-Language': 'en-US,en;q=0.9',
+        },
+      },
     );
     if (!response.ok) return { socialLinks: { nodes: [] } };
     const items = await response.json();
+    if (items.message && items.message.includes('Access denied')) {
+      console.error('[fetchSocialLinks] Access denied by bot protection:', items.message);
+      return { socialLinks: { nodes: [] } };
+    }
     const page = Array.isArray(items) ? items[0] : null;
     const acf = page?.acf || {};
     const rawLinks: any[] =
